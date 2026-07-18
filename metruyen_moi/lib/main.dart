@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'pages/account_page.dart';
 import 'pages/home_page.dart';
 import 'pages/reading_page.dart';
+import 'services/auth.dart';
 import 'services/metruyen_api.dart';
 import 'services/prefs.dart';
 
@@ -22,9 +24,18 @@ class MeTruyenApp extends StatefulWidget {
 class _MeTruyenAppState extends State<MeTruyenApp> {
   // Một client dùng chung cho toàn app, đóng khi thoát.
   final MeTruyenApi _api = MeTruyenApi();
+  late final AuthController _auth =
+      AuthController(api: _api, prefs: widget.prefs);
+
+  @override
+  void initState() {
+    super.initState();
+    _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu
+  }
 
   @override
   void dispose() {
+    _auth.dispose();
     _api.dispose();
     super.dispose();
   }
@@ -44,7 +55,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: RootShell(api: _api, prefs: widget.prefs),
+      home: RootShell(api: _api, prefs: widget.prefs, auth: _auth),
     );
   }
 }
@@ -53,7 +64,13 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
 class RootShell extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
-  const RootShell({super.key, required this.api, required this.prefs});
+  final AuthController auth;
+  const RootShell({
+    super.key,
+    required this.api,
+    required this.prefs,
+    required this.auth,
+  });
 
   @override
   State<RootShell> createState() => _RootShellState();
@@ -66,7 +83,8 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final pages = [
       HomePage(api: widget.api, prefs: widget.prefs),
-      ReadingPage(api: widget.api, prefs: widget.prefs),
+      ReadingPage(api: widget.api, prefs: widget.prefs, auth: widget.auth),
+      AccountPage(auth: widget.auth),
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
@@ -83,6 +101,11 @@ class _RootShellState extends State<RootShell> {
             icon: Icon(Icons.auto_stories_outlined),
             selectedIcon: Icon(Icons.auto_stories),
             label: 'Đang đọc',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Tài khoản',
           ),
         ],
       ),

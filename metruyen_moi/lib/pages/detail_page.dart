@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/chapter.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
+import '../services/prefs.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
@@ -14,9 +15,15 @@ import 'reader_page.dart';
 /// lấy bản đầy đủ (số chương, lượt xem, đánh giá...) ở nền.
 class DetailPage extends StatefulWidget {
   final MeTruyenApi api;
+  final Prefs prefs;
   final Story story;
 
-  const DetailPage({super.key, required this.api, required this.story});
+  const DetailPage({
+    super.key,
+    required this.api,
+    required this.prefs,
+    required this.story,
+  });
 
   @override
   State<DetailPage> createState() => _DetailPageState();
@@ -153,6 +160,7 @@ class _DetailPageState extends State<DetailPage> {
             MaterialPageRoute(
               builder: (_) => ReaderPage(
                 api: widget.api,
+                prefs: widget.prefs,
                 chapterId: chapter.id,
                 storyName: _story.name,
               ),

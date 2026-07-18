@@ -2,18 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../models/chapter_content.dart';
 import '../services/metruyen_api.dart';
+import '../services/prefs.dart';
 import '../widgets/status_views.dart';
 
 /// Trình đọc chương native: tải + giải mã nội dung ngay trong app,
 /// cho phép chỉnh cỡ chữ và chuyển chương trước/sau.
 class ReaderPage extends StatefulWidget {
   final MeTruyenApi api;
+  final Prefs prefs;
   final int chapterId;
   final String storyName;
 
   const ReaderPage({
     super.key,
     required this.api,
+    required this.prefs,
     required this.chapterId,
     required this.storyName,
   });
@@ -29,7 +32,7 @@ class _ReaderPageState extends State<ReaderPage> {
   ChapterContent? _content;
   bool _loading = true;
   String? _error;
-  double _fontSize = 18;
+  late double _fontSize = widget.prefs.fontSize;
 
   @override
   void initState() {
@@ -70,6 +73,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   void _changeFont(double delta) {
     setState(() => _fontSize = (_fontSize + delta).clamp(14, 30));
+    widget.prefs.saveFontSize(_fontSize);
   }
 
   @override

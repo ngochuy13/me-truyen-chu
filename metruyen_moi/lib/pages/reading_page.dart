@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../config.dart';
 import '../models/reading.dart';
+import '../services/auth.dart';
 import '../services/metruyen_api.dart';
+import '../services/prefs.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
 
 /// Màn hình "Đang đọc": danh sách truyện người dùng đang theo dõi,
-/// kèm tiến độ (chương đang đọc / tổng số chương).
+/// kèm tiến độ (chương đang đọc / tổng số chương). Cần đăng nhập.
 class ReadingPage extends StatefulWidget {
   final MeTruyenApi api;
-  const ReadingPage({super.key, required this.api});
+  final Prefs prefs;
+  final AuthController auth;
+  const ReadingPage({
+    super.key,
+    required this.api,
+    required this.prefs,
+    required this.auth,
+  });
 
   @override
   State<ReadingPage> createState() => _ReadingPageState();
@@ -25,18 +33,39 @@ class _ReadingPageState extends State<ReadingPage> {
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
+  bool _loadedForSession = false;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
-    if (AppConfig.hasReadingCredentials) _loadMore();
+    widget.auth.addListener(_onAuthChanged);
+    if (widget.auth.isLoggedIn) {
+      _loadedForSession = true;
+      _loadMore();
+    }
   }
 
   @override
   void dispose() {
+    widget.auth.removeListener(_onAuthChanged);
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    if (widget.auth.isLoggedIn && !_loadedForSession) {
+      _loadedForSession = true;
+      _refresh();
+    } else if (!widget.auth.isLoggedIn) {
+      // Đăng xuất -> xoá danh sách.
+      setState(() {
+        _readings.clear();
+        _loadedForSession = false;
+        _error = null;
+      });
+    }
   }
 
   void _onScroll() {
@@ -83,11 +112,11 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Widget _buildBody() {
-    if (!AppConfig.hasReadingCredentials) {
+    if (!widget.auth.isLoggedIn) {
       return const EmptyView(
         icon: Icons.lock_outline,
-        message: 'Chưa cấu hình đăng nhập.\n'
-            'Thêm token vào lib/config.dart để xem truyện đang đọc.',
+        message: 'Đăng nhập ở tab "Tài khoản" để xem\n'
+            'danh sách truyện đang đọc của bạn.',
       );
     }
     if (_readings.isEmpty && _loading) {
@@ -124,8 +153,11 @@ class _ReadingPageState extends State<ReadingPage> {
             trailing: _ProgressBadge(reading: reading),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) =>
-                    DetailPage(api: widget.api, story: reading.book),
+                builder: (_) => DetailPage(
+                  api: widget.api,
+                  prefs: widget.prefs,
+                  story: reading.book,
+                ),
               ),
             ),
           );

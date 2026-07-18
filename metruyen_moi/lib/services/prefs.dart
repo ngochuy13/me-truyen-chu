@@ -12,6 +12,8 @@ class Prefs {
   static const _kStatus = 'filter_status';
   static const _kSex = 'filter_sex';
   static const _kFontSize = 'reader_font_size';
+  static const _kToken = 'auth_token';
+  static const _kUserId = 'auth_user_id';
 
   static Future<Prefs> load() async {
     return Prefs._(await SharedPreferences.getInstance());
@@ -39,6 +41,21 @@ class Prefs {
   double get fontSize => _sp.getDouble(_kFontSize) ?? 18;
 
   Future<void> saveFontSize(double v) => _sp.setDouble(_kFontSize, v);
+
+  // ----- Phiên đăng nhập -----
+
+  String? get token => _sp.getString(_kToken);
+  int? get userId => _sp.getInt(_kUserId);
+
+  Future<void> saveSession(String token, int userId) async {
+    await _sp.setString(_kToken, token);
+    await _sp.setInt(_kUserId, userId);
+  }
+
+  Future<void> clearSession() async {
+    await _sp.remove(_kToken);
+    await _sp.remove(_kUserId);
+  }
 
   static T? _enumByName<T extends Enum>(List<T> values, String? name) {
     if (name == null) return null;

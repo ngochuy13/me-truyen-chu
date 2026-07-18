@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../models/app_user.dart';
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../models/reading.dart';
@@ -86,12 +87,19 @@ class MeTruyenApi {
 
   static const int _pageSize = 20;
 
-  Map<String, String> _headers({bool auth = false}) {
+  /// Phiên đăng nhập hiện tại (đặt sau khi [login] hoặc khôi phục token).
+  String? authToken;
+  int? userId;
+
+  bool get isAuthenticated => authToken != null && userId != null;
+
+  Map<String, String> _headers({bool auth = false, bool json = false}) {
     return {
       'accept': 'application/json, text/plain, */*',
       'x-app': 'MeTruyenChu',
       'Referer': 'https://metruyencv.com/',
-      if (auth) 'authorization': 'Bearer ${AppConfig.readingToken}',
+      if (json) 'content-type': 'application/json',
+      if (auth && authToken != null) 'authorization': 'Bearer $authToken',
     };
   }
 
@@ -124,6 +132,51 @@ class MeTruyenApi {
 
     final body = json.decode(utf8.decode(res.bodyBytes));
     return body is Map ? body['data'] : body;
+  }
+
+  Future<dynamic> _post(String path, Map<String, dynamic> payload,
+      {bool auth = false}) async {
+    final uri = Uri.parse('${AppConfig.apiBaseUrl}/$path');
+    late final http.Response res;
+    try {
+      res = await _client
+          .post(uri,
+              headers: _headers(auth: auth, json: true),
+              body: json.encode(payload))
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
+    }
+
+    final body = json.decode(utf8.decode(res.bodyBytes));
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      return body is Map ? body['data'] : body;
+    }
+    // Ưu tiên thông điệp lỗi từ máy chủ (vd: sai mật khẩu).
+    final message = body is Map ? body['message']?.toString() : null;
+    throw ApiException(message ?? 'Lỗi ${res.statusCode}.',
+        statusCode: res.statusCode);
+  }
+
+  /// Đăng nhập, trả về token. Không tự lưu — do lớp gọi quản lý.
+  Future<String> login(String email, String password) async {
+    final data = await _post('auth/login', {
+      'email': email,
+      'password': password,
+      'device_name': 'MeTruyenChu-Flutter',
+    });
+    final token = (data as Map<String, dynamic>)['token']?.toString();
+    if (token == null || token.isEmpty) {
+      throw const ApiException('Đăng nhập thất bại.');
+    }
+    return token;
+  }
+
+  /// Lấy thông tin tài khoản của phiên hiện tại (cần [authToken]).
+  Future<AppUser> fetchAccount() async {
+    final data = await _get('account', const {}, auth: true);
+    final user = (data as Map<String, dynamic>)['user'] as Map<String, dynamic>;
+    return AppUser.fromJson(user);
   }
 
   /// Danh sách truyện theo bộ lọc, có phân trang.
@@ -206,15 +259,18 @@ class MeTruyenApi {
     return null;
   }
 
-  /// Danh sách truyện đang đọc của người dùng (cần token).
+  /// Danh sách truyện đang đọc của người dùng (cần đăng nhập).
   Future<List<Reading>> fetchReadings({int page = 1}) async {
+    if (userId == null) {
+      throw const ApiException('Bạn cần đăng nhập.', statusCode: 401);
+    }
     final data = await _get(
       'readings',
       {
         'filter[gender]': 1,
         'limit': 15,
         'page': page,
-        'user_id': AppConfig.userId,
+        'user_id': userId,
       },
       auth: true,
     );
