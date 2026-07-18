@@ -4,10 +4,11 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../widgets/status_views.dart';
+import '../widgets/story_cover.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
 
-/// Màn hình danh sách truyện với bộ lọc và cuộn vô hạn.
+/// Trang chủ: hero carousel + danh mục nhanh + danh sách truyện có bộ lọc.
 class HomePage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
@@ -41,7 +42,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onScroll() {
-    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
+    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 500) {
       _loadMore();
     }
   }
@@ -60,8 +61,7 @@ class _HomePageState extends State<HomePage> {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
     try {
-      final list =
-          await widget.api.fetchStories(filter: _filter, page: _page);
+      final list = await widget.api.fetchStories(filter: _filter, page: _page);
       if (!mounted) return;
       setState(() {
         _stories.addAll(list);
@@ -85,65 +85,8 @@ class _HomePageState extends State<HomePage> {
     setState(() => _filter = next);
     widget.prefs.saveFilter(next);
     _loadFirstPage();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Truyện mới'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
-          child: _FilterBar(filter: _filter, onChanged: _applyFilter),
-        ),
-      ),
-      body: _buildBody(),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_stories.isEmpty && _loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_stories.isEmpty && _error != null) {
-      return ErrorView(message: _error!, onRetry: _loadFirstPage);
-    }
-    if (_stories.isEmpty) {
-      return const EmptyView(message: 'Không có truyện phù hợp bộ lọc.');
-    }
-    return RefreshIndicator(
-      onRefresh: _loadFirstPage,
-      child: ListView.separated(
-        controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        itemCount: _stories.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          if (index == _stories.length) return _footer();
-          final story = _stories[index];
-          return StoryListTile(
-            story: story,
-            onTap: () => _openDetail(story),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _footer() {
-    if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (!_hasMore) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: Text('— Hết —')),
-      );
-    }
-    return const SizedBox(height: 24);
+    _scroll.animateTo(0,
+        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
   }
 
   void _openDetail(Story story) {
@@ -154,55 +97,378 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-}
-
-/// Thanh lọc gồm 3 nhóm: sắp xếp, trạng thái, đối tượng.
-class _FilterBar extends StatelessWidget {
-  final StoryFilter filter;
-  final ValueChanged<StoryFilter> onChanged;
-
-  const _FilterBar({required this.filter, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    final featured = _stories.take(5).toList();
+    final rest = _stories.length > 5 ? _stories.sublist(5) : const <Story>[];
+
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: _loadFirstPage,
+        child: CustomScrollView(
+          controller: _scroll,
+          physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics()),
+          slivers: [
+            _appBar(),
+            if (_stories.isEmpty)
+              SliverFillRemaining(child: _emptyState())
+            else ...[
+              SliverToBoxAdapter(
+                child: _FeaturedCarousel(
+                    stories: featured, onTap: _openDetail),
+              ),
+              SliverToBoxAdapter(
+                child: _CategoryRow(
+                  current: _filter.sort,
+                  onSelected: (s) =>
+                      _applyFilter(_filter.copyWith(sort: s)),
+                ),
+              ),
+              SliverToBoxAdapter(child: _sectionHeader()),
+              SliverList.separated(
+                itemCount: rest.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, i) {
+                  if (i == rest.length) return _footer();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: StoryListTile(
+                      story: rest[i],
+                      onTap: () => _openDetail(rest[i]),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _appBar() {
+    final theme = Theme.of(context);
+    return SliverAppBar(
+      floating: true,
+      titleSpacing: 16,
+      toolbarHeight: 68,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _FilterMenu<SortOption>(
-            icon: Icons.sort,
-            current: filter.sort,
-            values: SortOption.values,
-            labelOf: (v) => v.label,
-            onSelected: (v) => onChanged(filter.copyWith(sort: v)),
+          Text('Mê Truyện Chữ',
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800)),
+          Text('Khám phá truyện hay mỗi ngày',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.outline)),
+        ],
+      ),
+      actions: [
+        Container(
+          margin: const EdgeInsets.only(right: 12),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(width: 8),
+          child: IconButton(
+            onPressed: _loadFirstPage,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionHeader() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 12, 12),
+      child: Row(
+        children: [
+          Text('Danh sách',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const Spacer(),
           _FilterMenu<StatusFilter>(
             icon: Icons.flag_outlined,
-            current: filter.status,
+            current: _filter.status,
             values: StatusFilter.values,
             labelOf: (v) => v.label,
             isDefault: (v) => v == StatusFilter.all,
-            onSelected: (v) => onChanged(filter.copyWith(status: v)),
+            onSelected: (v) => _applyFilter(_filter.copyWith(status: v)),
           ),
           const SizedBox(width: 8),
           _FilterMenu<SexFilter>(
             icon: Icons.people_outline,
-            current: filter.sex,
+            current: _filter.sex,
             values: SexFilter.values,
             labelOf: (v) => v.label,
             isDefault: (v) => v == SexFilter.all,
-            onSelected: (v) => onChanged(filter.copyWith(sex: v)),
+            onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return ErrorView(message: _error!, onRetry: _loadFirstPage);
+    }
+    return const EmptyView(message: 'Không có truyện phù hợp bộ lọc.');
+  }
+
+  Widget _footer() {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!_hasMore) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Text('— Đã hết —',
+              style: Theme.of(context).textTheme.bodySmall),
+        ),
+      );
+    }
+    return const SizedBox(height: 24);
+  }
+}
+
+/// Hero carousel: các truyện nổi bật dạng thẻ gradient trượt ngang.
+class _FeaturedCarousel extends StatefulWidget {
+  final List<Story> stories;
+  final ValueChanged<Story> onTap;
+  const _FeaturedCarousel({required this.stories, required this.onTap});
+
+  @override
+  State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
+}
+
+class _FeaturedCarouselState extends State<_FeaturedCarousel> {
+  final _controller = PageController(viewportFraction: 0.9);
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        SizedBox(
+          height: 180,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.stories.length,
+            onPageChanged: (i) => setState(() => _index = i),
+            itemBuilder: (context, i) {
+              final s = widget.stories[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: _FeaturedCard(story: s, onTap: () => widget.onTap(s)),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < widget.stories.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == _index ? 20 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i == _index
+                      ? scheme.primary
+                      : scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _FeaturedCard extends StatelessWidget {
+  final Story story;
+  final VoidCallback onTap;
+  const _FeaturedCard({required this.story, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [scheme.primary, scheme.tertiary],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StoryCover(url: story.poster.cover, width: 90, height: 128),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text('Nổi bật',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(story.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2)),
+                      const SizedBox(height: 6),
+                      Text(story.author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70)),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          const Icon(Icons.menu_book_rounded,
+                              size: 15, color: Colors.white70),
+                          const SizedBox(width: 4),
+                          Text('${story.latestIndex} chương',
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 12)),
+                          const SizedBox(width: 14),
+                          const Icon(Icons.arrow_forward_rounded,
+                              size: 15, color: Colors.white),
+                          const SizedBox(width: 4),
+                          const Text('Đọc',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hàng danh mục nhanh (theo tiêu chí sắp xếp) dạng icon tròn.
+class _CategoryRow extends StatelessWidget {
+  final SortOption current;
+  final ValueChanged<SortOption> onSelected;
+  const _CategoryRow({required this.current, required this.onSelected});
+
+  static const _icons = {
+    SortOption.newest: Icons.update_rounded,
+    SortOption.newlyPosted: Icons.fiber_new_rounded,
+    SortOption.mostViewed: Icons.local_fire_department_rounded,
+    SortOption.topRated: Icons.star_rounded,
+    SortOption.mostDiscussed: Icons.forum_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 92,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+        children: [
+          for (final s in SortOption.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: GestureDetector(
+                onTap: () => onSelected(s),
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: s == current
+                            ? scheme.primary
+                            : scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(_icons[s],
+                          color: s == current
+                              ? scheme.onPrimary
+                              : scheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: 62,
+                      child: Text(s.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: s == current
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: s == current
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-/// Một chip lọc dạng menu bật xuống.
+/// Chip lọc dạng menu bật xuống (trạng thái / đối tượng).
 class _FilterMenu<T> extends StatelessWidget {
   final IconData icon;
   final T current;
