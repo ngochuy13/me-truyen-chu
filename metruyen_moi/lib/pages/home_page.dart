@@ -115,8 +115,9 @@ class _HomePageState extends State<HomePage> {
       onRefresh: _loadFirstPage,
       child: ListView.separated(
         controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         itemCount: _stories.length + 1,
-        separatorBuilder: (_, _) => const Divider(height: 1, indent: 84),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           if (index == _stories.length) return _footer();
           final story = _stories[index];
@@ -221,38 +222,51 @@ class _FilterMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final active = isDefault == null ? true : !isDefault!(current);
+    final fg = active ? scheme.onPrimary : scheme.onSurfaceVariant;
     return PopupMenuButton<T>(
       initialValue: current,
       onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       itemBuilder: (context) => [
         for (final v in values)
           PopupMenuItem<T>(
             value: v,
             child: Row(
               children: [
-                if (v == current)
-                  const Icon(Icons.check, size: 18)
-                else
-                  const SizedBox(width: 18),
-                const SizedBox(width: 8),
+                Icon(
+                  v == current
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 18,
+                  color: v == current ? scheme.primary : scheme.outline,
+                ),
+                const SizedBox(width: 10),
                 Text(labelOf(v)),
               ],
             ),
           ),
       ],
-      child: Chip(
-        avatar: Icon(icon, size: 18),
-        label: Row(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? scheme.primary : scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(labelOf(current)),
-            const Icon(Icons.arrow_drop_down, size: 20),
+            Icon(icon, size: 16, color: fg),
+            const SizedBox(width: 6),
+            Text(labelOf(current),
+                style: TextStyle(
+                    color: fg, fontWeight: FontWeight.w600, fontSize: 13)),
+            Icon(Icons.expand_more, size: 18, color: fg),
           ],
         ),
-        backgroundColor: active
-            ? Theme.of(context).colorScheme.secondaryContainer
-            : null,
       ),
     );
   }

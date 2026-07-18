@@ -6,6 +6,7 @@ import 'pages/reading_page.dart';
 import 'services/auth.dart';
 import 'services/metruyen_api.dart';
 import 'services/prefs.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,16 +46,8 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
     return MaterialApp(
       title: 'Mê Truyện Chữ',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: Colors.deepOrange,
-        brightness: Brightness.light,
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.deepOrange,
-        brightness: Brightness.dark,
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       home: RootShell(api: _api, prefs: widget.prefs, auth: _auth),
     );
   }

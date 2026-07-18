@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
@@ -10,9 +12,6 @@ import '../widgets/story_cover.dart';
 import 'reader_page.dart';
 
 /// Trang chi tiết một truyện: thông tin đầy đủ + danh sách chương.
-///
-/// Nhận sẵn [story] từ danh sách để hiển thị ngay, đồng thời gọi API
-/// lấy bản đầy đủ (số chương, lượt xem, đánh giá...) ở nền.
 class DetailPage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
@@ -66,7 +65,7 @@ class _DetailPageState extends State<DetailPage> {
       final full = await widget.api.fetchStoryDetail(widget.story.id);
       if (mounted) setState(() => _story = full);
     } on ApiException {
-      // Giữ nguyên dữ liệu tóm tắt đã có; không chặn người dùng.
+      // Giữ nguyên dữ liệu tóm tắt đã có.
     } finally {
       if (mounted) setState(() => _loadingDetail = false);
     }
@@ -92,29 +91,86 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
+  void _openReader(int chapterId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReaderPage(
+          api: widget.api,
+          prefs: widget.prefs,
+          chapterId: chapterId,
+          storyName: _story.name,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 20,
-            title: Text(_story.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          SliverToBoxAdapter(
-            child: _Header(story: _story, loading: _loadingDetail),
-          ),
+          _buildHeader(),
+          SliverToBoxAdapter(child: _StatsRow(story: _story, loading: _loadingDetail)),
+          if (_story.genres.isNotEmpty)
+            SliverToBoxAdapter(child: _Genres(genres: _story.genres)),
           SliverToBoxAdapter(child: _Synopsis(story: _story)),
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text('Danh sách chương',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            ),
-          ),
+          SliverToBoxAdapter(child: _chapterHeader()),
           _buildChapterSliver(),
+        ],
+      ),
+      bottomNavigationBar: _readBar(),
+    );
+  }
+
+  Widget _buildHeader() {
+    final scheme = Theme.of(context).colorScheme;
+    return SliverAppBar(
+      pinned: true,
+      expandedHeight: 300,
+      backgroundColor: scheme.surface,
+      foregroundColor: Colors.white,
+      flexibleSpace: FlexibleSpaceBar(
+        titlePadding: const EdgeInsets.symmetric(horizontal: 56, vertical: 14),
+        title: LayoutBuilder(
+          builder: (context, c) {
+            // Chỉ hiện tên khi đã thu gọn.
+            final collapsed = c.maxHeight <= kToolbarHeight + 40;
+            return AnimatedOpacity(
+              opacity: collapsed ? 1 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: Text(_story.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, color: Colors.white)),
+            );
+          },
+        ),
+        background: _HeaderBackground(story: _story),
+      ),
+    );
+  }
+
+  Widget _chapterHeader() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Row(
+        children: [
+          Text('Danh sách chương', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(width: 8),
+          if (_story.chapterCount > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text('${_story.chapterCount}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700)),
+            ),
         ],
       ),
     );
@@ -141,95 +197,135 @@ class _DetailPageState extends State<DetailPage> {
     }
     return SliverList.separated(
       itemCount: _chapters.length + 1,
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
+      separatorBuilder: (_, _) =>
+          const Divider(height: 1, indent: 60, endIndent: 16),
       itemBuilder: (context, index) {
         if (index == _chapters.length) {
           return Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: Center(
               child: _hasMoreChapters
                   ? const CircularProgressIndicator()
-                  : const Text('— Hết danh sách chương —'),
+                  : Text('— Hết ${_chapters.length} chương —',
+                      style: Theme.of(context).textTheme.bodySmall),
             ),
           );
         }
         final chapter = _chapters[index];
         return _ChapterTile(
           chapter: chapter,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ReaderPage(
-                api: widget.api,
-                prefs: widget.prefs,
-                chapterId: chapter.id,
-                storyName: _story.name,
-              ),
-            ),
-          ),
+          onTap: () => _openReader(chapter.id),
         );
       },
     );
   }
+
+  Widget? _readBar() {
+    if (_chapters.isEmpty) return null;
+    final first = _chapters.first;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          onPressed: () => _openReader(first.id),
+          icon: const Icon(Icons.auto_stories_rounded),
+          label: const Text('Đọc từ đầu'),
+        ),
+      ),
+    );
+  }
 }
 
-class _Header extends StatelessWidget {
+/// Nền header: bìa phóng to + làm mờ + lớp phủ gradient, cùng bìa nhỏ nổi lên.
+class _HeaderBackground extends StatelessWidget {
   final Story story;
-  final bool loading;
-  const _Header({required this.story, required this.loading});
+  const _HeaderBackground({required this.story});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final url = story.poster.cover;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (url != null && url.isNotEmpty)
+          Image.network(url, fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox()),
+        BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(color: Colors.black.withValues(alpha: 0.35)),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: 0.15),
+                Colors.black.withValues(alpha: 0.75),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 70, 16, 20),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              StoryCover(url: story.poster.cover, width: 110, height: 150),
+              StoryCover(url: story.poster.cover, width: 108, height: 150),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(story.name, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 6),
-                    Text('Tác giả: ${story.author}',
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: theme.colorScheme.outline)),
-                    const SizedBox(height: 8),
-                    if (story.statusName.isNotEmpty)
-                      Chip(
-                        label: Text(story.statusName),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
+                    Text(
+                      story.name,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(Icons.edit_outlined,
+                            size: 15, color: Colors.white70),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(story.author,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70)),
+                        ),
+                      ],
+                    ),
+                    if (story.statusName.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(story.statusName,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          _StatsRow(story: story, loading: loading),
-          if (story.genres.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final g in story.genres)
-                  Chip(
-                    label: Text(g),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -241,47 +337,76 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
-          _stat(context, Icons.menu_book_outlined, '${story.chapterCount}',
-              'Chương', loading),
-          _stat(context, Icons.remove_red_eye_outlined,
-              compactNumber(story.viewCount), 'Lượt xem', loading),
-          _stat(context, Icons.star_outline,
-              story.reviewScore.toStringAsFixed(1), 'Đánh giá', loading),
-          _stat(context, Icons.bookmark_outline,
-              compactNumber(story.bookmarkCount), 'Cất giữ', loading),
+          _stat(context, compactNumber(story.viewCount), 'Lượt xem',
+              Icons.visibility_rounded),
+          _divider(context),
+          _stat(context, story.reviewScore.toStringAsFixed(1), 'Đánh giá',
+              Icons.star_rounded),
+          _divider(context),
+          _stat(context, compactNumber(story.wordCount), 'Số chữ',
+              Icons.text_fields_rounded),
+          _divider(context),
+          _stat(context, compactNumber(story.bookmarkCount), 'Cất giữ',
+              Icons.bookmark_rounded),
         ],
       ),
     );
   }
 
-  Widget _stat(BuildContext context, IconData icon, String value, String label,
-      bool loading) {
+  Widget _divider(BuildContext context) => Container(
+        width: 1,
+        height: 34,
+        color: Theme.of(context).dividerColor,
+      );
+
+  Widget _stat(
+      BuildContext context, String value, String label, IconData icon) {
     final theme = Theme.of(context);
     return Expanded(
       child: Column(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
-          const SizedBox(height: 4),
+          Icon(icon, size: 18, color: theme.colorScheme.primary),
+          const SizedBox(height: 5),
           loading
               ? const SizedBox(
                   height: 14,
                   width: 14,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : Text(value,
-                  style:
-                      const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text(label,
               style: theme.textTheme.labelSmall
                   ?.copyWith(color: theme.colorScheme.outline)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Genres extends StatelessWidget {
+  final List<String> genres;
+  const _Genres({required this.genres});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final g in genres)
+            Chip(
+              label: Text(g),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
         ],
       ),
     );
@@ -301,16 +426,18 @@ class _SynopsisState extends State<_Synopsis> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final text = widget.story.synopsis.trim();
     if (text.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Giới thiệu',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 6),
+          Text('Giới thiệu',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.topCenter,
@@ -318,12 +445,13 @@ class _SynopsisState extends State<_Synopsis> {
               text,
               maxLines: _expanded ? null : 4,
               overflow: _expanded ? null : TextOverflow.ellipsis,
-              style: const TextStyle(height: 1.5),
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
             ),
           ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
               onPressed: () => setState(() => _expanded = !_expanded),
               child: Text(_expanded ? 'Thu gọn' : 'Xem thêm'),
             ),
@@ -343,23 +471,33 @@ class _ChapterTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
-      dense: true,
       onTap: onTap,
-      leading: CircleAvatar(
-        radius: 16,
-        backgroundColor: theme.colorScheme.secondaryContainer,
+      dense: true,
+      leading: Container(
+        width: 36,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
         child: Text('${chapter.index}',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ),
       title: Text(
         chapter.name.isEmpty ? 'Chương ${chapter.index}' : chapter.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyMedium,
       ),
-      subtitle: Text('${compactNumber(chapter.wordCount)} chữ'),
-      trailing: chapter.isLocked
-          ? Icon(Icons.lock_outline, size: 18, color: theme.colorScheme.outline)
-          : null,
+      subtitle: Text('${compactNumber(chapter.wordCount)} chữ',
+          style: theme.textTheme.labelSmall
+              ?.copyWith(color: theme.colorScheme.outline)),
+      trailing: Icon(
+        chapter.isLocked ? Icons.lock_outline : Icons.chevron_right,
+        size: 18,
+        color: theme.colorScheme.outline,
+      ),
     );
   }
 }

@@ -22,7 +22,8 @@ class ApiException implements Exception {
 
 /// Tiêu chí sắp xếp cho danh sách truyện.
 enum SortOption {
-  newest('Mới nhất', '-new_chap_at'),
+  newest('Mới cập nhật', '-new_chap_at'),
+  newlyPosted('Mới đăng', '-published_at'),
   mostViewed('Xem nhiều', '-view_count'),
   topRated('Đánh giá cao', '-review_score'),
   mostDiscussed('Bình luận', '-comment_count');

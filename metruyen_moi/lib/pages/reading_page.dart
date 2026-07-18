@@ -135,8 +135,9 @@ class _ReadingPageState extends State<ReadingPage> {
       onRefresh: _refresh,
       child: ListView.separated(
         controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         itemCount: _readings.length + 1,
-        separatorBuilder: (_, _) => const Divider(height: 1, indent: 84),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           if (index == _readings.length) {
             if (_loading) {

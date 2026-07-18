@@ -145,29 +145,71 @@ class _Profile extends StatelessWidget {
     final user = auth.user!;
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.zero,
       children: [
-        const SizedBox(height: 8),
-        Center(
-          child: CircleAvatar(
-            radius: 44,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            backgroundImage: (user.avatar != null && user.avatar!.isNotEmpty)
-                ? NetworkImage(user.avatar!)
-                : null,
-            child: (user.avatar == null || user.avatar!.isEmpty)
-                ? const Icon(Icons.person, size: 44)
-                : null,
+        Container(
+          padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                theme.colorScheme.primary,
+                theme.colorScheme.tertiary,
+              ],
+            ),
+          ),
+          child: Column(
+            children: [
+              CircleAvatar(
+                radius: 46,
+                backgroundColor: Colors.white24,
+                backgroundImage:
+                    (user.avatar != null && user.avatar!.isNotEmpty)
+                        ? NetworkImage(user.avatar!)
+                        : null,
+                child: (user.avatar == null || user.avatar!.isEmpty)
+                    ? const Icon(Icons.person, size: 46, color: Colors.white)
+                    : null,
+              ),
+              const SizedBox(height: 14),
+              Text(user.name,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
+              Text(user.email,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70)),
+              if (user.isPremium) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.workspace_premium,
+                          size: 16, color: Colors.white),
+                      SizedBox(width: 4),
+                      Text('Premium',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        Text(user.name,
-            textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-        Text(user.email,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.outline)),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(children: [
         Card(
           child: Column(
             children: [
@@ -190,12 +232,15 @@ class _Profile extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          onPressed: () => _confirmLogout(context),
-          icon: const Icon(Icons.logout),
-          label: const Text('Đăng xuất'),
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: () => _confirmLogout(context),
+              icon: const Icon(Icons.logout),
+              label: const Text('Đăng xuất'),
+            ),
+          ]),
         ),
+        const SizedBox(height: 24),
       ],
     );
   }

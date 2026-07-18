@@ -12,6 +12,7 @@ class Prefs {
   static const _kStatus = 'filter_status';
   static const _kSex = 'filter_sex';
   static const _kFontSize = 'reader_font_size';
+  static const _kReaderTheme = 'reader_theme';
   static const _kToken = 'auth_token';
   static const _kUserId = 'auth_user_id';
 
@@ -38,9 +39,13 @@ class Prefs {
 
   // ----- Cỡ chữ trình đọc -----
 
-  double get fontSize => _sp.getDouble(_kFontSize) ?? 18;
+  double get fontSize => _sp.getDouble(_kFontSize) ?? 19;
 
   Future<void> saveFontSize(double v) => _sp.setDouble(_kFontSize, v);
+
+  int get readerTheme => _sp.getInt(_kReaderTheme) ?? 0;
+
+  Future<void> saveReaderTheme(int v) => _sp.setInt(_kReaderTheme, v);
 
   // ----- Phiên đăng nhập -----
 
