@@ -4,6 +4,7 @@ import '../models/reading.dart';
 import '../services/auth.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../utils/responsive.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
@@ -133,7 +134,9 @@ class _ReadingPageState extends State<ReadingPage> {
     }
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.separated(
+      child: ContentWidth(
+        maxWidth: 900,
+        child: ListView.separated(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         itemCount: _readings.length + 1,
@@ -163,6 +166,7 @@ class _ReadingPageState extends State<ReadingPage> {
             ),
           );
         },
+        ),
       ),
     );
   }

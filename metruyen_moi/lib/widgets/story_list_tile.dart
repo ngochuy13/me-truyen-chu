@@ -72,6 +72,96 @@ class StoryListTile extends StatelessWidget {
   }
 }
 
+/// Thẻ truyện dạng dọc (bìa trên, thông tin dưới) — dùng cho lưới desktop.
+class StoryPosterCard extends StatelessWidget {
+  final Story story;
+  final VoidCallback onTap;
+  const StoryPosterCard({super.key, required this.story, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final url = story.poster.cover ?? story.poster.list;
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 3 / 4,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (url != null && url.isNotEmpty)
+                    Image.network(url, fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            _ph(scheme), loadingBuilder: (c, w, p) =>
+                            p == null ? w : _ph(scheme))
+                  else
+                    _ph(scheme),
+                  if (story.statusName.isNotEmpty)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: _StatusPill(text: story.statusName),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(story.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700, height: 1.2)),
+                  const SizedBox(height: 4),
+                  Text(story.author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.outline)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (story.reviewScore > 0) ...[
+                        Icon(Icons.star_rounded,
+                            size: 15, color: Colors.amber.shade600),
+                        const SizedBox(width: 3),
+                        Text(story.reviewScore.toStringAsFixed(1),
+                            style: theme.textTheme.labelSmall
+                                ?.copyWith(fontWeight: FontWeight.w600)),
+                        const Spacer(),
+                      ] else
+                        const Spacer(),
+                      Icon(Icons.menu_book_rounded,
+                          size: 14, color: scheme.onSurfaceVariant),
+                      const SizedBox(width: 3),
+                      Text('${story.latestIndex}',
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ph(ColorScheme scheme) => Container(
+        color: scheme.surfaceContainerHighest,
+        child: Icon(Icons.menu_book_rounded, color: scheme.outline),
+      );
+}
+
 class _RatingRow extends StatelessWidget {
   final double score;
   const _RatingRow({required this.score});

@@ -7,6 +7,7 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/formatters.dart';
+import '../utils/responsive.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
 import 'reader_page.dart';
@@ -107,7 +108,9 @@ class _DetailPageState extends State<DetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
+      body: ContentWidth(
+        maxWidth: 920,
+        child: CustomScrollView(
         controller: _scroll,
         slivers: [
           _buildHeader(),
@@ -118,6 +121,7 @@ class _DetailPageState extends State<DetailPage> {
           SliverToBoxAdapter(child: _chapterHeader()),
           _buildChapterSliver(),
         ],
+        ),
       ),
       bottomNavigationBar: _readBar(),
     );

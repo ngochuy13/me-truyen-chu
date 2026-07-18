@@ -4,6 +4,7 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/glass.dart';
 import '../widgets/status_views.dart';
@@ -105,6 +106,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final featured = _stories.take(5).toList();
     final rest = _stories.length > 5 ? _stories.sublist(5) : const <Story>[];
+    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -114,46 +116,70 @@ class _HomePageState extends State<HomePage> {
               child: LiquidBackground(blobs: AppTheme.blobColors)),
           RefreshIndicator(
             onRefresh: _loadFirstPage,
-            child: CustomScrollView(
-              controller: _scroll,
-              physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics()),
-              slivers: [
-            _appBar(),
-            if (_stories.isEmpty)
-              SliverFillRemaining(child: _emptyState())
-            else ...[
-              SliverToBoxAdapter(
-                child: _FeaturedCarousel(
-                    stories: featured, onTap: _openDetail),
-              ),
-              SliverToBoxAdapter(
-                child: _CategoryRow(
-                  current: _filter.sort,
-                  onSelected: (s) =>
-                      _applyFilter(_filter.copyWith(sort: s)),
-                ),
-              ),
-              SliverToBoxAdapter(child: _sectionHeader()),
-              SliverList.separated(
-                itemCount: rest.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  if (i == rest.length) return _footer();
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: StoryListTile(
-                      story: rest[i],
-                      onTap: () => _openDetail(rest[i]),
+            child: ContentWidth(
+              maxWidth: 1200,
+              child: CustomScrollView(
+                controller: _scroll,
+                physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics()),
+                slivers: [
+                  _appBar(),
+                  if (_stories.isEmpty)
+                    SliverFillRemaining(child: _emptyState())
+                  else ...[
+                    SliverToBoxAdapter(
+                      child: _FeaturedCarousel(
+                          stories: featured, onTap: _openDetail),
                     ),
-                  );
-                },
+                    SliverToBoxAdapter(
+                      child: _CategoryRow(
+                        current: _filter.sort,
+                        onSelected: (s) =>
+                            _applyFilter(_filter.copyWith(sort: s)),
+                      ),
+                    ),
+                    SliverToBoxAdapter(child: _sectionHeader()),
+                    _storySliver(rest, columns),
+                    SliverToBoxAdapter(child: _footer()),
+                  ],
+                ],
               ),
-            ],
-              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Danh sách: 1 cột -> thẻ ngang; nhiều cột -> lưới thẻ dọc (desktop).
+  Widget _storySliver(List<Story> stories, int columns) {
+    if (columns <= 1) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        sliver: SliverList.separated(
+          itemCount: stories.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, i) => StoryListTile(
+            story: stories[i],
+            onTap: () => _openDetail(stories[i]),
+          ),
+        ),
+      );
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      sliver: SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          childAspectRatio: 0.60,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+        ),
+        itemCount: stories.length,
+        itemBuilder: (context, i) => StoryPosterCard(
+          story: stories[i],
+          onTap: () => _openDetail(stories[i]),
+        ),
       ),
     );
   }

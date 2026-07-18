@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth.dart';
 import '../services/metruyen_api.dart';
+import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 
 /// Tab "Tài khoản": hiển thị form đăng nhập hoặc hồ sơ người dùng.
@@ -13,10 +14,13 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tài khoản')),
-      body: ListenableBuilder(
-        listenable: auth,
-        builder: (context, _) =>
-            auth.isLoggedIn ? _Profile(auth: auth) : _LoginForm(auth: auth),
+      body: ContentWidth(
+        maxWidth: 520,
+        child: ListenableBuilder(
+          listenable: auth,
+          builder: (context, _) =>
+              auth.isLoggedIn ? _Profile(auth: auth) : _LoginForm(auth: auth),
+        ),
       ),
     );
   }

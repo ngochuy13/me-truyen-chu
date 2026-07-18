@@ -8,6 +8,8 @@ import 'services/auth.dart';
 import 'services/metruyen_api.dart';
 import 'services/prefs.dart';
 import 'theme/app_theme.dart';
+import 'utils/responsive.dart';
+import 'widgets/app_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,6 +90,16 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> {
   int _index = 0;
 
+  static const _destinations = [
+    (icon: Icons.home_outlined, active: Icons.home, label: 'Truyện mới'),
+    (
+      icon: Icons.auto_stories_outlined,
+      active: Icons.auto_stories,
+      label: 'Đang đọc'
+    ),
+    (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -95,27 +107,56 @@ class _RootShellState extends State<RootShell> {
       ReadingPage(api: widget.api, prefs: widget.prefs, auth: widget.auth),
       AccountPage(auth: widget.auth),
     ];
+    final content = IndexedStack(index: _index, children: pages);
+
+    // Desktop / tablet ngang: điều hướng dạng thanh bên (NavigationRail).
+    if (Breakpoints.isWide(context)) {
+      final extended = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              extended: extended,
+              minExtendedWidth: 208,
+              selectedIndex: _index,
+              onDestinationSelected: (i) => setState(() => _index = i),
+              labelType: extended
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.all,
+              leading: Padding(
+                padding: EdgeInsets.symmetric(
+                    horizontal: extended ? 16 : 0, vertical: 12),
+                child: AppLogo(size: 40, showText: extended),
+              ),
+              destinations: [
+                for (final d in _destinations)
+                  NavigationRailDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.active),
+                    label: Text(d.label),
+                  ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: content),
+          ],
+        ),
+      );
+    }
+
+    // Điện thoại: thanh điều hướng dưới cùng.
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: content,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Truyện mới',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_stories_outlined),
-            selectedIcon: Icon(Icons.auto_stories),
-            label: 'Đang đọc',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Tài khoản',
-          ),
+        destinations: [
+          for (final d in _destinations)
+            NavigationDestination(
+              icon: Icon(d.icon),
+              selectedIcon: Icon(d.active),
+              label: d.label,
+            ),
         ],
       ),
     );

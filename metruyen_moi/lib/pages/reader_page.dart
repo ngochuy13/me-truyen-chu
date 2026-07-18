@@ -4,6 +4,7 @@ import '../models/chapter_content.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/status_views.dart';
 
 /// Chủ đề nền cho trình đọc.
@@ -223,7 +224,9 @@ class _ReaderPageState extends State<ReaderPage> {
     }
     return Scrollbar(
       controller: _scroll,
-      child: ListView.builder(
+      child: ContentWidth(
+        maxWidth: 760,
+        child: ListView.builder(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 40),
         itemCount: content.paragraphs.length + 1,
@@ -250,6 +253,7 @@ class _ReaderPageState extends State<ReaderPage> {
             ),
           );
         },
+        ),
       ),
     );
   }
