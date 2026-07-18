@@ -132,7 +132,8 @@ class _DetailPageState extends State<DetailPage> {
     return SliverAppBar(
       pinned: true,
       expandedHeight: 300,
-      backgroundColor: scheme.surface,
+      backgroundColor: scheme.primary,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: Colors.white,
       flexibleSpace: FlexibleSpaceBar(
         titlePadding: const EdgeInsets.symmetric(horizontal: 56, vertical: 14),
@@ -351,8 +352,8 @@ class _StatsRow extends StatelessWidget {
           _stat(context, story.reviewScore.toStringAsFixed(1), 'Đánh giá',
               Icons.star_rounded),
           _divider(context),
-          _stat(context, compactNumber(story.wordCount), 'Số chữ',
-              Icons.text_fields_rounded),
+          _stat(context, '${story.chapterCount}', 'Chương',
+              Icons.menu_book_rounded),
           _divider(context),
           _stat(context, compactNumber(story.bookmarkCount), 'Cất giữ',
               Icons.bookmark_rounded),
@@ -494,9 +495,6 @@ class _ChapterTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyMedium,
       ),
-      subtitle: Text('${compactNumber(chapter.wordCount)} chữ',
-          style: theme.textTheme.labelSmall
-              ?.copyWith(color: theme.colorScheme.outline)),
       trailing: Icon(
         chapter.isLocked ? Icons.lock_outline : Icons.chevron_right,
         size: 18,
