@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../models/story.dart';
@@ -193,9 +195,16 @@ class _HomePageState extends State<HomePage> {
       floating: true,
       titleSpacing: 16,
       toolbarHeight: 72,
-      backgroundColor: Colors.transparent,
+      backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.72),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      // Thanh kính mờ: làm mờ nội dung cuộn phía sau để chữ luôn đọc rõ.
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: const SizedBox.expand(),
+        ),
+      ),
       title: Row(
         children: [
           const AppLogo(size: 42),

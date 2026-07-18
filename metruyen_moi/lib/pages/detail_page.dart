@@ -107,23 +107,88 @@ class _DetailPageState extends State<DetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Desktop: bố cục 2 cột (thông tin trái | danh sách chương phải).
+    if (MediaQuery.sizeOf(context).width >= Breakpoints.expanded) {
+      return _buildWide();
+    }
+    return _buildNarrow();
+  }
+
+  // ----- Bố cục điện thoại: một cột cuộn dọc -----
+  Widget _buildNarrow() {
     return Scaffold(
       body: ContentWidth(
         maxWidth: 920,
         child: CustomScrollView(
-        controller: _scroll,
-        slivers: [
-          _buildHeader(),
-          SliverToBoxAdapter(child: _StatsRow(story: _story, loading: _loadingDetail)),
-          if (_story.genres.isNotEmpty)
-            SliverToBoxAdapter(child: _Genres(genres: _story.genres)),
-          SliverToBoxAdapter(child: _Synopsis(story: _story)),
-          SliverToBoxAdapter(child: _chapterHeader()),
-          _buildChapterSliver(),
-        ],
+          controller: _scroll,
+          slivers: [
+            _buildHeader(),
+            SliverToBoxAdapter(
+                child: _StatsRow(story: _story, loading: _loadingDetail)),
+            if (_story.genres.isNotEmpty)
+              SliverToBoxAdapter(child: _Genres(genres: _story.genres)),
+            SliverToBoxAdapter(child: _Synopsis(story: _story)),
+            SliverToBoxAdapter(child: _chapterHeader()),
+            _buildChapterSliver(),
+          ],
         ),
       ),
       bottomNavigationBar: _readBar(),
+    );
+  }
+
+  // ----- Bố cục desktop: hai cột -----
+  Widget _buildWide() {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_story.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: 400, child: _leftPane()),
+          const VerticalDivider(width: 1),
+          Expanded(child: _rightPane()),
+        ],
+      ),
+    );
+  }
+
+  Widget _leftPane() {
+    final first = _chapters.isEmpty ? null : _chapters.first;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _LeftHeader(story: _story),
+          _StatsRow(story: _story, loading: _loadingDetail),
+          if (_story.genres.isNotEmpty) _Genres(genres: _story.genres),
+          _Synopsis(story: _story),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            child: FilledButton.icon(
+              onPressed: first == null ? null : () => _openReader(first.id),
+              icon: const Icon(Icons.auto_stories_rounded),
+              label: const Text('Đọc từ đầu'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rightPane() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _chapterHeader(),
+        Expanded(
+          child: CustomScrollView(
+            controller: _scroll,
+            slivers: [_buildChapterSliver()],
+          ),
+        ),
+      ],
     );
   }
 
@@ -331,6 +396,84 @@ class _HeaderBackground extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Header dọc cho cột trái ở bố cục desktop.
+class _LeftHeader extends StatelessWidget {
+  final Story story;
+  const _LeftHeader({required this.story});
+
+  @override
+  Widget build(BuildContext context) {
+    final url = story.poster.cover;
+    return SizedBox(
+      height: 340,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url != null && url.isNotEmpty)
+            Image.network(url, fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox()),
+          BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+            child: Container(color: Colors.black.withValues(alpha: 0.4)),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.1),
+                  Colors.black.withValues(alpha: 0.7),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                StoryCover(url: story.poster.cover, width: 130, height: 182),
+                const SizedBox(height: 14),
+                Text(story.name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2)),
+                const SizedBox(height: 6),
+                Text(story.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70)),
+                if (story.statusName.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(story.statusName,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
