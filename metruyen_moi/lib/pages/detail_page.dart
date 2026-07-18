@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
+import '../models/reading.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
@@ -36,6 +37,7 @@ class _DetailPageState extends State<DetailPage> {
 
   late Story _story = widget.story;
   bool _loadingDetail = true;
+  Reading? _progress; // tiến độ đọc (nếu đã đọc truyện này)
 
   int _chapterPage = 1;
   bool _loadingChapters = false;
@@ -48,6 +50,46 @@ class _DetailPageState extends State<DetailPage> {
     _scroll.addListener(_onScroll);
     _loadDetail();
     _loadMoreChapters();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    final p = await widget.api.fetchBookProgress(widget.story.id);
+    if (mounted && p != null && p.chapterId > 0) {
+      setState(() => _progress = p);
+    }
+  }
+
+  /// Nút đọc: "Đọc tiếp chương X" nếu đã đọc, kèm "Đọc từ đầu".
+  Widget _readActions() {
+    final first = _chapters.isEmpty ? null : _chapters.first;
+    final p = _progress;
+    final canContinue = p != null && p.chapterId > 0;
+    final fromStart = first == null ? null : () => _openReader(first.id);
+
+    if (!canContinue) {
+      return FilledButton.icon(
+        onPressed: fromStart,
+        icon: const Icon(Icons.auto_stories_rounded),
+        label: const Text('Đọc từ đầu'),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FilledButton.icon(
+          onPressed: () => _openReader(p.chapterId),
+          icon: const Icon(Icons.play_arrow_rounded),
+          label: Text('Đọc tiếp chương ${p.chapterIndex}'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: fromStart,
+          icon: const Icon(Icons.replay_rounded),
+          label: const Text('Đọc từ đầu'),
+        ),
+      ],
+    );
   }
 
   @override
@@ -163,7 +205,6 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget _leftPane() {
-    final first = _chapters.isEmpty ? null : _chapters.first;
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,11 +215,7 @@ class _DetailPageState extends State<DetailPage> {
           _Synopsis(story: _story),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-            child: FilledButton.icon(
-              onPressed: first == null ? null : () => _openReader(first.id),
-              icon: const Icon(Icons.auto_stories_rounded),
-              label: const Text('Đọc từ đầu'),
-            ),
+            child: _readActions(),
           ),
         ],
       ),
@@ -299,16 +336,11 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget? _readBar() {
-    if (_chapters.isEmpty) return null;
-    final first = _chapters.first;
+    if (_chapters.isEmpty && _progress == null) return null;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: FilledButton.icon(
-          onPressed: () => _openReader(first.id),
-          icon: const Icon(Icons.auto_stories_rounded),
-          label: const Text('Đọc từ đầu'),
-        ),
+        child: _readActions(),
       ),
     );
   }
@@ -416,34 +448,39 @@ class _LeftHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = story.poster.cover;
-    return SizedBox(
-      height: 340,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (url != null && url.isNotEmpty)
-            Image.network(url, fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox()),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-            child: Container(color: Colors.black.withValues(alpha: 0.4)),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.1),
-                  Colors.black.withValues(alpha: 0.7),
-                ],
+    // Không đặt chiều cao cố định: Stack tự co theo cột nội dung -> không tràn.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (url != null && url.isNotEmpty)
+                Image.network(url, fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox()),
+              BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                child: Container(color: Colors.black.withValues(alpha: 0.4)),
               ),
-            ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.1),
+                      Colors.black.withValues(alpha: 0.7),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
+        ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 StoryCover(url: story.poster.cover, width: 130, height: 182),
                 const SizedBox(height: 14),
@@ -481,7 +518,6 @@ class _LeftHeader extends StatelessWidget {
             ),
           ),
         ],
-      ),
     );
   }
 }

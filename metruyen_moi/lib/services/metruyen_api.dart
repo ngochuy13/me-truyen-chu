@@ -55,27 +55,44 @@ enum SexFilter {
   final int? value;
 }
 
+/// Lọc theo số chương tối thiểu (áp dụng phía client).
+enum ChapterFilter {
+  all('Số chương', 0),
+  gt100('> 100', 100),
+  gt300('> 300', 300),
+  gt500('> 500', 500),
+  gt1000('> 1000', 1000);
+
+  const ChapterFilter(this.label, this.min);
+  final String label;
+  final int min;
+}
+
 /// Bộ lọc gộp cho màn hình Home.
 class StoryFilter {
   final SortOption sort;
   final StatusFilter status;
   final SexFilter sex;
+  final ChapterFilter chapters;
 
   const StoryFilter({
     this.sort = SortOption.newest,
     this.status = StatusFilter.all,
     this.sex = SexFilter.all,
+    this.chapters = ChapterFilter.all,
   });
 
   StoryFilter copyWith({
     SortOption? sort,
     StatusFilter? status,
     SexFilter? sex,
+    ChapterFilter? chapters,
   }) {
     return StoryFilter(
       sort: sort ?? this.sort,
       status: status ?? this.status,
       sex: sex ?? this.sex,
+      chapters: chapters ?? this.chapters,
     );
   }
 }
@@ -287,6 +304,27 @@ class MeTruyenApi {
       auth: true,
     );
     return _mapList(data, Reading.fromJson);
+  }
+
+  /// Tìm tiến độ đọc của một truyện trong danh sách "Đang đọc" (nếu có).
+  /// Trả về null nếu chưa đọc hoặc chưa đăng nhập.
+  Future<Reading?> fetchBookProgress(int bookId) async {
+    if (userId == null) return null;
+    for (final gender in [1, 2]) {
+      try {
+        final data = await _get(
+          'readings',
+          {'filter[gender]': gender, 'limit': 15, 'page': 1, 'user_id': userId},
+          auth: true,
+        );
+        for (final r in _mapList(data, Reading.fromJson)) {
+          if (r.bookId == bookId) return r;
+        }
+      } catch (_) {
+        // Bỏ qua, coi như chưa có tiến độ.
+      }
+    }
+    return null;
   }
 
   List<T> _mapList<T>(dynamic data, T Function(Map<String, dynamic>) fromJson) {

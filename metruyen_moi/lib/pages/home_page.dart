@@ -65,6 +65,14 @@ class _HomePageState extends State<HomePage> {
     await _loadMore();
   }
 
+  /// Lọc số chương phía client (API không hỗ trợ).
+  bool _passesChapters(Story s) {
+    final min = _filter.chapters.min;
+    if (min == 0) return true;
+    final count = s.chapterCount > 0 ? s.chapterCount : s.latestIndex;
+    return count >= min;
+  }
+
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
@@ -72,8 +80,9 @@ class _HomePageState extends State<HomePage> {
       final list = await widget.api.fetchStories(filter: _filter, page: _page);
       if (!mounted) return;
       final fresh = list.where((s) => _ids.add(s.id)).toList();
+      final matched = fresh.where(_passesChapters).toList();
       setState(() {
-        _stories.addAll(fresh);
+        _stories.addAll(matched);
         _hasMore = fresh.isNotEmpty && list.isNotEmpty;
         _page++;
         _error = null;
@@ -83,12 +92,17 @@ class _HomePageState extends State<HomePage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+    // Bộ lọc số chương có thể loại nhiều truyện -> nạp tiếp cho đủ hiển thị.
+    if (mounted && _hasMore && !_loading && _stories.length < 12) {
+      _loadMore();
+    }
   }
 
   void _applyFilter(StoryFilter next) {
     if (next.sort == _filter.sort &&
         next.status == _filter.status &&
-        next.sex == _filter.sex) {
+        next.sex == _filter.sex &&
+        next.chapters == _filter.chapters) {
       return;
     }
     setState(() => _filter = next);
@@ -248,33 +262,51 @@ class _HomePageState extends State<HomePage> {
 
   Widget _sectionHeader() {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 12, 12),
-      child: Row(
-        children: [
-          Text('Danh sách',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+          child: Text('Danh sách',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
-          const Spacer(),
-          _FilterMenu<StatusFilter>(
-            icon: Icons.flag_outlined,
-            current: _filter.status,
-            values: StatusFilter.values,
-            labelOf: (v) => v.label,
-            isDefault: (v) => v == StatusFilter.all,
-            onSelected: (v) => _applyFilter(_filter.copyWith(status: v)),
+        ),
+        SizedBox(
+          height: 40,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              _FilterMenu<StatusFilter>(
+                icon: Icons.flag_outlined,
+                current: _filter.status,
+                values: StatusFilter.values,
+                labelOf: (v) => v.label,
+                isDefault: (v) => v == StatusFilter.all,
+                onSelected: (v) => _applyFilter(_filter.copyWith(status: v)),
+              ),
+              const SizedBox(width: 8),
+              _FilterMenu<SexFilter>(
+                icon: Icons.people_outline,
+                current: _filter.sex,
+                values: SexFilter.values,
+                labelOf: (v) => v.label,
+                isDefault: (v) => v == SexFilter.all,
+                onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
+              ),
+              const SizedBox(width: 8),
+              _FilterMenu<ChapterFilter>(
+                icon: Icons.menu_book_outlined,
+                current: _filter.chapters,
+                values: ChapterFilter.values,
+                labelOf: (v) => v.label,
+                isDefault: (v) => v == ChapterFilter.all,
+                onSelected: (v) => _applyFilter(_filter.copyWith(chapters: v)),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          _FilterMenu<SexFilter>(
-            icon: Icons.people_outline,
-            current: _filter.sex,
-            values: SexFilter.values,
-            labelOf: (v) => v.label,
-            isDefault: (v) => v == SexFilter.all,
-            onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
