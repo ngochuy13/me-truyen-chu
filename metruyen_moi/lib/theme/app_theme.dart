@@ -6,8 +6,28 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
-  /// Màu thương hiệu — tím-indigo tươi, hiện đại.
-  static const Color _seed = Color(0xFF6C5CE7);
+  /// Màu thương hiệu — tím sáng, tươi.
+  static const Color _seed = Color(0xFF7C4DFF);
+
+  /// Gradient thương hiệu rực rỡ (tím → xanh dương → mint) cho hero, logo, nút.
+  static const List<Color> brandColors = [
+    Color(0xFF9B5CFF),
+    Color(0xFF5C8CFF),
+    Color(0xFF43E0C8),
+  ];
+
+  static const LinearGradient brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: brandColors,
+  );
+
+  /// Các đốm màu nền tạo hiệu ứng "liquid glass".
+  static const List<Color> blobColors = [
+    Color(0xFF9B5CFF),
+    Color(0xFF43E0C8),
+    Color(0xFFFF6FB5),
+  ];
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);

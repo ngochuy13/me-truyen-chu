@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/glass.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
 import '../widgets/story_list_tile.dart';
@@ -105,13 +107,18 @@ class _HomePageState extends State<HomePage> {
     final rest = _stories.length > 5 ? _stories.sublist(5) : const <Story>[];
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _loadFirstPage,
-        child: CustomScrollView(
-          controller: _scroll,
-          physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics()),
-          slivers: [
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+              child: LiquidBackground(blobs: AppTheme.blobColors)),
+          RefreshIndicator(
+            onRefresh: _loadFirstPage,
+            child: CustomScrollView(
+              controller: _scroll,
+              physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics()),
+              slivers: [
             _appBar(),
             if (_stories.isEmpty)
               SliverFillRemaining(child: _emptyState())
@@ -143,8 +150,10 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
             ],
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -155,6 +164,9 @@ class _HomePageState extends State<HomePage> {
       floating: true,
       titleSpacing: 16,
       toolbarHeight: 72,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       title: Row(
         children: [
           const AppLogo(size: 42),
@@ -324,21 +336,35 @@ class _FeaturedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Material(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
+      elevation: 8,
+      shadowColor: AppTheme.brandColors.first.withValues(alpha: 0.5),
       child: InkWell(
         onTap: onTap,
         child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [scheme.primary, scheme.tertiary],
-            ),
-          ),
-          child: Padding(
+          decoration: const BoxDecoration(gradient: AppTheme.brandGradient),
+          child: Stack(
+            children: [
+              // Ánh sáng kính chéo góc trên.
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.28),
+                        Colors.white.withValues(alpha: 0),
+                        Colors.white.withValues(alpha: 0.10),
+                      ],
+                      stops: const [0, 0.5, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,6 +428,8 @@ class _FeaturedCard extends StatelessWidget {
               ],
             ),
           ),
+            ],
+          ),
         ),
       ),
     );
@@ -438,21 +466,34 @@ class _CategoryRow extends StatelessWidget {
                 onTap: () => onSelected(s),
                 child: Column(
                   children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: s == current
-                            ? scheme.primary
-                            : scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Icon(_icons[s],
-                          color: s == current
-                              ? scheme.onPrimary
-                              : scheme.onSurfaceVariant),
-                    ),
+                    s == current
+                        ? Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              gradient: AppTheme.brandGradient,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.brandColors.first
+                                      .withValues(alpha: 0.45),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: Icon(_icons[s], color: Colors.white),
+                          )
+                        : GlassContainer(
+                            radius: 18,
+                            opacity: 0.35,
+                            child: SizedBox(
+                              width: 54,
+                              height: 54,
+                              child: Icon(_icons[s],
+                                  color: scheme.onSurfaceVariant),
+                            ),
+                          ),
                     const SizedBox(height: 6),
                     SizedBox(
                       width: 62,

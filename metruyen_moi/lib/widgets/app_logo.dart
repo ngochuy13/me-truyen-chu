@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 /// Logo thương hiệu: khối bo góc gradient với biểu tượng sách mở.
 /// Dùng ở app bar, màn đăng nhập... [showText] để kèm tên app.
 class AppLogo extends StatelessWidget {
@@ -15,22 +17,39 @@ class AppLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [scheme.primary, scheme.tertiary],
-        ),
+        gradient: AppTheme.brandGradient,
         borderRadius: BorderRadius.circular(size * 0.3),
         boxShadow: [
           BoxShadow(
-            color: scheme.primary.withValues(alpha: 0.35),
-            blurRadius: size * 0.35,
-            offset: Offset(0, size * 0.12),
+            color: AppTheme.brandColors.first.withValues(alpha: 0.45),
+            blurRadius: size * 0.4,
+            offset: Offset(0, size * 0.14),
           ),
         ],
       ),
-      child: Icon(Icons.auto_stories_rounded,
-          color: Colors.white, size: size * 0.56),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Ánh sáng chéo tạo cảm giác kính bóng.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(size * 0.3),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.center,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.35),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Icon(Icons.auto_stories_rounded,
+              color: Colors.white, size: size * 0.56),
+        ],
+      ),
     );
 
     if (!showText) return mark;
