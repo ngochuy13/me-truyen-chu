@@ -2,5 +2,7 @@
 class AppConfig {
   AppConfig._();
 
-  static const String apiBaseUrl = 'https://backend.metruyencv.com/api';
+  // worker.metruyencv.com — host mà app Bookhub/"Love Novel" đang dùng
+  // (cùng database với backend.metruyencv.com nhưng được bảo trì tốt hơn).
+  static const String apiBaseUrl = 'https://worker.metruyencv.com/api';
 }

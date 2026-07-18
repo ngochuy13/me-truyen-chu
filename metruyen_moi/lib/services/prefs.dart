@@ -12,6 +12,7 @@ class Prefs {
   static const _kStatus = 'filter_status';
   static const _kSex = 'filter_sex';
   static const _kChapters = 'filter_chapters';
+  static const _kGenre = 'filter_genre';
   static const _kFontSize = 'reader_font_size';
   static const _kReaderTheme = 'reader_theme';
   static const _kToken = 'auth_token';
@@ -32,6 +33,7 @@ class Prefs {
             SexFilter.all,
         chapters: _enumByName(ChapterFilter.values, _sp.getString(_kChapters)) ??
             ChapterFilter.all,
+        genre: _genreById(_sp.getInt(_kGenre)),
       );
 
   Future<void> saveFilter(StoryFilter f) async {
@@ -39,6 +41,15 @@ class Prefs {
     await _sp.setString(_kStatus, f.status.name);
     await _sp.setString(_kSex, f.sex.name);
     await _sp.setString(_kChapters, f.chapters.name);
+    await _sp.setInt(_kGenre, f.genre.id);
+  }
+
+  static Genre _genreById(int? id) {
+    if (id == null) return kAllGenres;
+    for (final g in kGenres) {
+      if (g.id == id) return g;
+    }
+    return kAllGenres;
   }
 
   // ----- Cỡ chữ trình đọc -----

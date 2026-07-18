@@ -105,7 +105,8 @@ class _HomePageState extends State<HomePage> {
     if (next.sort == _filter.sort &&
         next.status == _filter.status &&
         next.sex == _filter.sex &&
-        next.chapters == _filter.chapters) {
+        next.chapters == _filter.chapters &&
+        next.genre == _filter.genre) {
       return;
     }
     setState(() => _filter = next);
@@ -294,6 +295,16 @@ class _HomePageState extends State<HomePage> {
               reverse: true,
               child: Row(
                 children: [
+                  _FilterMenu<Genre>(
+                    icon: Icons.category_outlined,
+                    current: _filter.genre,
+                    values: kGenres,
+                    labelOf: (v) => v.name,
+                    isDefault: (v) => v.id == 0,
+                    onSelected: (v) =>
+                        _applyFilter(_filter.copyWith(genre: v)),
+                  ),
+                  const SizedBox(width: 8),
                   _FilterMenu<StatusFilter>(
                     icon: Icons.flag_outlined,
                     current: _filter.status,

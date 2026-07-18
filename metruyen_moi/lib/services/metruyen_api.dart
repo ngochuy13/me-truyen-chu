@@ -44,7 +44,7 @@ enum StatusFilter {
   final int? value;
 }
 
-/// Đối tượng truyện (nam/nữ).
+/// Đối tượng truyện (nam/nữ). Gửi qua `filter[gender]` (KHÔNG phải `sex`).
 enum SexFilter {
   all('Tất cả', null),
   male('Truyện nam', 1),
@@ -54,6 +54,46 @@ enum SexFilter {
   final String label;
   final int? value;
 }
+
+/// Thể loại truyện. Lọc qua `filter[genres.id]`. Danh sách lấy từ
+/// `worker.metruyencv.com/api/books/options` (nam + nữ).
+class Genre {
+  final int id;
+  final String name;
+  const Genre(this.id, this.name);
+
+  @override
+  bool operator ==(Object other) => other is Genre && other.id == id;
+  @override
+  int get hashCode => id;
+}
+
+/// Mục "tất cả" (không lọc thể loại).
+const Genre kAllGenres = Genre(0, 'Thể loại');
+
+/// Toàn bộ thể loại (12 truyện nam + 7 truyện nữ).
+const List<Genre> kGenres = [
+  kAllGenres,
+  Genre(2, 'Tiên Hiệp'),
+  Genre(3, 'Huyền Huyễn'),
+  Genre(4, 'Khoa Huyễn'),
+  Genre(5, 'Võng Du'),
+  Genre(6, 'Đô Thị'),
+  Genre(7, 'Đồng Nhân'),
+  Genre(8, 'Dã Sử'),
+  Genre(9, 'Cạnh Kỹ'),
+  Genre(11, 'Huyền Nghi'),
+  Genre(12, 'Kiếm Hiệp'),
+  Genre(20, 'Kỳ Ảo'),
+  Genre(22, 'Light Novel'),
+  Genre(10, 'Hiện Đại Ngôn Tình'),
+  Genre(13, 'Huyền Huyễn Ngôn Tình'),
+  Genre(14, 'Tiên Hiệp Kỳ Duyên'),
+  Genre(15, 'Cổ Đại Ngôn Tình'),
+  Genre(16, 'Huyền Nghi Thần Quái'),
+  Genre(17, 'Khoa Huyễn Không Gian'),
+  Genre(18, 'Lãng Mạn Thanh Xuân'),
+];
 
 /// Lọc theo số chương tối thiểu (áp dụng phía client).
 enum ChapterFilter {
@@ -74,12 +114,14 @@ class StoryFilter {
   final StatusFilter status;
   final SexFilter sex;
   final ChapterFilter chapters;
+  final Genre genre;
 
   const StoryFilter({
     this.sort = SortOption.newest,
     this.status = StatusFilter.all,
     this.sex = SexFilter.all,
     this.chapters = ChapterFilter.all,
+    this.genre = kAllGenres,
   });
 
   StoryFilter copyWith({
@@ -87,12 +129,14 @@ class StoryFilter {
     StatusFilter? status,
     SexFilter? sex,
     ChapterFilter? chapters,
+    Genre? genre,
   }) {
     return StoryFilter(
       sort: sort ?? this.sort,
       status: status ?? this.status,
       sex: sex ?? this.sex,
       chapters: chapters ?? this.chapters,
+      genre: genre ?? this.genre,
     );
   }
 }
@@ -211,7 +255,11 @@ class MeTruyenApi {
       query['filter[status]'] = filter.status.value;
     }
     if (filter.sex.value != null) {
-      query['filter[sex]'] = filter.sex.value;
+      // Tên param đúng là `gender` (không phải `sex`).
+      query['filter[gender]'] = filter.sex.value;
+    }
+    if (filter.genre.id != 0) {
+      query['filter[genres.id]'] = filter.genre.id;
     }
     final data = await _get('books', query);
     return _mapList(data, Story.fromJson);
