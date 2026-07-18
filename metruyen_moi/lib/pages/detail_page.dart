@@ -32,6 +32,7 @@ class DetailPage extends StatefulWidget {
 class _DetailPageState extends State<DetailPage> {
   final ScrollController _scroll = ScrollController();
   final List<Chapter> _chapters = [];
+  final Set<int> _chapterIds = {}; // chống trùng khi API lặp trang
 
   late Story _story = widget.story;
   bool _loadingDetail = true;
@@ -79,11 +80,18 @@ class _DetailPageState extends State<DetailPage> {
       final list =
           await widget.api.fetchChapters(widget.story.id, page: _chapterPage);
       if (!mounted) return;
+      // Chỉ giữ chương chưa có (API lặp về trang đầu khi hết chương).
+      final fresh = list.where((c) => _chapterIds.add(c.id)).toList();
+      final total = _story.chapterCount;
       setState(() {
-        _chapters.addAll(list);
-        _hasMoreChapters = list.isNotEmpty;
+        _chapters.addAll(fresh);
         _chapterPage++;
         _chapterError = null;
+        // Hết khi: không còn chương mới, trang trả về rỗng,
+        // hoặc đã tải đủ tổng số chương.
+        _hasMoreChapters = fresh.isNotEmpty &&
+            list.isNotEmpty &&
+            (total == 0 || _chapters.length < total);
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _chapterError = e.message);

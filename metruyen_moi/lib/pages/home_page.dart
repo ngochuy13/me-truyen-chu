@@ -27,6 +27,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final ScrollController _scroll = ScrollController();
   final List<Story> _stories = [];
+  final Set<int> _ids = {}; // chống trùng khi API lặp trang
 
   late StoryFilter _filter = widget.prefs.filter;
   int _page = 1;
@@ -56,6 +57,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadFirstPage() async {
     setState(() {
       _stories.clear();
+      _ids.clear();
       _page = 1;
       _hasMore = true;
       _error = null;
@@ -69,9 +71,10 @@ class _HomePageState extends State<HomePage> {
     try {
       final list = await widget.api.fetchStories(filter: _filter, page: _page);
       if (!mounted) return;
+      final fresh = list.where((s) => _ids.add(s.id)).toList();
       setState(() {
-        _stories.addAll(list);
-        _hasMore = list.isNotEmpty;
+        _stories.addAll(fresh);
+        _hasMore = fresh.isNotEmpty && list.isNotEmpty;
         _page++;
         _error = null;
       });
