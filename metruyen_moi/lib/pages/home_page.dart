@@ -106,7 +106,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final featured = _stories.take(5).toList();
     final rest = _stories.length > 5 ? _stories.sublist(5) : const <Story>[];
-    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
+    // Số cột tính theo bề rộng nội dung thực (đã giới hạn 1200px).
+    final contentWidth =
+        MediaQuery.sizeOf(context).width.clamp(0, 1200).toDouble();
+    final columns = Breakpoints.storyColumns(contentWidth);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -171,7 +174,7 @@ class _HomePageState extends State<HomePage> {
       sliver: SliverGrid.builder(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
-          childAspectRatio: 0.60,
+          childAspectRatio: 0.52,
           mainAxisSpacing: 14,
           crossAxisSpacing: 14,
         ),

@@ -89,6 +89,7 @@ class StoryPosterCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Bìa tỉ lệ cố định 3:4 -> mọi thẻ cùng chiều cao ảnh, không nhấp nhô.
             AspectRatio(
               aspectRatio: 3 / 4,
               child: Stack(
@@ -110,44 +111,47 @@ class StoryPosterCard extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(story.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700, height: 1.2)),
-                  const SizedBox(height: 4),
-                  Text(story.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: scheme.outline)),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (story.reviewScore > 0) ...[
-                        Icon(Icons.star_rounded,
-                            size: 15, color: Colors.amber.shade600),
+            // Phần chữ co giãn để lấp phần cao còn lại của ô lưới (không tràn).
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(story.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700, height: 1.2)),
+                    const SizedBox(height: 3),
+                    Text(story.author,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.outline)),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        if (story.reviewScore > 0) ...[
+                          Icon(Icons.star_rounded,
+                              size: 15, color: Colors.amber.shade600),
+                          const SizedBox(width: 3),
+                          Text(story.reviewScore.toStringAsFixed(1),
+                              style: theme.textTheme.labelSmall
+                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                          const Spacer(),
+                        ] else
+                          const Spacer(),
+                        Icon(Icons.menu_book_rounded,
+                            size: 14, color: scheme.onSurfaceVariant),
                         const SizedBox(width: 3),
-                        Text(story.reviewScore.toStringAsFixed(1),
+                        Text('${story.latestIndex}',
                             style: theme.textTheme.labelSmall
-                                ?.copyWith(fontWeight: FontWeight.w600)),
-                        const Spacer(),
-                      ] else
-                        const Spacer(),
-                      Icon(Icons.menu_book_rounded,
-                          size: 14, color: scheme.onSurfaceVariant),
-                      const SizedBox(width: 3),
-                      Text('${story.latestIndex}',
-                          style: theme.textTheme.labelSmall
-                              ?.copyWith(color: scheme.onSurfaceVariant)),
-                    ],
-                  ),
-                ],
+                                ?.copyWith(color: scheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
