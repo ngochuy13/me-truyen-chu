@@ -15,18 +15,20 @@ class GlassContainer extends StatelessWidget {
   const GlassContainer({
     super.key,
     required this.child,
-    this.radius = 20,
-    this.blur = 18,
+    this.radius = 18,
+    this.blur = 20,
     this.padding,
-    this.opacity = 0.16,
+    this.opacity = 0.5,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fill = (dark ? Colors.white : Colors.white).withValues(alpha: opacity);
-    final border = Colors.white.withValues(alpha: dark ? 0.18 : 0.55);
+    // Sáng: bề mặt trắng frosted khá đục (dễ đọc). Tối: phủ nhẹ.
+    final fill = (dark ? Colors.white : Colors.white)
+        .withValues(alpha: dark ? 0.10 : opacity);
+    final border = Colors.white.withValues(alpha: dark ? 0.14 : 0.7);
 
     Widget content = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -41,10 +43,20 @@ class GlassContainer extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: [
                 fill,
-                fill.withValues(alpha: opacity * 0.5),
+                fill.withValues(alpha: (dark ? 0.10 : opacity) * 0.7),
               ],
             ),
-            border: Border.all(color: border, width: 1.2),
+            border: Border.all(color: border, width: 1),
+            // Bóng đổ mềm + highlight trong (khối kính nổi lên).
+            boxShadow: dark
+                ? null
+                : [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                      blurRadius: 30,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
           ),
           child: child,
         ),
@@ -80,6 +92,8 @@ class LiquidBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Nền aurora base — sáng: dải trắng hơi ngả tím; tối: dùng surface.
     return Stack(
       children: [
         Positioned.fill(
@@ -88,38 +102,42 @@ class LiquidBackground extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  scheme.surface,
-                  Color.alphaBlend(
-                      blobs.first.withValues(alpha: 0.05), scheme.surface),
-                ],
+                colors: dark
+                    ? [scheme.surface, scheme.surface]
+                    : const [
+                        Color(0xFFF6F7FA),
+                        Color(0xFFF1F2F6),
+                        Color(0xFFF4F1F7),
+                      ],
               ),
             ),
           ),
         ),
-        _blob(-90, -70, null, blobs[0], 260),
-        _blob(180, null, -80, blobs[1 % blobs.length], 240),
-        _blob(null, -60, 40, blobs[2 % blobs.length], 220, bottom: -80),
+        _blob(-90, -70, null, blobs[0], 260, dark: dark),
+        _blob(180, null, -80, blobs[1 % blobs.length], 240, dark: dark),
+        _blob(null, -60, 40, blobs[2 % blobs.length], 220,
+            bottom: -80, dark: dark),
       ],
     );
   }
 
   Widget _blob(double? top, double? left, double? right, Color color,
       double size,
-      {double? bottom}) {
+      {double? bottom, bool dark = false}) {
     return Positioned(
       top: top,
       left: left,
       right: right,
       bottom: bottom,
       child: ImageFiltered(
-        imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70),
+        imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
         child: Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: color.withValues(alpha: 0.45),
+            // Aurora dịu: alpha thấp để chỉ là lớp wash nhẹ, không chói.
+            color: color.withValues(alpha: dark ? 0.22 : 0.3),
           ),
         ),
       ),

@@ -262,51 +262,55 @@ class _HomePageState extends State<HomePage> {
 
   Widget _sectionHeader() {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-          child: Text('Danh sách',
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+      child: Row(
+        children: [
+          Text('Danh sách',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
-        ),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              _FilterMenu<StatusFilter>(
-                icon: Icons.flag_outlined,
-                current: _filter.status,
-                values: StatusFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == StatusFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(status: v)),
+          const SizedBox(width: 12),
+          // Bộ lọc dồn về bên phải; cuộn ngang khi hẹp, neo mép phải.
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              reverse: true,
+              child: Row(
+                children: [
+                  _FilterMenu<StatusFilter>(
+                    icon: Icons.flag_outlined,
+                    current: _filter.status,
+                    values: StatusFilter.values,
+                    labelOf: (v) => v.label,
+                    isDefault: (v) => v == StatusFilter.all,
+                    onSelected: (v) =>
+                        _applyFilter(_filter.copyWith(status: v)),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterMenu<SexFilter>(
+                    icon: Icons.people_outline,
+                    current: _filter.sex,
+                    values: SexFilter.values,
+                    labelOf: (v) => v.label,
+                    isDefault: (v) => v == SexFilter.all,
+                    onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterMenu<ChapterFilter>(
+                    icon: Icons.menu_book_outlined,
+                    current: _filter.chapters,
+                    values: ChapterFilter.values,
+                    labelOf: (v) => v.label,
+                    isDefault: (v) => v == ChapterFilter.all,
+                    onSelected: (v) =>
+                        _applyFilter(_filter.copyWith(chapters: v)),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              _FilterMenu<SexFilter>(
-                icon: Icons.people_outline,
-                current: _filter.sex,
-                values: SexFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == SexFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
-              ),
-              const SizedBox(width: 8),
-              _FilterMenu<ChapterFilter>(
-                icon: Icons.menu_book_outlined,
-                current: _filter.chapters,
-                values: ChapterFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == ChapterFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(chapters: v)),
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -527,10 +531,12 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 92,
+      height: 104,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+        // clipBehavior: none để glow/bóng của ô được chọn không bị cắt cụt.
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
         children: [
           for (final s in SortOption.values)
             Padding(
@@ -548,8 +554,8 @@ class _CategoryRow extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppTheme.brandColors.first
-                                      .withValues(alpha: 0.45),
+                                  color: AppTheme.brandColors[1]
+                                      .withValues(alpha: 0.4),
                                   blurRadius: 14,
                                   offset: const Offset(0, 5),
                                 ),
@@ -559,7 +565,7 @@ class _CategoryRow extends StatelessWidget {
                           )
                         : GlassContainer(
                             radius: 18,
-                            opacity: 0.35,
+                            opacity: 0.55,
                             child: SizedBox(
                               width: 54,
                               height: 54,

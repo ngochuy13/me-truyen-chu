@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Hệ thống giao diện của app: bảng màu ấm (tông truyện chữ), bo góc mềm,
-/// typography Be Vietnam Pro (hỗ trợ tiếng Việt tốt).
+/// Hệ thống giao diện "Aurora Glass" (lấy cảm hứng từ Autonomous Intern):
+/// nền aurora desaturated dịu, bề mặt kính mờ (blur mạnh), accent indigo→violet,
+/// nút bo tròn viên thuốc, typography Be Vietnam Pro (hỗ trợ tiếng Việt tốt).
 class AppTheme {
   AppTheme._();
 
-  /// Màu thương hiệu — tím sáng, tươi.
-  static const Color _seed = Color(0xFF7C4DFF);
+  /// Màu thương hiệu — indigo.
+  static const Color _seed = Color(0xFF6366F1);
 
-  /// Gradient thương hiệu rực rỡ (tím → xanh dương → mint) cho hero, logo, nút.
+  /// Gradient thương hiệu (indigo sáng → indigo → violet) cho hero, logo, nút.
   static const List<Color> brandColors = [
-    Color(0xFF9B5CFF),
-    Color(0xFF5C8CFF),
-    Color(0xFF43E0C8),
+    Color(0xFF818CF8),
+    Color(0xFF6366F1),
+    Color(0xFF8B5CF6),
   ];
 
   static const LinearGradient brandGradient = LinearGradient(
@@ -22,12 +23,36 @@ class AppTheme {
     colors: brandColors,
   );
 
-  /// Các đốm màu nền tạo hiệu ứng "liquid glass".
-  static const List<Color> blobColors = [
-    Color(0xFF9B5CFF),
-    Color(0xFF43E0C8),
-    Color(0xFFFF6FB5),
+  /// Accent "Pro" xanh dương → cyan — cho trạng thái được chọn / nổi bật.
+  static const List<Color> proColors = [
+    Color(0xFF2563EB),
+    Color(0xFF06B6D4),
   ];
+
+  static const LinearGradient proGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: proColors,
+  );
+
+  /// Các đốm màu nền aurora — xanh / mauve / slate desaturated, rất dịu.
+  static const List<Color> blobColors = [
+    Color(0xFF96AFD2), // xanh mờ
+    Color(0xFFC8B4CD), // mauve
+    Color(0xFFA5A5C8), // slate-violet
+  ];
+
+  // ----- Màu trạng thái (badge / chấm) — đồng bộ với hệ Intern -----
+
+  /// Nền + chữ cho badge theo tông (success/info/warning/danger).
+  static const Color successFg = Color(0xFF15803D);
+  static const Color successBg = Color(0xFFDCFCE7);
+  static const Color infoFg = Color(0xFF1D4ED8);
+  static const Color infoBg = Color(0xFFDBEAFE);
+  static const Color warningFg = Color(0xFFB45309);
+  static const Color warningBg = Color(0xFFFEF3C7);
+  static const Color dangerFg = Color(0xFFB91C1C);
+  static const Color dangerBg = Color(0xFFFEF2F2);
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
@@ -57,6 +82,7 @@ class AppTheme {
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
           fontSize: 20,
+          letterSpacing: -0.4,
         ),
       ),
       cardTheme: CardThemeData(
@@ -67,41 +93,41 @@ class AppTheme {
         margin: EdgeInsets.zero,
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: const StadiumBorder(),
         side: BorderSide.none,
         backgroundColor: scheme.surfaceContainerHighest,
         labelStyle: textTheme.labelMedium,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerHighest,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
       ),
+      // Nút chính bo tròn viên thuốc (pill) — chữ ký của hệ Intern.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(50),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14)),
+          shape: const StadiumBorder(),
           textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(50),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14)),
+          shape: const StadiumBorder(),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(

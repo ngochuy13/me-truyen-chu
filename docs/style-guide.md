@@ -1,115 +1,135 @@
-# Style Guide — Hệ thống thiết kế
+# Style Guide — Hệ thống thiết kế "Aurora Glass"
 
-Phong cách: **Material 3** + **liquid glass (glassmorphism kiểu iOS)** — gradient tươi,
-bề mặt kính mờ, bo góc mềm. Nguồn cấu hình: [`app_theme.dart`](../metruyen_moi/lib/theme/app_theme.dart).
+> Lấy cảm hứng từ giao diện **Autonomous Intern** (`auto-web-v2/ InternManagement`)
+> và đã **áp dụng vào app**. Tinh thần: nền *aurora* dịu, bề mặt **kính mờ** frosted,
+> accent **indigo → violet**, nút **bo tròn viên thuốc (pill)**, chữ nét, khoảng thở rộng.
+> Nguồn: [`app_theme.dart`](../metruyen_moi/lib/theme/app_theme.dart) · [`glass.dart`](../metruyen_moi/lib/widgets/glass.dart).
 
 ## 1. Màu sắc
 
-### Màu thương hiệu
+### Accent thương hiệu (indigo → violet)
 
-| Vai trò | Hex | Ghi chú |
-|---------|-----|---------|
-| Seed | `#7C4DFF` | Sinh toàn bộ `ColorScheme` (light + dark) qua `ColorScheme.fromSeed`. |
+| Vai trò | Hex | Token |
+|---------|-----|-------|
+| Seed / primary | `#6366F1` | `_seed` (sinh `ColorScheme`) |
+| Indigo sáng | `#818CF8` | `brandColors[0]` |
+| Indigo | `#6366F1` | `brandColors[1]` |
+| Violet | `#8B5CF6` | `brandColors[2]` |
 
-`ColorScheme` được sinh tự động → dùng token ngữ nghĩa, **không** hardcode màu:
-`scheme.primary`, `surface`, `surfaceContainerLow/High/Highest`, `onSurface`, `outlineVariant`…
+`brandGradient` = indigo sáng → indigo → violet, hướng `topLeft → bottomRight`.
+Dùng cho: logo, hero, mục **được chọn** (category), nút nổi bật.
 
-### Gradient thương hiệu (`brandGradient`)
-
-Dùng cho hero, logo, nút nổi bật, mục được chọn. Tím → xanh dương → mint,
-hướng `topLeft → bottomRight`:
+### Accent "Pro" (blue → cyan)
 
 | Stop | Hex |
 |------|-----|
-| 1 | `#9B5CFF` (tím) |
-| 2 | `#5C8CFF` (xanh dương) |
-| 3 | `#43E0C8` (mint) |
+| Blue | `#2563EB` |
+| Cyan | `#06B6D4` |
 
-### Blob nền "liquid glass" (`blobColors`)
+`proGradient` — cho trạng thái nổi bật/"pro" (badge cao cấp, highlight đặc biệt).
 
-3 đốm màu mờ trôi phía sau nội dung (`LiquidBackground`):
+### Nền aurora (desaturated, rất dịu)
 
-| Blob | Hex |
-|------|-----|
-| 1 | `#9B5CFF` (tím) |
-| 2 | `#43E0C8` (mint) |
-| 3 | `#FF6FB5` (hồng) |
+Base sáng: `linear-gradient(180°, #F6F7FA → #F1F2F6 → #F4F1F7)`.
+3 đốm màu (`blobColors`) mờ trôi phía sau, alpha thấp (~0.3):
 
-## 2. Glassmorphism
+| Blob | Hex | Tông |
+|------|-----|------|
+| 1 | `#96AFD2` | xanh mờ |
+| 2 | `#C8B4CD` | mauve |
+| 3 | `#A5A5C8` | slate-violet |
 
-Hai khối tái sử dụng trong [`widgets/glass.dart`](../metruyen_moi/lib/widgets/glass.dart):
+> Nguyên tắc aurora: **desaturated + low-alpha** — chỉ là lớp wash gợi cảm giác
+> "sống động nhẹ", tuyệt đối không chói/gắt.
 
-- **`GlassContainer`** — `BackdropFilter` (blur ~20) + bề mặt bán trong suốt
-  (`surface.withValues(alpha: 0.72)`) + viền mảnh. Dùng cho app bar, thẻ lọc, panel.
-- **`LiquidBackground`** — gradient nền + 3 blob mờ; đặt dưới cùng trong `Stack`.
+### Màu trạng thái (badge / chấm)
 
-**Nguyên tắc:** app bar và panel nổi luôn có lớp kính mờ để nội dung bên dưới không
-làm chữ khó đọc khi scroll (bài học từ bug top bar trong suốt).
+| Tông | Nền | Chữ | Token |
+|------|-----|-----|-------|
+| success | `#DCFCE7` | `#15803D` | `successBg/Fg` |
+| info | `#DBEAFE` | `#1D4ED8` | `infoBg/Fg` |
+| warning | `#FEF3C7` | `#B45309` | `warningBg/Fg` |
+| danger | `#FEF2F2` | `#B91C1C` | `dangerBg/Fg` |
 
-## 3. Typography
+## 2. Glassmorphism (frosted glass)
 
-| Dùng cho | Font | Lý do |
-|----------|------|-------|
-| Toàn bộ UI | **Be Vietnam Pro** (`google_fonts`) | Hỗ trợ dấu tiếng Việt đẹp. |
-| Trình đọc | **Noto Serif** | Cảm giác đọc sách, `height: 1.75`. |
+Chuẩn từ hệ Intern (`--glass-*`), áp dụng trong [`GlassContainer`](../metruyen_moi/lib/widgets/glass.dart):
 
-- Tiêu đề app bar: `w700`, size 20.
-- Cỡ chữ đọc: chỉnh được, mặc định **19**, lưu qua `Prefs`.
-- Dùng `AppTheme.readerFont(fontSize:, color:, height:)` cho phần văn bản chương.
+| Thuộc tính | Sáng | Tối |
+|-----------|------|-----|
+| Nền (fill) | trắng alpha **0.55** | trắng alpha 0.10 (phẳng) |
+| Viền | trắng alpha **0.7** | alpha 0.14 |
+| Blur | **20px** (kèm cảm giác `saturate 180%`) | không blur |
+| Bóng | `0 10px 30px rgba(15,23,42,.06)` + highlight trong | không |
 
-## 4. Hình khối & khoảng cách
+- Web gốc: `--glass-blur: blur(20px) saturate(180%)`; dark = **phẳng, không blur**
+  (bề mặt đục `#1B1C1F` / `#25272B`).
+- App bar / panel nổi luôn có lớp kính để chữ đọc rõ khi cuộn.
+
+## 3. Bo góc & hình khối
 
 | Thành phần | Bo góc |
 |-----------|--------|
-| Card | 18 |
-| Input / Button | 14 |
-| Chip | 10 |
+| Card / panel kính | **18** |
+| Input | **12** |
+| Tab / ô nhỏ | 12 |
+| **Nút chính (Filled/Outlined)** | **pill** (`StadiumBorder`) |
+| Chip / badge / status | **pill** (999) |
 
-- **Card:** phẳng (`elevation: 0`), nền `surfaceContainerLow`, cắt `antiAlias`.
-- **Button:** `FilledButton`/`OutlinedButton` cao tối thiểu 50px (dễ bấm), chữ `w600`.
-- **Input:** nền `surfaceContainerHighest`, viền ẩn, focus mới hiện viền `primary` 1.5px.
-- **Divider:** mảnh, `outlineVariant` alpha 0.4.
+- Nút chính là **viên thuốc** — chữ ký nhận diện của hệ Intern (`createBtn` bo 100px).
+- Card phẳng (`elevation: 0`), nền `surfaceContainerLow`, cắt `antiAlias`.
+- Icon chip: ô ~26–40px bo 8–10px, nền glass mờ, sáng lên khi active.
 
-## 5. Bìa truyện
+## 4. Typography
 
-- Tỉ lệ **3:4** cố định (`AspectRatio`) — tránh nhảy chiều cao trong lưới.
-- `Poster` có 3 cỡ: `thumb` (150) / `medium` (300) / `large` (600).
-  - Danh sách dùng `poster.list` (nhỏ), chi tiết dùng `poster.cover` (lớn).
+| Dùng cho | Font | Cỡ / weight | Letter-spacing |
+|----------|------|-------------|----------------|
+| Tiêu đề lớn | Be Vietnam Pro | 28–32 / 600–700 | **−0.02 → −0.025em** |
+| App bar title | Be Vietnam Pro | 20 / w700 | −0.4 |
+| Tên mục / card | Be Vietnam Pro | 16 / 600 | −0.32px |
+| Phụ đề | Be Vietnam Pro | 16 / 400 (muted) | −0.02em |
+| Badge | Be Vietnam Pro | 12 / 600 | — |
+| Trình đọc | Noto Serif | chỉnh được (mặc định 19) | height 1.75 |
 
-## 6. Responsive (Breakpoints)
+> Đặc trưng: **letter-spacing âm** trên tiêu đề → chữ đanh, gọn, "premium".
 
-| Form factor | Bề rộng | Điều hướng | Lưới truyện |
-|-------------|---------|-----------|-------------|
-| compact | `< 720` | NavigationBar (dưới) | 1 cột (list) |
+## 5. Chuyển động (motion)
+
+- Transition mượt `0.15–0.28s`, easing `cubic-bezier(0.34, 1.4, 0.64, 1)` (hơi nảy).
+- Aurora trôi chậm (7–10s, `ease-in-out alternate`); tôn trọng `prefers-reduced-motion`.
+- Hover: nhấc nhẹ (`translateY(-1px)`) + sheen quét qua; active: pop icon.
+
+## 6. Responsive (giữ nguyên hệ Breakpoints app)
+
+| Form factor | Bề rộng | Điều hướng | Lưới |
+|-------------|---------|-----------|------|
+| compact | `< 720` | NavigationBar dưới | 1 cột |
 | medium | `720–1079` | NavigationRail | 2–3 cột |
 | expanded | `≥ 1080` | NavigationRail | 4–5 cột |
 
-- `storyColumns(width)`: 5 (≥1500) / 4 (≥1200) / 3 (≥900) / 2 (≥720) / 1.
-- Chi tiết truyện ở desktop: **2 pane** (thông tin trái | chương phải).
-- `ContentWidth` giới hạn 1200px, canh giữa trên màn siêu rộng.
+`ContentWidth` giới hạn 1100–1200px, canh giữa trên màn rộng
+(web gốc: container `max-width: 1100px`).
 
-## 7. Iconography / Launcher
+## 7. Quy ước code
 
-- Logo & icon: nền gradient bo góc + sách mở trắng, sinh qua `flutter_launcher_icons`.
-- Nền adaptive Android: `#7C4DFF`.
+- Ưu tiên **token màu ngữ nghĩa** (`scheme.primary`, `surfaceContainer*`),
+  chỉ hardcode ở gradient thương hiệu + màu status.
+- Bề mặt nổi dùng `GlassContainer`; nền trang dùng `LiquidBackground(blobs: AppTheme.blobColors)`.
+- Comment tiếng Việt, ngắn, nói *tại sao*.
+- Mục được chọn = `brandGradient` + glow nhẹ; **để `Clip.none`** cho hàng cuộn ngang
+  chứa phần tử có bóng/glow (tránh cắt cụt — xem bug đã sửa ở `_CategoryRow`).
 
-## 8. Quy ước code
-
-- **Comment tiếng Việt**, ngắn gọn, giải thích *tại sao* (không mô tả lại code).
-- Model **bất biến** (`final` + `const` constructor) + factory `fromJson` **khoan dung**
-  (chấp nhận thiếu trường / sai kiểu — API không ổn định).
-- Lỗi hiển thị cho người dùng gói trong `ApiException` với thông điệp tiếng Việt thân thiện.
-- State: `ChangeNotifier` cho phiên đăng nhập; `setState` cục bộ cho từng page.
-- Tách UI tái dùng ra `widgets/`; không lặp bố cục giữa các page.
-- Ưu tiên token màu ngữ nghĩa (`scheme.*`), chỉ hardcode màu ở gradient thương hiệu.
-
-## Bảng màu tham chiếu nhanh
+## Bảng tham chiếu nhanh
 
 ```
-Seed        #7C4DFF
-Brand       #9B5CFF → #5C8CFF → #43E0C8
-Blobs       #9B5CFF · #43E0C8 · #FF6FB5
-Glass       surface @ alpha 0.72 + blur 20
-Fonts       UI: Be Vietnam Pro · Đọc: Noto Serif
-Radius      card 18 · button/input 14 · chip 10
+Seed / primary   #6366F1  (indigo)
+Brand gradient   #818CF8 → #6366F1 → #8B5CF6   (indigo→violet)
+Pro gradient     #2563EB → #06B6D4             (blue→cyan)
+Aurora base      #F6F7FA → #F1F2F6 → #F4F1F7
+Aurora blobs     #96AFD2 · #C8B4CD · #A5A5C8   (desaturated, alpha ~0.3)
+Status           success #DCFCE7/#15803D · info #DBEAFE/#1D4ED8
+                 warning #FEF3C7/#B45309 · danger #FEF2F2/#B91C1C
+Glass (sáng)     fill trắng .55 · viền trắng .7 · blur 20 · shadow 0 10 30 /.06
+Radius           card 18 · input 12 · nút pill · chip/badge pill
+Fonts            UI: Be Vietnam Pro (letter-spacing âm) · Đọc: Noto Serif
 ```
