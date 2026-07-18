@@ -260,6 +260,17 @@ class MeTruyenApi {
     return null;
   }
 
+  /// Ghi nhận đã đọc một chương -> cập nhật danh sách "Đang đọc" trên máy chủ.
+  /// Chạy ngầm, bỏ qua lỗi; chỉ có tác dụng khi đã đăng nhập.
+  Future<void> trackReading(int chapterId) async {
+    if (!isAuthenticated) return;
+    try {
+      await _post('readings', {'chapter_id': chapterId}, auth: true);
+    } catch (_) {
+      // Không chặn việc đọc nếu ghi nhận thất bại.
+    }
+  }
+
   /// Danh sách truyện đang đọc của người dùng (cần đăng nhập).
   Future<List<Reading>> fetchReadings({int page = 1}) async {
     if (userId == null) {

@@ -89,6 +89,15 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int _index = 0;
+  int _readingRefresh = 0; // đổi key để tải lại "Đang đọc" khi mở tab
+
+  void _select(int i) {
+    setState(() {
+      // Mở lại tab "Đang đọc" -> tải mới để thấy truyện vừa đọc.
+      if (i == 1 && _index != 1) _readingRefresh++;
+      _index = i;
+    });
+  }
 
   static const _destinations = [
     (icon: Icons.home_outlined, active: Icons.home, label: 'Truyện mới'),
@@ -104,7 +113,12 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final pages = [
       HomePage(api: widget.api, prefs: widget.prefs),
-      ReadingPage(api: widget.api, prefs: widget.prefs, auth: widget.auth),
+      ReadingPage(
+        key: ValueKey(_readingRefresh),
+        api: widget.api,
+        prefs: widget.prefs,
+        auth: widget.auth,
+      ),
       AccountPage(auth: widget.auth),
     ];
     final content = IndexedStack(index: _index, children: pages);
@@ -119,7 +133,7 @@ class _RootShellState extends State<RootShell> {
               extended: extended,
               minExtendedWidth: 208,
               selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
+              onDestinationSelected: _select,
               labelType: extended
                   ? NavigationRailLabelType.none
                   : NavigationRailLabelType.all,
