@@ -9,6 +9,13 @@ String compactNumber(int value) {
   return '$value';
 }
 
+/// Giờ:phút dạng 2 chữ số, vd 09:05.
+String clockHm(DateTime t) {
+  final h = t.hour.toString().padLeft(2, '0');
+  final m = t.minute.toString().padLeft(2, '0');
+  return '$h:$m';
+}
+
 /// "cách đây 3 giờ" / "cách đây 2 ngày".
 String timeAgo(DateTime? time) {
   if (time == null) return '';

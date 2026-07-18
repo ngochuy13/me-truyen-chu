@@ -6,6 +6,7 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/glass.dart';
@@ -34,6 +35,7 @@ class _HomePageState extends State<HomePage> {
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
+  DateTime? _lastRefreshed; // lần cuối lấy dữ liệu thành công từ máy chủ
 
   @override
   void initState() {
@@ -86,6 +88,7 @@ class _HomePageState extends State<HomePage> {
         _hasMore = fresh.isNotEmpty && list.isNotEmpty;
         _page++;
         _error = null;
+        _lastRefreshed = DateTime.now();
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -234,11 +237,25 @@ class _HomePageState extends State<HomePage> {
                 Text('Mê Truyện Chữ',
                     style: theme.textTheme.titleLarge
                         ?.copyWith(fontWeight: FontWeight.w800)),
-                Text('Khám phá truyện hay mỗi ngày',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.outline)),
+                Row(
+                  children: [
+                    if (_lastRefreshed != null) ...[
+                      Icon(Icons.cloud_done_rounded,
+                          size: 13, color: theme.colorScheme.primary),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                          _lastRefreshed == null
+                              ? 'Khám phá truyện hay mỗi ngày'
+                              : 'Làm mới lúc ${clockHm(_lastRefreshed!)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: theme.colorScheme.outline)),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

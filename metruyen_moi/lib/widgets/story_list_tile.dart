@@ -150,6 +150,23 @@ class StoryPosterCard extends StatelessWidget {
                                 ?.copyWith(color: scheme.onSurfaceVariant)),
                       ],
                     ),
+                    if (story.newChapAt != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.schedule_rounded,
+                              size: 12, color: scheme.outline),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(timeAgo(story.newChapAt),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall
+                                    ?.copyWith(color: scheme.outline)),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -215,6 +232,11 @@ class _MetaRow extends StatelessWidget {
           _Meta(
               icon: Icons.visibility_rounded,
               text: compactNumber(story.viewCount),
+              style: muted),
+        if (story.newChapAt != null)
+          _Meta(
+              icon: Icons.schedule_rounded,
+              text: timeAgo(story.newChapAt),
               style: muted),
         if (story.statusName.isNotEmpty) _StatusPill(text: story.statusName),
       ],

@@ -11,6 +11,7 @@ class Story {
   final String author;
   final String statusName;
   final int latestIndex;
+  final DateTime? newChapAt; // thời điểm ra chương mới nhất
   final Poster poster;
 
   // Các trường thống kê (thường chỉ có ở API chi tiết).
@@ -31,6 +32,7 @@ class Story {
     required this.statusName,
     required this.latestIndex,
     required this.poster,
+    this.newChapAt,
     this.chapterCount = 0,
     this.viewCount = 0,
     this.wordCount = 0,
@@ -49,6 +51,7 @@ class Story {
       author: _parseAuthor(json),
       statusName: json['status_name']?.toString() ?? '',
       latestIndex: _asInt(json['latest_index']),
+      newChapAt: DateTime.tryParse(json['new_chap_at']?.toString() ?? ''),
       poster: Poster.fromJson(json['poster']),
       chapterCount: _asInt(json['chapter_count']),
       viewCount: _asInt(json['view_count']),

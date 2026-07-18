@@ -289,21 +289,38 @@ class MeTruyenApi {
   }
 
   /// Danh sách truyện đang đọc của người dùng (cần đăng nhập).
+  ///
+  /// Máy chủ tách danh sách theo `gender` (1 = truyện nam, 2 = truyện nữ),
+  /// nên ta lấy CẢ HAI rồi gộp lại để không bỏ sót truyện nào; sắp xếp theo
+  /// lần đọc gần nhất.
   Future<List<Reading>> fetchReadings({int page = 1}) async {
     if (userId == null) {
       throw const ApiException('Bạn cần đăng nhập.', statusCode: 401);
     }
-    final data = await _get(
-      'readings',
-      {
-        'filter[gender]': 1,
-        'limit': 15,
-        'page': page,
-        'user_id': userId,
-      },
-      auth: true,
-    );
-    return _mapList(data, Reading.fromJson);
+    final merged = <Reading>[];
+    final seen = <int>{};
+    for (final gender in [1, 2]) {
+      try {
+        final data = await _get(
+          'readings',
+          {
+            'filter[gender]': gender,
+            'limit': 15,
+            'page': page,
+            'user_id': userId,
+          },
+          auth: true,
+        );
+        for (final r in _mapList(data, Reading.fromJson)) {
+          if (seen.add(r.bookId)) merged.add(r);
+        }
+      } catch (_) {
+        // Một giới lỗi không nên chặn giới còn lại.
+      }
+    }
+    merged.sort((a, b) => (b.updatedAt ?? DateTime(1970))
+        .compareTo(a.updatedAt ?? DateTime(1970)));
+    return merged;
   }
 
   /// Tìm tiến độ đọc của một truyện trong danh sách "Đang đọc" (nếu có).
