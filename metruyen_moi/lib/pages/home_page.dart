@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
+import '../services/prefs.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
@@ -9,7 +10,8 @@ import 'detail_page.dart';
 /// Màn hình danh sách truyện với bộ lọc và cuộn vô hạn.
 class HomePage extends StatefulWidget {
   final MeTruyenApi api;
-  const HomePage({super.key, required this.api});
+  final Prefs prefs;
+  const HomePage({super.key, required this.api, required this.prefs});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -19,7 +21,7 @@ class _HomePageState extends State<HomePage> {
   final ScrollController _scroll = ScrollController();
   final List<Story> _stories = [];
 
-  StoryFilter _filter = const StoryFilter();
+  late StoryFilter _filter = widget.prefs.filter;
   int _page = 1;
   bool _loading = false;
   bool _hasMore = true;
@@ -81,6 +83,7 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     setState(() => _filter = next);
+    widget.prefs.saveFilter(next);
     _loadFirstPage();
   }
 
@@ -145,7 +148,8 @@ class _HomePageState extends State<HomePage> {
   void _openDetail(Story story) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => DetailPage(api: widget.api, story: story),
+        builder: (_) =>
+            DetailPage(api: widget.api, prefs: widget.prefs, story: story),
       ),
     );
   }

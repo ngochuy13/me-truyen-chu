@@ -17,4 +17,10 @@ class AppConfig {
 
   static bool get hasReadingCredentials =>
       readingToken.isNotEmpty && userId > 0;
+
+  static const String siteUrl = 'https://metruyencv.com';
+
+  /// URL trang đọc chính thức của một chương.
+  static String chapterUrl(String slug, int index) =>
+      '$siteUrl/truyen/$slug/chuong-$index';
 }

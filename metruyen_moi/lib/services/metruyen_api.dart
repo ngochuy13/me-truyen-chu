@@ -4,8 +4,10 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/chapter.dart';
+import '../models/chapter_content.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
+import 'chapter_crypto.dart';
 
 /// Lỗi có thông điệp thân thiện để hiển thị cho người dùng.
 class ApiException implements Exception {
@@ -158,6 +160,50 @@ class MeTruyenApi {
       'page': page,
     });
     return _mapList(data, Chapter.fromJson);
+  }
+
+  /// Lấy và giải mã nội dung một chương.
+  ///
+  /// Ta tự sinh [hash] và gửi kèm; server trả nội dung mã hoá bằng chính
+  /// hash đó, rồi giải mã cục bộ (xem [ChapterCrypto]).
+  Future<ChapterContent> fetchChapterContent(int id, {int seed = 0}) async {
+    final hash = ChapterCrypto.randomHash(seed == 0 ? id : seed);
+    final data = await _get('chapters/$id', {'hash': hash});
+    final map = data as Map<String, dynamic>;
+    final raw = map['content']?.toString() ?? '';
+    final locked = map['is_locked'] == true ||
+        ((map['unlock_price'] as num?)?.toInt() ?? 0) > 0;
+
+    var paragraphs = const <String>[];
+    if (raw.isNotEmpty) {
+      try {
+        final text = ChapterCrypto.decrypt(raw, hash);
+        paragraphs = text
+            .split('\n')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      } catch (_) {
+        throw const ApiException('Không giải mã được nội dung chương.');
+      }
+    }
+
+    return ChapterContent(
+      id: (map['id'] as num?)?.toInt() ?? id,
+      name: (map['name']?.toString() ?? '').trim(),
+      index: (map['index'] as num?)?.toInt() ?? 0,
+      paragraphs: paragraphs,
+      isLocked: locked,
+      nextId: _chapterId(map['next']),
+      prevId: _chapterId(map['previous']),
+    );
+  }
+
+  /// `next`/`previous` có thể là id (số) hoặc object `{id, index, ...}`.
+  static int? _chapterId(dynamic v) {
+    if (v is num) return v.toInt();
+    if (v is Map && v['id'] is num) return (v['id'] as num).toInt();
+    return null;
   }
 
   /// Danh sách truyện đang đọc của người dùng (cần token).

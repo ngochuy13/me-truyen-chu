@@ -6,6 +6,7 @@ import '../services/metruyen_api.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
+import 'reader_page.dart';
 
 /// Trang chi tiết một truyện: thông tin đầy đủ + danh sách chương.
 ///
@@ -145,7 +146,19 @@ class _DetailPageState extends State<DetailPage> {
             ),
           );
         }
-        return _ChapterTile(chapter: _chapters[index]);
+        final chapter = _chapters[index];
+        return _ChapterTile(
+          chapter: chapter,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ReaderPage(
+                api: widget.api,
+                chapterId: chapter.id,
+                storyName: _story.name,
+              ),
+            ),
+          ),
+        );
       },
     );
   }
@@ -315,13 +328,15 @@ class _SynopsisState extends State<_Synopsis> {
 
 class _ChapterTile extends StatelessWidget {
   final Chapter chapter;
-  const _ChapterTile({required this.chapter});
+  final VoidCallback onTap;
+  const _ChapterTile({required this.chapter, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
       dense: true,
+      onTap: onTap,
       leading: CircleAvatar(
         radius: 16,
         backgroundColor: theme.colorScheme.secondaryContainer,

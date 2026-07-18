@@ -1,17 +1,20 @@
-page 1 "v2/booksc&fjFR!WXPDPPmTj*!np2E98TPw5GMN93S43WVZDnR9fcmf@g*RA*Zktzntmym"
-page 2 "v2/booksc&fjFR!WXPDPPmTj*!np2E98TPw5GMN93S43WVZDnR9fcmf@g*RA*Zktzns1fj"
-page 3 "v2/booksc&fjFR!WXPDPPmTj*!np2E98TPw5GMN93S43WVZDnR9fcmf@g*RA*Zktznuvh2"
+// page 1 "v2/booksc&fjFR!WXPDPPmTj*!np2E98TPw5GMN93S43WVZDnR9fcmf@g*RA*Zktzntmym"
+// page 2 "v2/booksc&fjFR!WXPDPPmTj*!np2E98TPw5GMN93S43WVZDnR9fcmf@g*RA*Zktzns1fj"
+// page 3 "v2/booksc&fjFR!WXPDPPmTj*!np2E98TPw5GMN93S43WVZDnR9fcmf@g*RA*Zktznuvh2"
 
-var e = "Zktzntmym";
-var i = "v2/books";
-var ra = "FE-MeTruyenChu";
-var v = {
-    jti: e,
-    iss: i,
-    sub: ra,
-    exp: Math.floor(Date.now() / 1e3) + 3600
-};
-return G.jws.JWS.sign("HS256", '{"alg":"HS256", "typ":"JWT"}', v, a);
+// var e = "Zktzntmym";
+// var i = "v2/books";
+// var ra = "FE-MeTruyenChu";
+// var v = {
+//     jti: e,
+//     iss: i,
+//     sub: ra,
+//     exp: Math.floor(Date.now() / 1e3) + 3600
+// };
+// return G.jws.JWS.sign("HS256", '{"alg":"HS256", "typ":"JWT"}', v, a);
+
+// https://metruyencv.com/build/assets/app-fbebc4c7.js
+// https://metruyencv.com/build/assets/vendor-87bda186.js
 
 
 // 

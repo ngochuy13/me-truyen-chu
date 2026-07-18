@@ -1,0 +1,50 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'metruyen_api.dart';
+
+/// Lưu/đọc tuỳ chọn người dùng (bộ lọc, cỡ chữ) qua [SharedPreferences].
+class Prefs {
+  Prefs._(this._sp);
+
+  final SharedPreferences _sp;
+
+  static const _kSort = 'filter_sort';
+  static const _kStatus = 'filter_status';
+  static const _kSex = 'filter_sex';
+  static const _kFontSize = 'reader_font_size';
+
+  static Future<Prefs> load() async {
+    return Prefs._(await SharedPreferences.getInstance());
+  }
+
+  // ----- Bộ lọc trang chủ -----
+
+  StoryFilter get filter => StoryFilter(
+        sort: _enumByName(SortOption.values, _sp.getString(_kSort)) ??
+            SortOption.newest,
+        status: _enumByName(StatusFilter.values, _sp.getString(_kStatus)) ??
+            StatusFilter.all,
+        sex: _enumByName(SexFilter.values, _sp.getString(_kSex)) ??
+            SexFilter.all,
+      );
+
+  Future<void> saveFilter(StoryFilter f) async {
+    await _sp.setString(_kSort, f.sort.name);
+    await _sp.setString(_kStatus, f.status.name);
+    await _sp.setString(_kSex, f.sex.name);
+  }
+
+  // ----- Cỡ chữ trình đọc -----
+
+  double get fontSize => _sp.getDouble(_kFontSize) ?? 18;
+
+  Future<void> saveFontSize(double v) => _sp.setDouble(_kFontSize, v);
+
+  static T? _enumByName<T extends Enum>(List<T> values, String? name) {
+    if (name == null) return null;
+    for (final v in values) {
+      if (v.name == name) return v;
+    }
+    return null;
+  }
+}

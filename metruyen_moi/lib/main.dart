@@ -3,11 +3,17 @@ import 'package:flutter/material.dart';
 import 'pages/home_page.dart';
 import 'pages/reading_page.dart';
 import 'services/metruyen_api.dart';
+import 'services/prefs.dart';
 
-void main() => runApp(const MeTruyenApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await Prefs.load();
+  runApp(MeTruyenApp(prefs: prefs));
+}
 
 class MeTruyenApp extends StatefulWidget {
-  const MeTruyenApp({super.key});
+  final Prefs prefs;
+  const MeTruyenApp({super.key, required this.prefs});
 
   @override
   State<MeTruyenApp> createState() => _MeTruyenAppState();
@@ -38,7 +44,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: RootShell(api: _api),
+      home: RootShell(api: _api, prefs: widget.prefs),
     );
   }
 }
@@ -46,7 +52,8 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
 /// Khung điều hướng chính với thanh dưới cùng.
 class RootShell extends StatefulWidget {
   final MeTruyenApi api;
-  const RootShell({super.key, required this.api});
+  final Prefs prefs;
+  const RootShell({super.key, required this.api, required this.prefs});
 
   @override
   State<RootShell> createState() => _RootShellState();
@@ -58,8 +65,8 @@ class _RootShellState extends State<RootShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomePage(api: widget.api),
-      ReadingPage(api: widget.api),
+      HomePage(api: widget.api, prefs: widget.prefs),
+      ReadingPage(api: widget.api, prefs: widget.prefs),
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
