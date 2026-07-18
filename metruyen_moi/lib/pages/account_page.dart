@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth.dart';
 import '../services/metruyen_api.dart';
+import '../widgets/app_logo.dart';
 
 /// Tab "Tài khoản": hiển thị form đăng nhập hoặc hồ sơ người dùng.
 class AccountPage extends StatelessWidget {
@@ -70,14 +71,21 @@ class _LoginFormState extends State<_LoginForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const SizedBox(height: 24),
+                const Center(child: AppLogo(size: 68)),
                 const SizedBox(height: 16),
-                Icon(Icons.account_circle,
-                    size: 72, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 8),
                 Text('Đăng nhập metruyencv',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 24),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('Đọc truyện, đồng bộ truyện đang đọc',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.outline)),
+                const SizedBox(height: 28),
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,

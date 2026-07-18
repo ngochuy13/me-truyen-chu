@@ -6,8 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
-  /// Màu thương hiệu — cam đất ấm.
-  static const Color _seed = Color(0xFFE25822);
+  /// Màu thương hiệu — tím-indigo tươi, hiện đại.
+  static const Color _seed = Color(0xFF6C5CE7);
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);

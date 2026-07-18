@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/account_page.dart';
@@ -12,6 +13,20 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await Prefs.load();
   runApp(MeTruyenApp(prefs: prefs));
+}
+
+/// Cho phép kéo cuộn bằng chuột & trackpad (mặc định desktop chỉ cho touch),
+/// nhờ đó carousel/PageView vuốt ngang được trên Windows.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
 }
 
 class MeTruyenApp extends StatefulWidget {
@@ -48,6 +63,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      scrollBehavior: const AppScrollBehavior(),
       home: RootShell(api: _api, prefs: widget.prefs, auth: _auth),
     );
   }

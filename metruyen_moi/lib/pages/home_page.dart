@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
 import '../widgets/story_list_tile.dart';
@@ -153,17 +154,27 @@ class _HomePageState extends State<HomePage> {
     return SliverAppBar(
       floating: true,
       titleSpacing: 16,
-      toolbarHeight: 68,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      toolbarHeight: 72,
+      title: Row(
         children: [
-          Text('Mê Truyện Chữ',
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800)),
-          Text('Khám phá truyện hay mỗi ngày',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.outline)),
+          const AppLogo(size: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Mê Truyện Chữ',
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+                Text('Khám phá truyện hay mỗi ngày',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.outline)),
+              ],
+            ),
+          ),
         ],
       ),
       actions: [
