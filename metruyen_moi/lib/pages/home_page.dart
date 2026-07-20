@@ -113,7 +113,8 @@ class _HomePageState extends State<HomePage> {
       n.status == _filter.status &&
       n.sex == _filter.sex &&
       n.chapters == _filter.chapters &&
-      n.genre == _filter.genre;
+      n.genre == _filter.genre &&
+      n.type == _filter.type;
 
   void _openDetail(Story story) {
     Navigator.of(context).push(MaterialPageRoute(
@@ -243,6 +244,15 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
+              _FilterMenu<TypeFilter>(
+                icon: Icons.auto_awesome_outlined,
+                current: _filter.type,
+                values: TypeFilter.values,
+                labelOf: (v) => v.label,
+                isDefault: (v) => v == TypeFilter.all,
+                onSelected: (v) => _applyFilter(_filter.copyWith(type: v)),
+              ),
+              const SizedBox(width: 8),
               _FilterMenu<Genre>(
                 icon: Icons.category_outlined,
                 current: _filter.genre,

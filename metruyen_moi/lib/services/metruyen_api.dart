@@ -122,6 +122,21 @@ enum ChapterFilter {
   final int min;
 }
 
+/// Thuộc tính truyện (`filter[type]`). `picked` = biên tập chọn lọc — feed
+/// "trang chủ" giống app gốc (loại bỏ truyện chưa được duyệt/điểm 0). Khi đặt
+/// type, máy chủ yêu cầu `limit` là bội số của 5 (app dùng 20 -> hợp lệ).
+enum TypeFilter {
+  picked('Chọn lọc', 'picked'),
+  quality('Chất lượng cao', 'quality'),
+  free('Miễn phí', 'free'),
+  vip('Thu phí', 'vip'),
+  all('Tất cả', null);
+
+  const TypeFilter(this.label, this.value);
+  final String label;
+  final String? value;
+}
+
 /// Bộ lọc gộp cho màn hình Home.
 class StoryFilter {
   final SortOption sort;
@@ -129,6 +144,7 @@ class StoryFilter {
   final SexFilter sex;
   final ChapterFilter chapters;
   final Genre genre;
+  final TypeFilter type;
 
   const StoryFilter({
     this.sort = SortOption.newest,
@@ -136,6 +152,7 @@ class StoryFilter {
     this.sex = SexFilter.all,
     this.chapters = ChapterFilter.all,
     this.genre = kAllGenres,
+    this.type = TypeFilter.picked,
   });
 
   StoryFilter copyWith({
@@ -144,6 +161,7 @@ class StoryFilter {
     SexFilter? sex,
     ChapterFilter? chapters,
     Genre? genre,
+    TypeFilter? type,
   }) {
     return StoryFilter(
       sort: sort ?? this.sort,
@@ -151,6 +169,7 @@ class StoryFilter {
       sex: sex ?? this.sex,
       chapters: chapters ?? this.chapters,
       genre: genre ?? this.genre,
+      type: type ?? this.type,
     );
   }
 }
@@ -295,6 +314,9 @@ class MeTruyenApi {
     }
     if (filter.genre.id != 0) {
       query['filter[genres.id]'] = filter.genre.id;
+    }
+    if (filter.type.value != null) {
+      query['filter[type]'] = filter.type.value;
     }
     final data = await _get('books', query);
     return _mapList(data, Story.fromJson);
