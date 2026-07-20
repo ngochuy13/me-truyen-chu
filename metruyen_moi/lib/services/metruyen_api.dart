@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -53,6 +55,18 @@ enum SexFilter {
   const SexFilter(this.label, this.value);
   final String label;
   final int? value;
+}
+
+/// Tiêu chí bảng xếp hạng (`/books/ranking`, tham số `type`).
+enum RankingType {
+  view('Xem nhiều', 'view'),
+  vote('Đề cử', 'vote'),
+  comment('Bình luận', 'comment'),
+  gift('Quà tặng', 'gift');
+
+  const RankingType(this.label, this.value);
+  final String label;
+  final String value;
 }
 
 /// Thể loại truyện. Lọc qua `filter[genres.id]`. Danh sách lấy từ
@@ -165,6 +179,14 @@ class MeTruyenApi {
     };
   }
 
+  /// Log request ra console `flutter run` + DevTools (chỉ khi debug) để soi
+  /// app đang "gọi đi đâu". Không chạy ở bản release.
+  void _log(String method, Uri uri, {int? status, Object? error}) {
+    if (!kDebugMode) return;
+    final result = error != null ? 'ERR $error' : 'HTTP $status';
+    developer.log('$method $uri  ->  $result', name: 'MeTruyenApi');
+  }
+
   Future<dynamic> _get(
     String path,
     Map<String, dynamic> query, {
@@ -179,20 +201,31 @@ class MeTruyenApi {
       res = await _client
           .get(uri, headers: _headers(auth: auth))
           .timeout(const Duration(seconds: 20));
-    } catch (_) {
+    } catch (e) {
+      _log('GET', uri, error: e);
       throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
     }
+    _log('GET', uri, status: res.statusCode);
 
     if (res.statusCode == 401) {
       throw const ApiException('Phiên đăng nhập hết hạn. Cập nhật token.',
           statusCode: 401);
     }
+
+    dynamic body;
+    try {
+      body = json.decode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      body = null;
+    }
+
     if (res.statusCode != 200) {
-      throw ApiException('Máy chủ trả về lỗi ${res.statusCode}.',
+      // Ưu tiên thông điệp lỗi từ máy chủ (vd 422 thiếu/sai tham số).
+      final message = body is Map ? body['message']?.toString() : null;
+      throw ApiException(message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
           statusCode: res.statusCode);
     }
 
-    final body = json.decode(utf8.decode(res.bodyBytes));
     return body is Map ? body['data'] : body;
   }
 
@@ -206,9 +239,11 @@ class MeTruyenApi {
               headers: _headers(auth: auth, json: true),
               body: json.encode(payload))
           .timeout(const Duration(seconds: 20));
-    } catch (_) {
+    } catch (e) {
+      _log('POST', uri, error: e);
       throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
     }
+    _log('POST', uri, status: res.statusCode);
 
     final body = json.decode(utf8.decode(res.bodyBytes));
     if (res.statusCode == 200 || res.statusCode == 201) {
@@ -263,6 +298,45 @@ class MeTruyenApi {
     }
     final data = await _get('books', query);
     return _mapList(data, Story.fromJson);
+  }
+
+  /// Tìm truyện theo từ khoá. Dùng endpoint riêng `books/search` — `books`
+  /// thường **bỏ qua** `keyword`. Trả rỗng nếu từ khoá trống.
+  Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
+    final q = keyword.trim();
+    if (q.isEmpty) return const [];
+    final data = await _get('books/search', {
+      'keyword': q,
+      'limit': _pageSize,
+      'page': page,
+    });
+    return _mapList(data, Story.fromJson);
+  }
+
+  /// Bảng xếp hạng truyện theo tháng (`books/ranking`). Mỗi phần tử bọc truyện
+  /// trong khoá `book` -> ta bóc ra. Máy chủ yêu cầu ĐỦ mọi tham số dưới đây.
+  Future<List<Story>> fetchRanking({
+    required int gender, // 1 = truyện nam, 2 = truyện nữ
+    required RankingType type,
+    required int month,
+    required int year,
+    int page = 1,
+  }) async {
+    final data = await _get('books/ranking', {
+      'gender': gender,
+      'type': type.value,
+      'month': month,
+      'year': year,
+      'limit': _pageSize,
+      'page': page,
+    });
+    if (data is! List) return const [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map((e) => e['book'])
+        .whereType<Map<String, dynamic>>()
+        .map(Story.fromJson)
+        .toList(growable: false);
   }
 
   /// Thông tin đầy đủ của một truyện (số chương, lượt xem, đánh giá...).

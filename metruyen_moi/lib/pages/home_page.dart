@@ -14,6 +14,7 @@ import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
+import 'search_page.dart';
 
 /// Trang chủ: hero carousel + danh mục nhanh + danh sách truyện có bộ lọc.
 class HomePage extends StatefulWidget {
@@ -125,6 +126,14 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchPage(api: widget.api, prefs: widget.prefs),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final featured = _stories.take(5).toList();
@@ -179,6 +188,8 @@ class _HomePageState extends State<HomePage> {
 
   /// Danh sách: 1 cột -> thẻ ngang; nhiều cột -> lưới thẻ dọc (desktop).
   Widget _storySliver(List<Story> stories, int columns) {
+    // Sort "Mới đăng" -> thẻ hiển thị ngày đăng thay vì ngày ra chương cuối.
+    final byPublished = _filter.sort == SortOption.newlyPosted;
     if (columns <= 1) {
       return SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -187,6 +198,7 @@ class _HomePageState extends State<HomePage> {
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => StoryListTile(
             story: stories[i],
+            preferPublished: byPublished,
             onTap: () => _openDetail(stories[i]),
           ),
         ),
@@ -204,6 +216,7 @@ class _HomePageState extends State<HomePage> {
         itemCount: stories.length,
         itemBuilder: (context, i) => StoryPosterCard(
           story: stories[i],
+          preferPublished: byPublished,
           onTap: () => _openDetail(stories[i]),
         ),
       ),
@@ -263,6 +276,11 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       actions: [
+        IconButton(
+          onPressed: _openSearch,
+          icon: const Icon(Icons.search_rounded),
+          tooltip: 'Tìm truyện',
+        ),
         Container(
           margin: const EdgeInsets.only(right: 12),
           decoration: BoxDecoration(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'pages/account_page.dart';
 import 'pages/home_page.dart';
+import 'pages/ranking_page.dart';
 import 'pages/reading_page.dart';
 import 'services/auth.dart';
 import 'services/metruyen_api.dart';
@@ -94,13 +95,18 @@ class _RootShellState extends State<RootShell> {
   void _select(int i) {
     setState(() {
       // Mở lại tab "Đang đọc" -> tải mới để thấy truyện vừa đọc.
-      if (i == 1 && _index != 1) _readingRefresh++;
+      if (i == 2 && _index != 2) _readingRefresh++;
       _index = i;
     });
   }
 
   static const _destinations = [
     (icon: Icons.home_outlined, active: Icons.home, label: 'Truyện mới'),
+    (
+      icon: Icons.leaderboard_outlined,
+      active: Icons.leaderboard,
+      label: 'Xếp hạng'
+    ),
     (
       icon: Icons.auto_stories_outlined,
       active: Icons.auto_stories,
@@ -113,6 +119,7 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final pages = [
       HomePage(api: widget.api, prefs: widget.prefs),
+      RankingPage(api: widget.api, prefs: widget.prefs),
       ReadingPage(
         key: ValueKey(_readingRefresh),
         api: widget.api,
@@ -163,7 +170,7 @@ class _RootShellState extends State<RootShell> {
       body: content,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _select,
         destinations: [
           for (final d in _destinations)
             NavigationDestination(

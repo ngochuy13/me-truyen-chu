@@ -12,6 +12,7 @@ class Story {
   final String statusName;
   final int latestIndex;
   final DateTime? newChapAt; // thời điểm ra chương mới nhất
+  final DateTime? publishedAt; // thời điểm đăng truyện (dùng cho sort "Mới đăng")
   final Poster poster;
 
   // Các trường thống kê (thường chỉ có ở API chi tiết).
@@ -33,6 +34,7 @@ class Story {
     required this.latestIndex,
     required this.poster,
     this.newChapAt,
+    this.publishedAt,
     this.chapterCount = 0,
     this.viewCount = 0,
     this.wordCount = 0,
@@ -52,6 +54,7 @@ class Story {
       statusName: json['status_name']?.toString() ?? '',
       latestIndex: _asInt(json['latest_index']),
       newChapAt: DateTime.tryParse(json['new_chap_at']?.toString() ?? ''),
+      publishedAt: DateTime.tryParse(json['published_at']?.toString() ?? ''),
       poster: Poster.fromJson(json['poster']),
       chapterCount: _asInt(json['chapter_count']),
       viewCount: _asInt(json['view_count']),
@@ -62,6 +65,11 @@ class Story {
       genres: _parseGenres(json['genres']),
     );
   }
+
+  /// Ngày hiển thị trên thẻ. Mặc định là ngày ra chương mới nhất; khi đang sắp
+  /// xếp "Mới đăng" thì ưu tiên ngày đăng (fallback về new_chap_at nếu thiếu).
+  DateTime? tileDate({bool published = false}) =>
+      published ? (publishedAt ?? newChapAt) : newChapAt;
 
   static String _parseAuthor(Map<String, dynamic> json) {
     final author = json['author'];

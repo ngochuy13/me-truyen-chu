@@ -12,11 +12,16 @@ class StoryListTile extends StatelessWidget {
   final VoidCallback onTap;
   final Widget? trailing;
 
+  /// Ưu tiên hiển thị "ngày đăng" thay vì "ngày ra chương cuối"
+  /// (dùng khi đang sắp xếp theo "Mới đăng").
+  final bool preferPublished;
+
   const StoryListTile({
     super.key,
     required this.story,
     required this.onTap,
     this.trailing,
+    this.preferPublished = false,
   });
 
   @override
@@ -56,7 +61,7 @@ class StoryListTile extends StatelessWidget {
                     const SizedBox(height: 8),
                     if (story.reviewScore > 0) _RatingRow(score: story.reviewScore),
                     const SizedBox(height: 6),
-                    _MetaRow(story: story),
+                    _MetaRow(story: story, preferPublished: preferPublished),
                   ],
                 ),
               ),
@@ -76,7 +81,13 @@ class StoryListTile extends StatelessWidget {
 class StoryPosterCard extends StatelessWidget {
   final Story story;
   final VoidCallback onTap;
-  const StoryPosterCard({super.key, required this.story, required this.onTap});
+  final bool preferPublished;
+  const StoryPosterCard({
+    super.key,
+    required this.story,
+    required this.onTap,
+    this.preferPublished = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -150,15 +161,21 @@ class StoryPosterCard extends StatelessWidget {
                                 ?.copyWith(color: scheme.onSurfaceVariant)),
                       ],
                     ),
-                    if (story.newChapAt != null) ...[
+                    if (story.tileDate(published: preferPublished) != null) ...[
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Icon(Icons.schedule_rounded,
-                              size: 12, color: scheme.outline),
+                          Icon(
+                              preferPublished
+                                  ? Icons.new_releases_outlined
+                                  : Icons.schedule_rounded,
+                              size: 12,
+                              color: scheme.outline),
                           const SizedBox(width: 3),
                           Expanded(
-                            child: Text(timeAgo(story.newChapAt),
+                            child: Text(
+                                timeAgo(story.tileDate(
+                                    published: preferPublished)),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.labelSmall
@@ -215,13 +232,15 @@ class _RatingRow extends StatelessWidget {
 
 class _MetaRow extends StatelessWidget {
   final Story story;
-  const _MetaRow({required this.story});
+  final bool preferPublished;
+  const _MetaRow({required this.story, this.preferPublished = false});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.textTheme.labelSmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final date = story.tileDate(published: preferPublished);
     return Wrap(
       spacing: 14,
       runSpacing: 4,
@@ -233,10 +252,12 @@ class _MetaRow extends StatelessWidget {
               icon: Icons.visibility_rounded,
               text: compactNumber(story.viewCount),
               style: muted),
-        if (story.newChapAt != null)
+        if (date != null)
           _Meta(
-              icon: Icons.schedule_rounded,
-              text: timeAgo(story.newChapAt),
+              icon: preferPublished
+                  ? Icons.new_releases_outlined
+                  : Icons.schedule_rounded,
+              text: timeAgo(date),
               style: muted),
         if (story.statusName.isNotEmpty) _StatusPill(text: story.statusName),
       ],

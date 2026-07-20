@@ -7,7 +7,7 @@
 
 | Mục | Giá trị |
 |-----|---------|
-| **Base URL** | `https://backend.metruyencv.com/api` |
+| **Base URL** | `https://ios.lonoapp.net/api` — host app "Mê Truyện Chữ" (iOS) gọi thật, app đang dùng. Cùng backend Laravel/DB với `worker.metruyencv.com/api` và `backend.metruyencv.com/api` — bộ endpoint **y hệt**, đổi host thoải mái. |
 | **Định dạng** | JSON. Response bọc trong `{ "data": ... }` — client tự lấy `data`. |
 | **Auth** | Laravel Sanctum. Header `Authorization: Bearer <token>` khi cần. |
 | **Encoding** | UTF-8. Luôn decode `res.bodyBytes` bằng UTF-8 (tránh vỡ tiếng Việt). |
@@ -51,7 +51,8 @@ GET /api/books
 | `page` | int | Trang, bắt đầu từ 1. |
 | `sort` | string | Tiêu chí sắp xếp (xem bảng dưới). |
 | `filter[status]` | int | `1` = đang ra, `2` = hoàn thành. Bỏ qua = tất cả. |
-| `filter[sex]` | int | `1` = truyện nam, `2` = truyện nữ. Bỏ qua = tất cả. |
+| `filter[gender]` | int | `1` = truyện nam, `2` = truyện nữ. Bỏ qua = tất cả. ⚠️ Param là `gender`, **KHÔNG** phải `sex`. |
+| `filter[genres.id]` | int | Lọc theo id thể loại (danh sách lấy từ `/books/options`). Bỏ qua = tất cả. |
 
 **Giá trị `sort`** (enum `SortOption`):
 
@@ -84,6 +85,70 @@ GET /api/books
 
 > **Lọc số chương** (`> 100 / 300 / 500 / 1000`) API **không hỗ trợ** —
 > app lọc phía client dựa trên `chapter_count`/`latest_index`.
+
+> ℹ️ Response thật còn nhiều trường hơn ví dụ trên (`kind`, `sex`, `state`,
+> `status`, `first_chapter`, `latest_chapter`, `creator`...). Đáng chú ý: trường
+> `link` trỏ sang **`vtruyen.com`** — nội dung đã di cư khỏi metruyencv.
+
+---
+
+## 1b. Tìm kiếm truyện
+
+> ⚠️ `GET /books` **bỏ qua** tham số `keyword` (vẫn trả danh sách mặc định).
+> Muốn tìm theo tên **phải** dùng endpoint riêng này.
+
+```http
+GET /api/books/search?keyword={từ khoá}&limit=20&page=1
+```
+
+| Tham số | Bắt buộc | Mô tả |
+|---------|:--------:|-------|
+| `keyword` | ✅ | Từ khoá, **không được rỗng** (thiếu → `422`). |
+| `limit` | | Số truyện/trang (≥ 5). |
+| `page` | | Trang, từ 1. |
+
+**Response** — khác `/books`: có thêm khối `pagination`:
+
+```json
+{
+  "data": [ { "id": 104789, "name": "...", "slug": "...", "...": "Story mức danh sách" } ],
+  "pagination": { "current": 1, "next": 2, "prev": null, "last": 5, "limit": 20, "total": 92 }
+}
+```
+
+Trong app: [`MeTruyenApi.searchStories`](../metruyen_moi/lib/services/metruyen_api.dart).
+
+---
+
+## 1c. Bảng xếp hạng
+
+```http
+GET /api/books/ranking?gender=1&type=view&month=7&year=2026&limit=20
+```
+
+Mọi tham số dưới đây **bắt buộc** (thiếu bất kỳ cái nào → `422`):
+
+| Tham số | Kiểu | Giá trị |
+|---------|------|---------|
+| `gender` | int | `1` = truyện nam, `2` = truyện nữ. |
+| `type` | string | `view` (xem nhiều), `vote` (đề cử), `comment` (bình luận), `gift` (quà tặng). Giá trị khác → `422`. |
+| `month` | int | 1–12. |
+| `year` | int | vd `2026`. |
+| `limit` | int | ≥ 5. |
+
+**Response** — mỗi phần tử bọc truyện **đầy đủ** trong khoá `book`:
+
+```json
+{
+  "data": [
+    { "id": 49352, "ranking": 1, "type": "view", "gender": 1,
+      "book": { "id": 140643, "name": "...", "genres": [], "chapter_count": 916, "...": "Story đầy đủ" } }
+  ]
+}
+```
+
+> App bóc `item['book']` rồi map bằng `Story.fromJson`.
+> Trong app: [`MeTruyenApi.fetchRanking`](../metruyen_moi/lib/services/metruyen_api.dart).
 
 ---
 
@@ -242,6 +307,8 @@ quét `readings` (gender 1 & 2, trang 1) và khớp `book_id` để lấy chươ
 | Việc | Method | Path | Auth |
 |------|--------|------|------|
 | Danh sách truyện | GET | `/books` | — |
+| Tìm kiếm truyện | GET | `/books/search?keyword=` | — |
+| Bảng xếp hạng | GET | `/books/ranking?gender=&type=&month=&year=` | — |
 | Chi tiết truyện | GET | `/books/{id}` | — |
 | Danh sách chương | GET | `/chapters?filter[book_id]=` | — |
 | Nội dung chương | GET | `/chapters/{id}?hash=` | — |

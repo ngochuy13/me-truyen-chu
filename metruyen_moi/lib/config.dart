@@ -2,7 +2,8 @@
 class AppConfig {
   AppConfig._();
 
-  // worker.metruyencv.com — host mà app Bookhub/"Love Novel" đang dùng
-  // (cùng database với backend.metruyencv.com nhưng được bảo trì tốt hơn).
-  static const String apiBaseUrl = 'https://worker.metruyencv.com/api';
+  // ios.lonoapp.net — host mà app "Mê Truyện Chữ" (iOS) đang gọi thật
+  // (phát hiện qua sniff mitmproxy/WireGuard). Cùng backend Laravel, cùng DB,
+  // bộ endpoint y hệt worker/backend.metruyencv.com.
+  static const String apiBaseUrl = 'https://ios.lonoapp.net/api';
 }
