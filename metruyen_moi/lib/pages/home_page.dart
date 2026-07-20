@@ -12,7 +12,7 @@ import '../widgets/story_section.dart';
 import 'detail_page.dart';
 import 'search_page.dart';
 
-/// Trang chủ: hero + các mục cuộn ngang ("Mới nhất", "Đề cử") + danh sách lọc.
+/// Trang chủ: hero + danh sách truyện có bộ lọc.
 /// Phong cách "Grid": phẳng, bình tĩnh, hairline + shadow mềm.
 class HomePage extends StatefulWidget {
   final MeTruyenApi api;
@@ -26,7 +26,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final ScrollController _scroll = ScrollController();
 
-  // Danh sách lọc chính ("Danh sách").
   final List<Story> _stories = [];
   final Set<int> _ids = {}; // chống trùng khi API lặp trang
   late StoryFilter _filter = widget.prefs.filter;
@@ -36,16 +35,10 @@ class _HomePageState extends State<HomePage> {
   String? _error;
   DateTime? _lastRefreshed;
 
-  // Các mục curated (không phụ thuộc bộ lọc, chỉ theo giới tính).
-  final List<Story> _newest = [];
-  final List<Story> _recommended = [];
-  bool _sectionsLoading = false;
-
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
-    _loadSections();
     _loadFirstPage();
   }
 
@@ -61,33 +54,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Nạp các mục "Mới nhất" (mới cập nhật) và "Đề cử" (xem nhiều) — chạy song
-  /// song, chỉ lấy trang đầu, tôn trọng giới tính đang chọn.
-  Future<void> _loadSections() async {
-    setState(() => _sectionsLoading = true);
-    StoryFilter feed(SortOption sort) =>
-        StoryFilter(sort: sort, sex: _filter.sex);
-    try {
-      final results = await Future.wait([
-        widget.api.fetchStories(filter: feed(SortOption.newest)),
-        widget.api.fetchStories(filter: feed(SortOption.mostViewed)),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _newest
-          ..clear()
-          ..addAll(results[0]);
-        _recommended
-          ..clear()
-          ..addAll(results[1]);
-      });
-    } on ApiException {
-      // Mục rỗng không nên chặn màn hình chính.
-    } finally {
-      if (mounted) setState(() => _sectionsLoading = false);
-    }
-  }
-
   Future<void> _loadFirstPage() async {
     setState(() {
       _stories.clear();
@@ -97,10 +63,6 @@ class _HomePageState extends State<HomePage> {
       _error = null;
     });
     await _loadMore();
-  }
-
-  Future<void> _refreshAll() async {
-    await Future.wait([_loadSections(), _loadFirstPage()]);
   }
 
   /// Lọc số chương phía client (API không hỗ trợ).
@@ -138,11 +100,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _applyFilter(StoryFilter next) {
-    if (next == _filter || _sameFilter(next)) return;
-    final sexChanged = next.sex != _filter.sex;
+    if (_sameFilter(next)) return;
     setState(() => _filter = next);
     widget.prefs.saveFilter(next);
-    if (sexChanged) _loadSections();
     _loadFirstPage();
     _scroll.animateTo(0,
         duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
@@ -173,11 +133,10 @@ class _HomePageState extends State<HomePage> {
     final contentWidth =
         MediaQuery.sizeOf(context).width.clamp(0, 1200).toDouble();
     final columns = Breakpoints.storyColumns(contentWidth);
-    final empty = _stories.isEmpty && _newest.isEmpty;
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: _refreshAll,
+        onRefresh: _loadFirstPage,
         child: ContentWidth(
           maxWidth: 1200,
           child: CustomScrollView(
@@ -186,40 +145,18 @@ class _HomePageState extends State<HomePage> {
                 parent: AlwaysScrollableScrollPhysics()),
             slivers: [
               _appBar(),
-              if (empty && (_loading || _sectionsLoading))
+              if (_stories.isEmpty && _loading)
                 const SliverFillRemaining(
                     child: Center(child: CircularProgressIndicator()))
-              else if (empty && _error != null)
-                SliverFillRemaining(
-                    child: ErrorView(message: _error!, onRetry: _refreshAll))
+              else if (_stories.isEmpty)
+                SliverFillRemaining(child: _listEmpty())
               else ...[
                 SliverToBoxAdapter(
                   child: _HeroCarousel(
-                      stories: _newest.take(6).toList(), onTap: _openDetail),
-                ),
-                SliverToBoxAdapter(
-                  child: StorySection(
-                    title: 'Mới nhất',
-                    stories: _newest,
-                    onTap: _openDetail,
-                    onSeeAll: () =>
-                        _applyFilter(_filter.copyWith(sort: SortOption.newest)),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: StorySection(
-                    title: 'Đề cử',
-                    stories: _recommended,
-                    onTap: _openDetail,
-                    onSeeAll: () => _applyFilter(
-                        _filter.copyWith(sort: SortOption.mostViewed)),
-                  ),
+                      stories: _stories.take(6).toList(), onTap: _openDetail),
                 ),
                 SliverToBoxAdapter(child: _listControls()),
-                if (_stories.isEmpty)
-                  SliverToBoxAdapter(child: _listEmpty())
-                else
-                  _storySliver(_stories, columns),
+                _storySliver(_stories, columns),
                 SliverToBoxAdapter(child: _footer()),
               ],
             ],
@@ -269,7 +206,7 @@ class _HomePageState extends State<HomePage> {
           tooltip: 'Tìm truyện',
         ),
         IconButton(
-          onPressed: _refreshAll,
+          onPressed: _loadFirstPage,
           icon: const Icon(Icons.refresh_rounded),
           tooltip: 'Làm mới',
         ),
@@ -386,12 +323,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _listEmpty() {
-    if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
     if (_error != null) {
       return ErrorView(message: _error!, onRetry: _loadFirstPage);
     }
@@ -399,13 +330,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _footer() {
-    if (_loading && _stories.isNotEmpty) {
+    if (_loading) {
       return const Padding(
         padding: EdgeInsets.all(20),
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    if (!_hasMore && _stories.isNotEmpty) {
+    if (!_hasMore) {
       return Padding(
         padding: const EdgeInsets.all(20),
         child: Center(
