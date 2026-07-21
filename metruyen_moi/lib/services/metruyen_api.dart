@@ -383,7 +383,7 @@ class MeTruyenApi {
   /// hash đó, rồi giải mã cục bộ (xem [ChapterCrypto]).
   Future<ChapterContent> fetchChapterContent(int id, {int seed = 0}) async {
     final hash = ChapterCrypto.randomHash(seed == 0 ? id : seed);
-    final data = await _get('chapters/$id', {'hash': hash});
+    final data = await _get('chapters/$id', {'hash': hash}, auth: true);
     final map = data as Map<String, dynamic>;
     final raw = map['content']?.toString() ?? '';
     final locked = map['is_locked'] == true ||
