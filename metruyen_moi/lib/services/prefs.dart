@@ -15,6 +15,7 @@ class Prefs {
   static const _kFontSize = 'reader_font_size';
   static const _kReaderTheme = 'reader_theme';
   static const _kToken = 'auth_token';
+  static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
 
   static Future<Prefs> load() async {
@@ -56,15 +57,19 @@ class Prefs {
   // ----- Phiên đăng nhập -----
 
   String? get token => _sp.getString(_kToken);
+  String? get refreshToken => _sp.getString(_kRefreshToken);
   String? get userId => _sp.getString(_kUserId);
 
-  Future<void> saveSession(String token, String userId) async {
+  Future<void> saveSession(
+      String token, String refreshToken, String userId) async {
     await _sp.setString(_kToken, token);
+    await _sp.setString(_kRefreshToken, refreshToken);
     await _sp.setString(_kUserId, userId);
   }
 
   Future<void> clearSession() async {
     await _sp.remove(_kToken);
+    await _sp.remove(_kRefreshToken);
     await _sp.remove(_kUserId);
   }
 

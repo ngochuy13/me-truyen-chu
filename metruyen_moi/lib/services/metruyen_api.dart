@@ -12,6 +12,7 @@ import '../models/chapter_content.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
 import 'chapter_crypto.dart';
+import 'firebase_auth_rest.dart';
 
 /// Lỗi có thông điệp thân thiện để hiển thị cho người dùng.
 class ApiException implements Exception {
@@ -68,15 +69,25 @@ class StoryFilter {
 /// Client gọi backend `metruyenchu.co`. Đóng gói envelope `{statusCode, data,
 /// meta}`, phân trang và xử lý lỗi.
 class MeTruyenApi {
-  MeTruyenApi({http.Client? client}) : _client = client ?? http.Client();
+  MeTruyenApi({http.Client? client, FirebaseAuthRest? firebaseAuth})
+      : _client = client ?? http.Client(),
+        _fb = firebaseAuth ?? FirebaseAuthRest();
 
   final http.Client _client;
+  final FirebaseAuthRest _fb;
 
   static const int _pageSize = 20;
 
-  /// Phiên đăng nhập hiện tại (đặt sau khi [login] hoặc khôi phục token).
+  /// Phiên đăng nhập hiện tại. `authToken` là Firebase idToken (Bearer). App
+  /// backend không cấp token riêng — dùng luôn idToken; hết hạn thì làm mới
+  /// bằng [refreshToken].
   String? authToken;
+  String? refreshToken;
   String? userId;
+
+  /// Được gọi mỗi khi idToken được làm mới -> lớp gọi lưu lại phiên mới.
+  void Function(String idToken, String refreshToken, String userId)?
+      onSessionRefreshed;
 
   bool get isAuthenticated => authToken != null && userId != null;
 
@@ -106,35 +117,50 @@ class MeTruyenApi {
           ? null
           : query.map((k, v) => MapEntry(k, v.toString())),
     );
-    late final http.Response res;
-    try {
-      res = await _client
-          .get(uri, headers: _headers(auth: auth))
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      _log('GET', uri, error: e);
-      throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
-    }
-    _log('GET', uri, status: res.statusCode);
-    return _unwrap(res);
+    return _unwrap(await _send('GET', uri, auth: auth));
   }
 
   Future<dynamic> _post(String path, Map<String, dynamic> payload,
       {bool auth = false}) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/$path');
+    return _unwrap(await _send('POST', uri, auth: auth, body: payload));
+  }
+
+  /// Gửi request; nếu idToken hết hạn (401) thì làm mới rồi thử lại một lần.
+  Future<http.Response> _send(String method, Uri uri,
+      {bool auth = false, Map<String, dynamic>? body, bool retried = false}) async {
     late final http.Response res;
     try {
-      res = await _client
-          .post(uri,
-              headers: _headers(auth: auth, json: true),
-              body: json.encode(payload))
+      final headers = _headers(auth: auth, json: body != null);
+      res = await (method == 'GET'
+              ? _client.get(uri, headers: headers)
+              : _client.post(uri, headers: headers, body: json.encode(body)))
           .timeout(const Duration(seconds: 20));
     } catch (e) {
-      _log('POST', uri, error: e);
+      _log(method, uri, error: e);
       throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
     }
-    _log('POST', uri, status: res.statusCode);
-    return _unwrap(res);
+    _log(method, uri, status: res.statusCode);
+    if (auth && res.statusCode == 401 && !retried && await _tryRefresh()) {
+      return _send(method, uri, auth: auth, body: body, retried: true);
+    }
+    return res;
+  }
+
+  /// Làm mới idToken bằng refreshToken. Trả về `true` nếu thành công.
+  Future<bool> _tryRefresh() async {
+    final rt = refreshToken;
+    if (rt == null || rt.isEmpty) return false;
+    try {
+      final s = await _fb.refresh(rt);
+      if (s.idToken.isEmpty) return false;
+      authToken = s.idToken;
+      refreshToken = s.refreshToken;
+      onSessionRefreshed?.call(s.idToken, s.refreshToken, userId ?? s.localId);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Giải mã envelope chung. Luôn decode UTF-8 để không vỡ tiếng Việt.
@@ -258,17 +284,43 @@ class MeTruyenApi {
 
   // ------------------------------------------------------- Tài khoản / đọc
   //
-  // Backend mới xác thực bằng Firebase (idToken -> `/auth/verify`). App chưa
-  // tích hợp Firebase SDK nên đăng nhập email/mật khẩu chưa khả dụng; các API
-  // dưới đây cần Bearer token và sẽ báo lỗi thân thiện khi chưa đăng nhập.
+  // Xác thực: đăng nhập/đăng ký qua Firebase (Identity Toolkit REST) -> idToken;
+  // dùng idToken làm `Authorization: Bearer` cho mọi request. `/auth/verify`
+  // đồng bộ hồ sơ người dùng ở backend. idToken hết hạn được làm mới tự động
+  // (xem [_tryRefresh]).
 
-  /// Đăng nhập. ⚠️ Backend dùng Firebase — chưa nối được từ Dart thuần.
-  Future<String> login(String email, String password) async {
-    // TODO(BE): tích hợp firebase_auth để lấy idToken rồi POST /auth/verify.
-    throw const ApiException(
-      'Đăng nhập cần Firebase (idToken) — backend mới không nhận email/mật khẩu '
-      'trực tiếp. Tính năng này chưa được nối.',
-    );
+  /// Đăng nhập bằng email + mật khẩu (Firebase) rồi đồng bộ với backend.
+  Future<void> login(String email, String password) async {
+    _applySession(await _fb.signIn(email, password));
+    await _verify();
+  }
+
+  /// Đăng ký tài khoản mới (Firebase) rồi đồng bộ với backend.
+  Future<void> register(String email, String password) async {
+    _applySession(await _fb.signUp(email, password));
+    await _verify();
+  }
+
+  /// Khôi phục phiên đã lưu (gọi lúc khởi động).
+  void restoreSession({
+    required String idToken,
+    required String refreshToken,
+    required String userId,
+  }) {
+    authToken = idToken;
+    this.refreshToken = refreshToken;
+    this.userId = userId;
+  }
+
+  void _applySession(FirebaseSession s) {
+    authToken = s.idToken;
+    refreshToken = s.refreshToken;
+    userId = s.localId;
+  }
+
+  /// Đồng bộ hồ sơ với backend (tạo user nếu chưa có). Bắt buộc sau đăng nhập.
+  Future<void> _verify() async {
+    await _post('auth/verify', const {}, auth: true);
   }
 
   /// Thông tin tài khoản của phiên hiện tại (cần [authToken]).
@@ -278,11 +330,13 @@ class MeTruyenApi {
     return AppUser.fromJson(map as Map<String, dynamic>);
   }
 
-  /// Ghi nhận đã đọc một chương. Chạy ngầm, bỏ qua lỗi.
-  Future<void> trackReading(String chapterId) async {
+  /// Ghi nhận đã đọc một chương. Chạy ngầm, bỏ qua lỗi. Backend yêu cầu cả
+  /// `bookId` lẫn `chapterId`.
+  Future<void> trackReading(String bookId, String chapterId) async {
     if (!isAuthenticated) return;
     try {
-      await _post('reading-state', {'chapterId': chapterId}, auth: true);
+      await _post('reading-state',
+          {'bookId': bookId, 'chapterId': chapterId}, auth: true);
     } catch (_) {
       // Không chặn việc đọc nếu ghi nhận thất bại.
     }
@@ -329,5 +383,8 @@ class MeTruyenApi {
         .toList(growable: false);
   }
 
-  void dispose() => _client.close();
+  void dispose() {
+    _client.close();
+    _fb.dispose();
+  }
 }

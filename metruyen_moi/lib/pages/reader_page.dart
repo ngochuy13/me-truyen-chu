@@ -105,7 +105,7 @@ class _ReaderPageState extends State<ReaderPage> {
       setState(() => _content = content);
       if (_scroll.hasClients) _scroll.jumpTo(0);
       // Ghi nhận vào lịch sử đọc trên máy chủ (nếu đã đăng nhập).
-      widget.api.trackReading(_chapterId);
+      widget.api.trackReading(widget.bookId, _chapterId);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {

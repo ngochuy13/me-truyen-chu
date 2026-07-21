@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth.dart';
+import '../services/firebase_auth_rest.dart';
 import '../services/metruyen_api.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
@@ -36,10 +37,10 @@ class _LoginForm extends StatefulWidget {
 
 class _LoginFormState extends State<_LoginForm> {
   final _formKey = GlobalKey<FormState>();
-  // Điền sẵn tài khoản cho tiện đăng nhập nhanh.
-  final _email = TextEditingController(text: 'phamngochuy.1989@gmail.com');
-  final _password = TextEditingController(text: 'B4Wom9e3');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
+  bool _register = false; // false = đăng nhập, true = đăng ký
   String? _error;
 
   @override
@@ -54,7 +55,13 @@ class _LoginFormState extends State<_LoginForm> {
     FocusScope.of(context).unfocus();
     setState(() => _error = null);
     try {
-      await widget.auth.login(_email.text, _password.text);
+      if (_register) {
+        await widget.auth.register(_email.text, _password.text);
+      } else {
+        await widget.auth.login(_email.text, _password.text);
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => _error = e.message);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
@@ -78,7 +85,7 @@ class _LoginFormState extends State<_LoginForm> {
                 const SizedBox(height: 24),
                 const Center(child: AppLogo(size: 68)),
                 const SizedBox(height: 16),
-                Text('Đăng nhập metruyencv',
+                Text(_register ? 'Tạo tài khoản' : 'Đăng nhập Mê Truyện Chữ',
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme
@@ -137,7 +144,19 @@ class _LoginFormState extends State<_LoginForm> {
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Đăng nhập'),
+                      : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => setState(() {
+                            _register = !_register;
+                            _error = null;
+                          }),
+                  child: Text(_register
+                      ? 'Đã có tài khoản? Đăng nhập'
+                      : 'Chưa có tài khoản? Đăng ký'),
                 ),
               ],
             ),
