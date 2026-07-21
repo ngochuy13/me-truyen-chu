@@ -28,6 +28,9 @@ class LonoBackend extends NovelBackend {
   @override
   bool get supportsRegister => false; // backend không cấp API đăng ký trong app
 
+  @override
+  bool get supportsGenderFilter => true;
+
   Map<String, String> _headers({bool auth = false, bool json = false}) {
     return {
       'accept': 'application/json, text/plain, */*',
@@ -119,6 +122,8 @@ class LonoBackend extends NovelBackend {
     if (filter.category.id.isNotEmpty) {
       query['filter[genres.id]'] = filter.category.id;
     }
+    // Lọc giới (nam/nữ). Yêu cầu limit là bội số của 5 (đã dùng 20).
+    if (filter.sex.value != null) query['filter[gender]'] = filter.sex.value;
     final data = await _get('books', query);
     return _mapList(data, Story.fromLono);
   }

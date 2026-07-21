@@ -24,6 +24,9 @@ abstract class NovelBackend {
   /// Backend có hỗ trợ đăng ký ngay trong app không.
   bool get supportsRegister;
 
+  /// Backend có hỗ trợ lọc theo giới (truyện nam/nữ) không.
+  bool get supportsGenderFilter => false;
+
   // -------- Truyện --------
   Future<List<Story>> fetchStories({required StoryFilter filter, int page = 1});
   Future<List<Story>> searchStories(String keyword, {int page = 1});

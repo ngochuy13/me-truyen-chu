@@ -108,7 +108,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   bool _sameFilter(StoryFilter n) =>
-      n.status == _filter.status && n.category == _filter.category;
+      n.status == _filter.status &&
+      n.category == _filter.category &&
+      n.sex == _filter.sex;
 
   void _openDetail(Story story) {
     Navigator.of(context).push(MaterialPageRoute(
@@ -234,7 +236,8 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(height: 10),
-        Padding(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
@@ -246,6 +249,17 @@ class _HomePageState extends State<HomePage> {
                 isDefault: (v) => v.id.isEmpty,
                 onSelected: (v) => _applyFilter(_filter.copyWith(category: v)),
               ),
+              if (widget.api.supportsGenderFilter) ...[
+                const SizedBox(width: 8),
+                _FilterMenu<SexFilter>(
+                  icon: Icons.wc_outlined,
+                  current: _filter.sex,
+                  values: SexFilter.values,
+                  labelOf: (v) => v.label,
+                  isDefault: (v) => v == SexFilter.all,
+                  onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
+                ),
+              ],
             ],
           ),
         ),

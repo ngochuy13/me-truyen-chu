@@ -60,6 +60,7 @@ class MeTruyenApi {
 
   bool get isAuthenticated => _impl.isAuthenticated;
   bool get supportsRegister => _impl.supportsRegister;
+  bool get supportsGenderFilter => _impl.supportsGenderFilter;
 
   set onSessionRefreshed(
       void Function(String token, String refreshToken, String userId)? cb) {

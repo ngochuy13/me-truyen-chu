@@ -17,8 +17,8 @@ enum Backend {
     'Truyện tiếng Việt · api-app.metruyenchu.co',
   ),
   lono(
-    'Novel Fever',
-    'Novel tiếng Anh · api.lonoapp.net',
+    'MeTruyenCV',
+    'Truyện tiếng Việt · worker.metruyencv.com',
   );
 
   const Backend(this.label, this.description);
@@ -34,6 +34,17 @@ enum StatusFilter {
 
   const StatusFilter(this.label);
   final String label;
+}
+
+/// Đối tượng truyện (nam/nữ). Chỉ backend metruyencv hỗ trợ (`filter[gender]`).
+enum SexFilter {
+  all('Tất cả', null),
+  male('Truyện nam', 1),
+  female('Truyện nữ', 2);
+
+  const SexFilter(this.label, this.value);
+  final String label;
+  final int? value;
 }
 
 /// Tiêu chí bảng xếp hạng (mỗi backend tự map).
@@ -53,16 +64,19 @@ enum LeaderboardType {
 class StoryFilter {
   final StatusFilter status;
   final Category category;
+  final SexFilter sex;
 
   const StoryFilter({
     this.status = StatusFilter.all,
     this.category = kAllCategories,
+    this.sex = SexFilter.all,
   });
 
-  StoryFilter copyWith({StatusFilter? status, Category? category}) {
+  StoryFilter copyWith({StatusFilter? status, Category? category, SexFilter? sex}) {
     return StoryFilter(
       status: status ?? this.status,
       category: category ?? this.category,
+      sex: sex ?? this.sex,
     );
   }
 }

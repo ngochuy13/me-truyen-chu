@@ -10,6 +10,7 @@ class Prefs {
   final SharedPreferences _sp;
 
   static const _kStatus = 'filter_status';
+  static const _kSex = 'filter_sex';
   static const _kCategoryId = 'filter_category_id';
   static const _kCategoryName = 'filter_category_name';
   static const _kFontSize = 'reader_font_size';
@@ -36,11 +37,14 @@ class Prefs {
   StoryFilter get filter => StoryFilter(
         status: _enumByName(StatusFilter.values, _sp.getString(_kStatus)) ??
             StatusFilter.all,
+        sex: _enumByName(SexFilter.values, _sp.getString(_kSex)) ??
+            SexFilter.all,
         category: _category(),
       );
 
   Future<void> saveFilter(StoryFilter f) async {
     await _sp.setString(_kStatus, f.status.name);
+    await _sp.setString(_kSex, f.sex.name);
     await _sp.setString(_kCategoryId, f.category.id);
     await _sp.setString(_kCategoryName, f.category.name);
   }
