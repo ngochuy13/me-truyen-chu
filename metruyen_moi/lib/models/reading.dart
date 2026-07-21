@@ -50,6 +50,28 @@ class Reading {
     );
   }
 
+  /// Mục "đang đọc" từ backend lonoapp/metruyencv (`/readings`).
+  factory Reading.fromLono(Map<String, dynamic> json) {
+    return Reading(
+      bookId: (json['book_id'] ?? '').toString(),
+      chapterId: (json['chapter_id'] ?? '').toString(),
+      chapterIndex: (json['chapter_index'] as num?)?.toInt() ?? 0,
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+      book: json['book'] is Map<String, dynamic>
+          ? Story.fromLono(json['book'])
+          : const Story(
+              id: '',
+              name: '',
+              slug: '',
+              synopsis: '',
+              author: '',
+              statusName: '',
+              latestIndex: 0,
+              poster: Poster(),
+            ),
+    );
+  }
+
   /// Số chương còn lại chưa đọc (nếu biết tổng số chương).
   int get remaining {
     final total = book.latestIndex;

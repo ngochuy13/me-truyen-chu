@@ -41,14 +41,20 @@ class MeTruyenApp extends StatefulWidget {
 }
 
 class _MeTruyenAppState extends State<MeTruyenApp> {
-  // Một client dùng chung cho toàn app, đóng khi thoát.
-  final MeTruyenApi _api = MeTruyenApi();
-  late final AuthController _auth =
-      AuthController(api: _api, prefs: widget.prefs);
+  late final MeTruyenApi _api;
+  late final AuthController _auth;
+  int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển backend
 
   @override
   void initState() {
     super.initState();
+    _api = MeTruyenApi(backend: widget.prefs.backend);
+    _auth = AuthController(api: _api, prefs: widget.prefs);
+    // Đổi backend -> khôi phục phiên nguồn mới + dựng lại danh sách.
+    _api.onBackendChanged = () {
+      _auth.reloadForBackend();
+      if (mounted) setState(() => _epoch++);
+    };
     _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu
   }
 
@@ -67,7 +73,12 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       scrollBehavior: const AppScrollBehavior(),
-      home: RootShell(api: _api, prefs: widget.prefs, auth: _auth),
+      home: RootShell(
+        key: ValueKey(_epoch),
+        api: _api,
+        prefs: widget.prefs,
+        auth: _auth,
+      ),
     );
   }
 }
@@ -126,7 +137,7 @@ class _RootShellState extends State<RootShell> {
         prefs: widget.prefs,
         auth: widget.auth,
       ),
-      AccountPage(auth: widget.auth),
+      AccountPage(auth: widget.auth, api: widget.api, prefs: widget.prefs),
     ];
     final content = IndexedStack(index: _index, children: pages);
 

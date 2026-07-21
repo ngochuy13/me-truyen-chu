@@ -67,6 +67,29 @@ class Story {
     );
   }
 
+  /// Map từ backend Laravel/metruyencv (lonoapp) — id là số, khoá snake_case.
+  factory Story.fromLono(Map<String, dynamic> json) {
+    return Story(
+      id: (json['id'] ?? '').toString(),
+      name: json['name']?.toString() ?? '',
+      slug: json['slug']?.toString() ?? '',
+      synopsis: json['synopsis']?.toString() ?? '',
+      author: _parseAuthor(json['author']),
+      statusName: json['status_name']?.toString() ?? '',
+      latestIndex: _asInt(json['latest_index']),
+      newChapAt: DateTime.tryParse(json['new_chap_at']?.toString() ?? ''),
+      publishedAt: DateTime.tryParse(json['published_at']?.toString() ?? ''),
+      poster: Poster.fromLono(json['poster']),
+      chapterCount: _asInt(json['chapter_count']),
+      viewCount: _asInt(json['view_count']),
+      wordCount: _asInt(json['word_count']),
+      voteCount: _asInt(json['vote_count']),
+      reviewScore: _asDouble(json['review_score']),
+      bookmarkCount: _asInt(json['bookmark_count']),
+      genres: _parseGenres(json['genres']),
+    );
+  }
+
   /// Ngày hiển thị trên thẻ. Mặc định ngày ra chương mới; khi "Mới đăng" ưu tiên
   /// ngày đăng (fallback về newChapAt).
   DateTime? tileDate({bool published = false}) =>
@@ -172,6 +195,23 @@ class Poster {
     } else if (json is Map && json['url'] != null) {
       return Poster(url: json['url'].toString());
     } else if (json is String && json.isNotEmpty) {
+      return Poster(url: json);
+    }
+    return const Poster();
+  }
+
+  /// Poster lonoapp: object nhiều cỡ `{default, 600, 300, 150, ...}`.
+  factory Poster.fromLono(dynamic json) {
+    if (json is Map) {
+      for (final k in ['600', '300', 'default', '150']) {
+        final url = json[k]?.toString();
+        if (url != null && url.startsWith('http')) return Poster(url: url);
+      }
+      final first = json.values.firstWhere(
+          (v) => v.toString().startsWith('http'),
+          orElse: () => null);
+      if (first != null) return Poster(url: first.toString());
+    } else if (json is String && json.startsWith('http')) {
       return Poster(url: json);
     }
     return const Poster();

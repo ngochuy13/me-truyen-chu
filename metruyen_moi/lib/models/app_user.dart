@@ -30,6 +30,19 @@ class AppUser {
     );
   }
 
+  /// Tài khoản từ backend lonoapp/metruyencv (`/account` -> `data.user`).
+  factory AppUser.fromLono(Map<String, dynamic> json) {
+    return AppUser(
+      id: (json['id'] ?? '').toString(),
+      name: json['name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      avatar: _avatarUrl(json['avatar']),
+      level: (json['level'] as num?)?.toInt() ?? 0,
+      rank: json['rank']?.toString() ?? '',
+      isPremium: json['expire_premium_at'] != null,
+    );
+  }
+
   /// `avatar` có thể là chuỗi url, hoặc mảng `[{url}]` -> lấy url dùng được.
   static String? _avatarUrl(dynamic json) {
     if (json is List) {

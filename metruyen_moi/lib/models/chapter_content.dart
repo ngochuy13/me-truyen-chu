@@ -1,14 +1,16 @@
 /// Nội dung một chương sau khi đã giải mã.
 ///
-/// Backend mới KHÔNG trả `next`/`previous` trong chi tiết chương — điều hướng
-/// chương trước/sau được suy ra từ `/chapter/select-list` phía trình đọc.
+/// - metruyenchu: không trả `next`/`previous` -> điều hướng qua select-list.
+/// - lonoapp: trả sẵn `next`/`previous` -> dùng [nextId]/[prevId] trực tiếp.
 class ChapterContent {
   final String id;
   final String bookId;
   final String name;
-  final int index; // `number`
+  final int index;
   final List<String> paragraphs;
   final bool isLocked;
+  final String? nextId;
+  final String? prevId;
 
   const ChapterContent({
     required this.id,
@@ -17,6 +19,8 @@ class ChapterContent {
     required this.index,
     required this.paragraphs,
     required this.isLocked,
+    this.nextId,
+    this.prevId,
   });
 
   bool get isEmpty => paragraphs.isEmpty;

@@ -3,13 +3,26 @@ import 'package:flutter/material.dart';
 import '../services/auth.dart';
 import '../services/firebase_auth_rest.dart';
 import '../services/metruyen_api.dart';
+import '../services/prefs.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 
-/// Tab "Tài khoản": hiển thị form đăng nhập hoặc hồ sơ người dùng.
+/// Tab "Tài khoản": chọn nguồn truyện + đăng nhập/hồ sơ.
 class AccountPage extends StatelessWidget {
   final AuthController auth;
-  const AccountPage({super.key, required this.auth});
+  final MeTruyenApi api;
+  final Prefs prefs;
+  const AccountPage({
+    super.key,
+    required this.auth,
+    required this.api,
+    required this.prefs,
+  });
+
+  void _switchBackend(Backend b) {
+    prefs.saveBackend(b);
+    api.switchBackend(b); // kích hoạt dựng lại toàn app + khôi phục phiên mới
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,10 +30,106 @@ class AccountPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Tài khoản')),
       body: ContentWidth(
         maxWidth: 520,
-        child: ListenableBuilder(
-          listenable: auth,
-          builder: (context, _) =>
-              auth.isLoggedIn ? _Profile(auth: auth) : _LoginForm(auth: auth),
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _BackendSelector(current: api.backend, onSelect: _switchBackend),
+            const Divider(height: 1),
+            ListenableBuilder(
+              listenable: auth,
+              builder: (context, _) => auth.isLoggedIn
+                  ? _Profile(auth: auth)
+                  : _LoginForm(auth: auth, canRegister: api.supportsRegister),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bộ chọn nguồn truyện (backend).
+class _BackendSelector extends StatelessWidget {
+  final Backend current;
+  final ValueChanged<Backend> onSelect;
+  const _BackendSelector({required this.current, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Nguồn truyện',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          for (final b in Backend.values) ...[
+            _BackendTile(
+              backend: b,
+              selected: b == current,
+              onTap: () => onSelect(b),
+            ),
+            if (b != Backend.values.last) const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BackendTile extends StatelessWidget {
+  final Backend backend;
+  final bool selected;
+  final VoidCallback onTap;
+  const _BackendTile({
+    required this.backend,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: selected ? null : onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                color: selected ? scheme.primary : scheme.outline,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(backend.label,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(backend.description,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -29,7 +138,8 @@ class AccountPage extends StatelessWidget {
 
 class _LoginForm extends StatefulWidget {
   final AuthController auth;
-  const _LoginForm({required this.auth});
+  final bool canRegister;
+  const _LoginForm({required this.auth, required this.canRegister});
 
   @override
   State<_LoginForm> createState() => _LoginFormState();
@@ -147,18 +257,20 @@ class _LoginFormState extends State<_LoginForm> {
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
                 ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                            _register = !_register;
-                            _error = null;
-                          }),
-                  child: Text(_register
-                      ? 'Đã có tài khoản? Đăng nhập'
-                      : 'Chưa có tài khoản? Đăng ký'),
-                ),
+                if (widget.canRegister) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                              _register = !_register;
+                              _error = null;
+                            }),
+                    child: Text(_register
+                        ? 'Đã có tài khoản? Đăng nhập'
+                        : 'Chưa có tài khoản? Đăng ký'),
+                  ),
+                ],
               ],
             ),
           ),

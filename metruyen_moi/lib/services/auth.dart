@@ -30,7 +30,7 @@ class AuthController extends ChangeNotifier {
     final refresh = prefs.refreshToken;
     final uid = prefs.userId;
     if (token == null || refresh == null || uid == null) return;
-    api.restoreSession(idToken: token, refreshToken: refresh, userId: uid);
+    api.restoreSession(token: token, refreshToken: refresh, userId: uid);
     try {
       _user = await api.fetchAccount();
       notifyListeners();
@@ -38,6 +38,14 @@ class AuthController extends ChangeNotifier {
       // Token hết hạn/không hợp lệ và không làm mới được -> xoá phiên.
       await logout();
     }
+  }
+
+  /// Gọi khi vừa đổi backend: xoá phiên cũ trên UI rồi thử khôi phục phiên đã
+  /// lưu của backend mới (nếu có).
+  Future<void> reloadForBackend() async {
+    _user = null;
+    notifyListeners();
+    await restore();
   }
 
   /// Đăng nhập bằng email + mật khẩu.

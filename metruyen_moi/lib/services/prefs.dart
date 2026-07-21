@@ -1,7 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
-import 'metruyen_api.dart';
+import 'api_types.dart';
 
 /// Lưu/đọc tuỳ chọn người dùng (bộ lọc, cỡ chữ, phiên) qua [SharedPreferences].
 class Prefs {
@@ -17,10 +17,19 @@ class Prefs {
   static const _kToken = 'auth_token';
   static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
+  static const _kBackend = 'backend';
 
   static Future<Prefs> load() async {
     return Prefs._(await SharedPreferences.getInstance());
   }
+
+  // ----- Backend nguồn truyện -----
+
+  Backend get backend =>
+      Backend.values.firstWhere((b) => b.name == _sp.getString(_kBackend),
+          orElse: () => Backend.metruyenchu);
+
+  Future<void> saveBackend(Backend b) => _sp.setString(_kBackend, b.name);
 
   // ----- Bộ lọc trang chủ -----
 
