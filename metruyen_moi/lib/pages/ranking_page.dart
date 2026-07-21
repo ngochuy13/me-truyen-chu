@@ -8,8 +8,8 @@ import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
 
-/// Bảng xếp hạng truyện theo tháng (endpoint `books/ranking`).
-/// Cho chọn đối tượng (nam/nữ) và tiêu chí (xem/đề cử/bình luận/quà tặng).
+/// Bảng xếp hạng truyện (endpoint `/book/leaderboard/{type}`).
+/// Cho chọn tiêu chí (toàn thời gian / trong tuần / đề cử / bình luận).
 class RankingPage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
@@ -22,11 +22,9 @@ class RankingPage extends StatefulWidget {
 class _RankingPageState extends State<RankingPage> {
   final ScrollController _scroll = ScrollController();
   final List<Story> _stories = [];
-  final Set<int> _ids = {}; // chống trùng khi API lặp trang
+  final Set<String> _ids = {}; // chống trùng khi API lặp trang
 
-  int _gender = 1; // 1 = truyện nam, 2 = truyện nữ
-  RankingType _type = RankingType.view;
-  late final DateTime _now = DateTime.now();
+  LeaderboardType _type = LeaderboardType.overall;
 
   int _page = 1;
   bool _loading = false;
@@ -67,13 +65,7 @@ class _RankingPageState extends State<RankingPage> {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
     try {
-      final list = await widget.api.fetchRanking(
-        gender: _gender,
-        type: _type,
-        month: _now.month,
-        year: _now.year,
-        page: _page,
-      );
+      final list = await widget.api.fetchRanking(type: _type, page: _page);
       if (!mounted) return;
       final fresh = list.where((s) => _ids.add(s.id)).toList();
       setState(() {
@@ -89,13 +81,7 @@ class _RankingPageState extends State<RankingPage> {
     }
   }
 
-  void _setGender(int gender) {
-    if (gender == _gender) return;
-    setState(() => _gender = gender);
-    _loadFirstPage();
-  }
-
-  void _setType(RankingType type) {
+  void _setType(LeaderboardType type) {
     if (type == _type) return;
     setState(() => _type = type);
     _loadFirstPage();
@@ -113,7 +99,7 @@ class _RankingPageState extends State<RankingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Xếp hạng tháng ${_now.month}/${_now.year}')),
+      appBar: AppBar(title: const Text('Bảng xếp hạng')),
       body: Column(
         children: [
           _controls(),
@@ -127,38 +113,20 @@ class _RankingPageState extends State<RankingPage> {
   Widget _controls() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(
-                  value: 1, label: Text('Truyện nam'), icon: Icon(Icons.male)),
-              ButtonSegment(
-                  value: 2,
-                  label: Text('Truyện nữ'),
-                  icon: Icon(Icons.female)),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final t in LeaderboardType.values) ...[
+              ChoiceChip(
+                label: Text(t.label),
+                selected: t == _type,
+                onSelected: (_) => _setType(t),
+              ),
+              const SizedBox(width: 8),
             ],
-            selected: {_gender},
-            onSelectionChanged: (s) => _setGender(s.first),
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final t in RankingType.values) ...[
-                  ChoiceChip(
-                    label: Text(t.label),
-                    selected: t == _type,
-                    onSelected: (_) => _setType(t),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

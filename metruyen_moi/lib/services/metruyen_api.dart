@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/app_user.dart';
+import '../models/category.dart';
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../models/reading.dart';
@@ -22,159 +23,50 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Tiêu chí sắp xếp cho danh sách truyện.
-enum SortOption {
-  newest('Mới cập nhật', '-new_chap_at'),
-  newlyPosted('Mới đăng', '-published_at'),
-  mostViewed('Xem nhiều', '-view_count'),
-  topRated('Đánh giá cao', '-review_score'),
-  mostDiscussed('Bình luận', '-comment_count');
-
-  const SortOption(this.label, this.value);
-  final String label;
-  final String value;
-}
-
-/// Trạng thái hoàn thành.
+/// Trạng thái hoàn thành. Gửi qua `status` (backend hỗ trợ lọc server-side).
 enum StatusFilter {
   all('Tất cả', null),
-  ongoing('Đang ra', 1),
-  completed('Hoàn thành', 2);
+  updating('Đang ra', 'UPDATING'),
+  completed('Hoàn thành', 'COMPLETED');
 
   const StatusFilter(this.label, this.value);
-  final String label;
-  final int? value;
-}
-
-/// Đối tượng truyện (nam/nữ). Gửi qua `filter[gender]` (KHÔNG phải `sex`).
-enum SexFilter {
-  all('Tất cả', null),
-  male('Truyện nam', 1),
-  female('Truyện nữ', 2);
-
-  const SexFilter(this.label, this.value);
-  final String label;
-  final int? value;
-}
-
-/// Tiêu chí bảng xếp hạng (`/books/ranking`, tham số `type`).
-enum RankingType {
-  view('Xem nhiều', 'view'),
-  vote('Đề cử', 'vote'),
-  comment('Bình luận', 'comment'),
-  gift('Quà tặng', 'gift');
-
-  const RankingType(this.label, this.value);
-  final String label;
-  final String value;
-}
-
-/// Thể loại truyện. Lọc qua `filter[genres.id]`. Danh sách lấy từ
-/// `worker.metruyencv.com/api/books/options` (nam + nữ).
-class Genre {
-  final int id;
-  final String name;
-  const Genre(this.id, this.name);
-
-  @override
-  bool operator ==(Object other) => other is Genre && other.id == id;
-  @override
-  int get hashCode => id;
-}
-
-/// Mục "tất cả" (không lọc thể loại).
-const Genre kAllGenres = Genre(0, 'Thể loại');
-
-/// Toàn bộ thể loại (12 truyện nam + 7 truyện nữ).
-const List<Genre> kGenres = [
-  kAllGenres,
-  Genre(2, 'Tiên Hiệp'),
-  Genre(3, 'Huyền Huyễn'),
-  Genre(4, 'Khoa Huyễn'),
-  Genre(5, 'Võng Du'),
-  Genre(6, 'Đô Thị'),
-  Genre(7, 'Đồng Nhân'),
-  Genre(8, 'Dã Sử'),
-  Genre(9, 'Cạnh Kỹ'),
-  Genre(11, 'Huyền Nghi'),
-  Genre(12, 'Kiếm Hiệp'),
-  Genre(20, 'Kỳ Ảo'),
-  Genre(22, 'Light Novel'),
-  Genre(10, 'Hiện Đại Ngôn Tình'),
-  Genre(13, 'Huyền Huyễn Ngôn Tình'),
-  Genre(14, 'Tiên Hiệp Kỳ Duyên'),
-  Genre(15, 'Cổ Đại Ngôn Tình'),
-  Genre(16, 'Huyền Nghi Thần Quái'),
-  Genre(17, 'Khoa Huyễn Không Gian'),
-  Genre(18, 'Lãng Mạn Thanh Xuân'),
-];
-
-/// Lọc theo số chương tối thiểu (áp dụng phía client).
-enum ChapterFilter {
-  all('Số chương', 0),
-  gt100('> 100', 100),
-  gt300('> 300', 300),
-  gt500('> 500', 500),
-  gt1000('> 1000', 1000);
-
-  const ChapterFilter(this.label, this.min);
-  final String label;
-  final int min;
-}
-
-/// Thuộc tính truyện (`filter[type]`). `picked` = biên tập chọn lọc — feed
-/// "trang chủ" giống app gốc (loại bỏ truyện chưa được duyệt/điểm 0). Khi đặt
-/// type, máy chủ yêu cầu `limit` là bội số của 5 (app dùng 20 -> hợp lệ).
-enum TypeFilter {
-  picked('Chọn lọc', 'picked'),
-  quality('Chất lượng cao', 'quality'),
-  free('Miễn phí', 'free'),
-  vip('Thu phí', 'vip'),
-  all('Tất cả', null);
-
-  const TypeFilter(this.label, this.value);
   final String label;
   final String? value;
 }
 
-/// Bộ lọc gộp cho màn hình Home.
+/// Tiêu chí bảng xếp hạng (`/book/leaderboard/{type}`). Backend chủ yếu chỉ
+/// phân biệt "tuần" với phần còn lại, nên ta lộ 2 chế độ chính.
+enum LeaderboardType {
+  overall('Toàn thời gian', 'view'),
+  week('Trong tuần', 'week'),
+  vote('Đề cử', 'vote'),
+  comment('Bình luận', 'comment');
+
+  const LeaderboardType(this.label, this.value);
+  final String label;
+  final String value;
+}
+
+/// Bộ lọc cho màn hình Home. Backend mới chỉ lọc được `status` + `categories`.
 class StoryFilter {
-  final SortOption sort;
   final StatusFilter status;
-  final SexFilter sex;
-  final ChapterFilter chapters;
-  final Genre genre;
-  final TypeFilter type;
+  final Category category;
 
   const StoryFilter({
-    this.sort = SortOption.newest,
     this.status = StatusFilter.all,
-    this.sex = SexFilter.all,
-    this.chapters = ChapterFilter.all,
-    this.genre = kAllGenres,
-    this.type = TypeFilter.picked,
+    this.category = kAllCategories,
   });
 
-  StoryFilter copyWith({
-    SortOption? sort,
-    StatusFilter? status,
-    SexFilter? sex,
-    ChapterFilter? chapters,
-    Genre? genre,
-    TypeFilter? type,
-  }) {
+  StoryFilter copyWith({StatusFilter? status, Category? category}) {
     return StoryFilter(
-      sort: sort ?? this.sort,
       status: status ?? this.status,
-      sex: sex ?? this.sex,
-      chapters: chapters ?? this.chapters,
-      genre: genre ?? this.genre,
-      type: type ?? this.type,
+      category: category ?? this.category,
     );
   }
 }
 
-/// Client gọi API metruyencv. Đóng gói header, phân trang và xử lý lỗi.
+/// Client gọi backend `metruyenchu.co`. Đóng gói envelope `{statusCode, data,
+/// meta}`, phân trang và xử lý lỗi.
 class MeTruyenApi {
   MeTruyenApi({http.Client? client}) : _client = client ?? http.Client();
 
@@ -184,36 +76,35 @@ class MeTruyenApi {
 
   /// Phiên đăng nhập hiện tại (đặt sau khi [login] hoặc khôi phục token).
   String? authToken;
-  int? userId;
+  String? userId;
 
   bool get isAuthenticated => authToken != null && userId != null;
 
   Map<String, String> _headers({bool auth = false, bool json = false}) {
     return {
-      'accept': 'application/json, text/plain, */*',
-      'x-app': 'MeTruyenChu',
-      'Referer': 'https://metruyencv.com/',
+      'accept': 'application/json',
       if (json) 'content-type': 'application/json',
       if (auth && authToken != null) 'authorization': 'Bearer $authToken',
     };
   }
 
-  /// Log request ra console `flutter run` + DevTools (chỉ khi debug) để soi
-  /// app đang "gọi đi đâu". Không chạy ở bản release.
   void _log(String method, Uri uri, {int? status, Object? error}) {
     if (!kDebugMode) return;
     final result = error != null ? 'ERR $error' : 'HTTP $status';
     developer.log('$method $uri  ->  $result', name: 'MeTruyenApi');
   }
 
+  /// Bóc `data` khỏi envelope; ném [ApiException] khi lỗi. [path] KHÔNG có `/`
+  /// đầu (nối vào `apiBaseUrl`).
   Future<dynamic> _get(
     String path,
     Map<String, dynamic> query, {
     bool auth = false,
   }) async {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}/$path').replace(
-      queryParameters:
-          query.map((k, v) => MapEntry(k, v.toString())),
+      queryParameters: query.isEmpty
+          ? null
+          : query.map((k, v) => MapEntry(k, v.toString())),
     );
     late final http.Response res;
     try {
@@ -225,27 +116,7 @@ class MeTruyenApi {
       throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
     }
     _log('GET', uri, status: res.statusCode);
-
-    if (res.statusCode == 401) {
-      throw const ApiException('Phiên đăng nhập hết hạn. Cập nhật token.',
-          statusCode: 401);
-    }
-
-    dynamic body;
-    try {
-      body = json.decode(utf8.decode(res.bodyBytes));
-    } catch (_) {
-      body = null;
-    }
-
-    if (res.statusCode != 200) {
-      // Ưu tiên thông điệp lỗi từ máy chủ (vd 422 thiếu/sai tham số).
-      final message = body is Map ? body['message']?.toString() : null;
-      throw ApiException(message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
-          statusCode: res.statusCode);
-    }
-
-    return body is Map ? body['data'] : body;
+    return _unwrap(res);
   }
 
   Future<dynamic> _post(String path, Map<String, dynamic> payload,
@@ -263,227 +134,189 @@ class MeTruyenApi {
       throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
     }
     _log('POST', uri, status: res.statusCode);
+    return _unwrap(res);
+  }
 
-    final body = json.decode(utf8.decode(res.bodyBytes));
-    if (res.statusCode == 200 || res.statusCode == 201) {
-      return body is Map ? body['data'] : body;
+  /// Giải mã envelope chung. Luôn decode UTF-8 để không vỡ tiếng Việt.
+  dynamic _unwrap(http.Response res) {
+    dynamic body;
+    try {
+      body = json.decode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      body = null;
     }
-    // Ưu tiên thông điệp lỗi từ máy chủ (vd: sai mật khẩu).
-    final message = body is Map ? body['message']?.toString() : null;
-    throw ApiException(message ?? 'Lỗi ${res.statusCode}.',
-        statusCode: res.statusCode);
-  }
 
-  /// Đăng nhập, trả về token. Không tự lưu — do lớp gọi quản lý.
-  Future<String> login(String email, String password) async {
-    final data = await _post('auth/login', {
-      'email': email,
-      'password': password,
-      'device_name': 'MeTruyenChu-Flutter',
-    });
-    final token = (data as Map<String, dynamic>)['token']?.toString();
-    if (token == null || token.isEmpty) {
-      throw const ApiException('Đăng nhập thất bại.');
+    if (res.statusCode == 401) {
+      throw const ApiException('Phiên đăng nhập hết hạn. Đăng nhập lại.',
+          statusCode: 401);
     }
-    return token;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      final message = body is Map ? body['message']?.toString() : null;
+      throw ApiException(message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
+          statusCode: res.statusCode);
+    }
+    return body is Map ? body['data'] : body;
   }
 
-  /// Lấy thông tin tài khoản của phiên hiện tại (cần [authToken]).
-  Future<AppUser> fetchAccount() async {
-    final data = await _get('account', const {}, auth: true);
-    final user = (data as Map<String, dynamic>)['user'] as Map<String, dynamic>;
-    return AppUser.fromJson(user);
-  }
+  // ---------------------------------------------------------------- Truyện
 
-  /// Danh sách truyện theo bộ lọc, có phân trang.
+  /// Danh sách truyện (browse). Chỉ `status` + `categories` lọc server-side.
   Future<List<Story>> fetchStories({
     required StoryFilter filter,
     int page = 1,
   }) async {
-    final query = <String, dynamic>{
-      'limit': _pageSize,
-      'page': page,
-      'sort': filter.sort.value,
-    };
-    if (filter.status.value != null) {
-      query['filter[status]'] = filter.status.value;
-    }
-    if (filter.sex.value != null) {
-      // Tên param đúng là `gender` (không phải `sex`).
-      query['filter[gender]'] = filter.sex.value;
-    }
-    if (filter.genre.id != 0) {
-      query['filter[genres.id]'] = filter.genre.id;
-    }
-    if (filter.type.value != null) {
-      query['filter[type]'] = filter.type.value;
-    }
-    final data = await _get('books', query);
+    final query = <String, dynamic>{'limit': _pageSize, 'page': page};
+    if (filter.status.value != null) query['status'] = filter.status.value;
+    if (filter.category.id.isNotEmpty) query['categories'] = filter.category.id;
+    final data = await _get('book', query);
     return _mapList(data, Story.fromJson);
   }
 
-  /// Tìm truyện theo từ khoá. Dùng endpoint riêng `books/search` — `books`
-  /// thường **bỏ qua** `keyword`. Trả rỗng nếu từ khoá trống.
+  /// Tìm truyện theo tên. Từ khoá nằm trong đường dẫn: `/book/search/{keyword}`.
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    final data = await _get('books/search', {
-      'keyword': q,
-      'limit': _pageSize,
-      'page': page,
-    });
+    final data = await _get(
+      'book/search/${Uri.encodeComponent(q)}',
+      {'limit': _pageSize, 'page': page},
+    );
     return _mapList(data, Story.fromJson);
   }
 
-  /// Bảng xếp hạng truyện theo tháng (`books/ranking`). Mỗi phần tử bọc truyện
-  /// trong khoá `book` -> ta bóc ra. Máy chủ yêu cầu ĐỦ mọi tham số dưới đây.
+  /// Bảng xếp hạng (`/book/leaderboard/{type}`) — trả thẳng danh sách truyện.
   Future<List<Story>> fetchRanking({
-    required int gender, // 1 = truyện nam, 2 = truyện nữ
-    required RankingType type,
-    required int month,
-    required int year,
+    required LeaderboardType type,
     int page = 1,
   }) async {
-    final data = await _get('books/ranking', {
-      'gender': gender,
-      'type': type.value,
-      'month': month,
-      'year': year,
-      'limit': _pageSize,
-      'page': page,
-    });
-    if (data is! List) return const [];
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map((e) => e['book'])
-        .whereType<Map<String, dynamic>>()
-        .map(Story.fromJson)
-        .toList(growable: false);
+    final data = await _get(
+      'book/leaderboard/${type.value}',
+      {'limit': _pageSize, 'page': page},
+    );
+    return _mapList(data, Story.fromJson);
   }
 
-  /// Thông tin đầy đủ của một truyện (số chương, lượt xem, đánh giá...).
-  Future<Story> fetchStoryDetail(int id) async {
-    final data = await _get('books/$id', const {});
+  /// Chi tiết một truyện.
+  Future<Story> fetchStoryDetail(String id) async {
+    final data = await _get('book/id/$id', const {});
     return Story.fromJson(data as Map<String, dynamic>);
   }
 
+  /// Danh sách thể loại (cho bộ lọc Home).
+  Future<List<Category>> fetchCategories() async {
+    final data = await _get('category', const {});
+    return _mapList(data, Category.fromJson);
+  }
+
+  // --------------------------------------------------------------- Chương
+
   /// Danh sách chương của truyện, có phân trang.
-  Future<List<Chapter>> fetchChapters(int bookId, {int page = 1}) async {
-    final data = await _get('chapters', {
-      'filter[book_id]': bookId,
+  Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
+    final data = await _get('chapter', {
+      'bookId': bookId,
       'limit': _pageSize,
       'page': page,
     });
     return _mapList(data, Chapter.fromJson);
   }
 
-  /// Lấy và giải mã nội dung một chương.
-  ///
-  /// Ta tự sinh [hash] và gửi kèm; server trả nội dung mã hoá bằng chính
-  /// hash đó, rồi giải mã cục bộ (xem [ChapterCrypto]).
-  Future<ChapterContent> fetchChapterContent(int id, {int seed = 0}) async {
-    final hash = ChapterCrypto.randomHash(seed == 0 ? id : seed);
-    final data = await _get('chapters/$id', {'hash': hash}, auth: true);
+  /// Toàn bộ chương (rút gọn) để điều hướng trước/sau trong trình đọc.
+  Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
+    final data = await _get('chapter/select-list', {'bookId': bookId});
+    final items = _mapList(data, ChapterNavItem.fromJson)
+        .where((e) => e.id.isNotEmpty)
+        .toList();
+    items.sort((a, b) => a.number.compareTo(b.number));
+    return items;
+  }
+
+  /// Lấy và giải mã nội dung một chương (`/v2/chapters/{id}`).
+  Future<ChapterContent> fetchChapterContent(String id) async {
+    final data = await _get('v2/chapters/$id', const {}, auth: true);
     final map = data as Map<String, dynamic>;
     final raw = map['content']?.toString() ?? '';
-    final locked = map['is_locked'] == true ||
-        ((map['unlock_price'] as num?)?.toInt() ?? 0) > 0;
+    final locked = map['isLock'] == true ||
+        (map['isUserUnlocked'] == false && ((map['price'] as num?) ?? 0) > 0);
 
     var paragraphs = const <String>[];
     if (raw.isNotEmpty) {
       try {
-        final text = ChapterCrypto.decrypt(raw, hash);
-        paragraphs = text
-            .split('\n')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList();
+        paragraphs = ChapterCrypto.decryptParagraphs(raw);
       } catch (_) {
         throw const ApiException('Không giải mã được nội dung chương.');
       }
     }
 
     return ChapterContent(
-      id: (map['id'] as num?)?.toInt() ?? id,
+      id: map['_id']?.toString() ?? id,
+      bookId: map['bookId']?.toString() ?? '',
       name: (map['name']?.toString() ?? '').trim(),
-      index: (map['index'] as num?)?.toInt() ?? 0,
+      index: (map['number'] as num?)?.toInt() ?? 0,
       paragraphs: paragraphs,
       isLocked: locked,
-      nextId: _chapterId(map['next']),
-      prevId: _chapterId(map['previous']),
     );
   }
 
-  /// `next`/`previous` có thể là id (số) hoặc object `{id, index, ...}`.
-  static int? _chapterId(dynamic v) {
-    if (v is num) return v.toInt();
-    if (v is Map && v['id'] is num) return (v['id'] as num).toInt();
-    return null;
+  // ------------------------------------------------------- Tài khoản / đọc
+  //
+  // Backend mới xác thực bằng Firebase (idToken -> `/auth/verify`). App chưa
+  // tích hợp Firebase SDK nên đăng nhập email/mật khẩu chưa khả dụng; các API
+  // dưới đây cần Bearer token và sẽ báo lỗi thân thiện khi chưa đăng nhập.
+
+  /// Đăng nhập. ⚠️ Backend dùng Firebase — chưa nối được từ Dart thuần.
+  Future<String> login(String email, String password) async {
+    // TODO(BE): tích hợp firebase_auth để lấy idToken rồi POST /auth/verify.
+    throw const ApiException(
+      'Đăng nhập cần Firebase (idToken) — backend mới không nhận email/mật khẩu '
+      'trực tiếp. Tính năng này chưa được nối.',
+    );
   }
 
-  /// Ghi nhận đã đọc một chương -> cập nhật danh sách "Đang đọc" trên máy chủ.
-  /// Chạy ngầm, bỏ qua lỗi; chỉ có tác dụng khi đã đăng nhập.
-  Future<void> trackReading(int chapterId) async {
+  /// Thông tin tài khoản của phiên hiện tại (cần [authToken]).
+  Future<AppUser> fetchAccount() async {
+    final data = await _get('user/me', const {}, auth: true);
+    final map = data is Map && data['user'] is Map ? data['user'] : data;
+    return AppUser.fromJson(map as Map<String, dynamic>);
+  }
+
+  /// Ghi nhận đã đọc một chương. Chạy ngầm, bỏ qua lỗi.
+  Future<void> trackReading(String chapterId) async {
     if (!isAuthenticated) return;
     try {
-      await _post('readings', {'chapter_id': chapterId}, auth: true);
+      await _post('reading-state', {'chapterId': chapterId}, auth: true);
     } catch (_) {
       // Không chặn việc đọc nếu ghi nhận thất bại.
     }
   }
 
-  /// Danh sách truyện đang đọc của người dùng (cần đăng nhập).
-  ///
-  /// Máy chủ tách danh sách theo `gender` (1 = truyện nam, 2 = truyện nữ),
-  /// nên ta lấy CẢ HAI rồi gộp lại để không bỏ sót truyện nào; sắp xếp theo
-  /// lần đọc gần nhất.
+  /// Danh sách truyện đang đọc (`/v2/users/me/reading-history`, cần đăng nhập).
   Future<List<Reading>> fetchReadings({int page = 1}) async {
-    if (userId == null) {
+    if (!isAuthenticated) {
       throw const ApiException('Bạn cần đăng nhập.', statusCode: 401);
     }
-    final merged = <Reading>[];
-    final seen = <int>{};
-    for (final gender in [1, 2]) {
-      try {
-        final data = await _get(
-          'readings',
-          {
-            'filter[gender]': gender,
-            'limit': 15,
-            'page': page,
-            'user_id': userId,
-          },
-          auth: true,
-        );
-        for (final r in _mapList(data, Reading.fromJson)) {
-          if (seen.add(r.bookId)) merged.add(r);
-        }
-      } catch (_) {
-        // Một giới lỗi không nên chặn giới còn lại.
-      }
-    }
-    merged.sort((a, b) => (b.updatedAt ?? DateTime(1970))
+    final data = await _get(
+      'v2/users/me/reading-history',
+      {'limit': 15, 'page': page},
+      auth: true,
+    );
+    final list = _mapList(data, Reading.fromJson)
+        .where((r) => r.bookId.isNotEmpty)
+        .toList();
+    list.sort((a, b) => (b.updatedAt ?? DateTime(1970))
         .compareTo(a.updatedAt ?? DateTime(1970)));
-    return merged;
+    return list;
   }
 
-  /// Tìm tiến độ đọc của một truyện trong danh sách "Đang đọc" (nếu có).
-  /// Trả về null nếu chưa đọc hoặc chưa đăng nhập.
-  Future<Reading?> fetchBookProgress(int bookId) async {
-    if (userId == null) return null;
-    for (final gender in [1, 2]) {
-      try {
-        final data = await _get(
-          'readings',
-          {'filter[gender]': gender, 'limit': 15, 'page': 1, 'user_id': userId},
-          auth: true,
-        );
-        for (final r in _mapList(data, Reading.fromJson)) {
-          if (r.bookId == bookId) return r;
-        }
-      } catch (_) {
-        // Bỏ qua, coi như chưa có tiến độ.
+  /// Tiến độ đọc của một truyện (`/reading-state/book/{bookId}`). Null nếu chưa
+  /// đọc hoặc chưa đăng nhập.
+  Future<Reading?> fetchBookProgress(String bookId) async {
+    if (!isAuthenticated) return null;
+    try {
+      final data = await _get('reading-state/book/$bookId', const {}, auth: true);
+      if (data is Map<String, dynamic> && data.isNotEmpty) {
+        return Reading.fromJson(data);
       }
+    } catch (_) {
+      // Bỏ qua, coi như chưa có tiến độ.
     }
     return null;
   }

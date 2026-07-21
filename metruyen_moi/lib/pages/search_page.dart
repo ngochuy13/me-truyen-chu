@@ -24,7 +24,7 @@ class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final List<Story> _results = [];
-  final Set<int> _ids = {}; // chống trùng khi API lặp trang
+  final Set<String> _ids = {}; // chống trùng khi API lặp trang
 
   Timer? _debounce;
   String _query = '';

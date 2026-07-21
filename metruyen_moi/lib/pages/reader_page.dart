@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
@@ -21,12 +22,16 @@ const _readerThemes = [
   _ReaderTheme('Tối', Color(0xFF16181C), Color(0xFFD6D6D6)),
 ];
 
-/// Trình đọc chương native: tải + giải mã nội dung ngay trong app,
-/// cho phép chỉnh cỡ chữ, chế độ nền và chuyển chương trước/sau.
+/// Trình đọc chương native: tải + giải mã nội dung ngay trong app, cho phép
+/// chỉnh cỡ chữ, chế độ nền và chuyển chương trước/sau.
+///
+/// Backend mới không trả `next`/`previous` -> ta tải một lần danh sách chương
+/// rút gọn (`/chapter/select-list`) để biết chương liền kề.
 class ReaderPage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
-  final int chapterId;
+  final String chapterId;
+  final String bookId;
   final String storyName;
 
   const ReaderPage({
@@ -34,6 +39,7 @@ class ReaderPage extends StatefulWidget {
     required this.api,
     required this.prefs,
     required this.chapterId,
+    required this.bookId,
     required this.storyName,
   });
 
@@ -44,8 +50,9 @@ class ReaderPage extends StatefulWidget {
 class _ReaderPageState extends State<ReaderPage> {
   final ScrollController _scroll = ScrollController();
 
-  late int _chapterId = widget.chapterId;
+  late String _chapterId = widget.chapterId;
   ChapterContent? _content;
+  List<ChapterNavItem> _nav = const []; // danh sách chương để điều hướng
   bool _loading = true;
   String? _error;
   late double _fontSize = widget.prefs.fontSize;
@@ -54,9 +61,21 @@ class _ReaderPageState extends State<ReaderPage> {
 
   _ReaderTheme get _t => _readerThemes[_themeIndex];
 
+  int get _navIndex => _nav.indexWhere((c) => c.id == _chapterId);
+  String? get _prevId {
+    final i = _navIndex;
+    return i > 0 ? _nav[i - 1].id : null;
+  }
+
+  String? get _nextId {
+    final i = _navIndex;
+    return (i >= 0 && i < _nav.length - 1) ? _nav[i + 1].id : null;
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadNav();
     _load();
   }
 
@@ -64,6 +83,15 @@ class _ReaderPageState extends State<ReaderPage> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadNav() async {
+    try {
+      final nav = await widget.api.fetchChapterSelectList(widget.bookId);
+      if (mounted) setState(() => _nav = nav);
+    } on ApiException {
+      // Không sao — chỉ mất nút chuyển chương.
+    }
   }
 
   Future<void> _load() async {
@@ -87,7 +115,7 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
-  void _goTo(int? id) {
+  void _goTo(String? id) {
     if (id == null) return;
     setState(() => _chapterId = id);
     _load();
@@ -204,7 +232,7 @@ class _ReaderPageState extends State<ReaderPage> {
         ],
       ),
       body: _buildBody(content),
-      bottomNavigationBar: content == null ? null : _navBar(content),
+      bottomNavigationBar: content == null ? null : _navBar(),
     );
   }
 
@@ -260,7 +288,9 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  Widget _navBar(ChapterContent content) {
+  Widget _navBar() {
+    final prevId = _prevId;
+    final nextId = _nextId;
     return Container(
       color: _t.bg,
       child: SafeArea(
@@ -271,9 +301,7 @@ class _ReaderPageState extends State<ReaderPage> {
               Expanded(
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(foregroundColor: _t.text),
-                  onPressed: content.prevId == null
-                      ? null
-                      : () => _goTo(content.prevId),
+                  onPressed: prevId == null ? null : () => _goTo(prevId),
                   icon: const Icon(Icons.chevron_left),
                   label: const Text('Trước'),
                 ),
@@ -281,9 +309,7 @@ class _ReaderPageState extends State<ReaderPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: content.nextId == null
-                      ? null
-                      : () => _goTo(content.nextId),
+                  onPressed: nextId == null ? null : () => _goTo(nextId),
                   icon: const Icon(Icons.chevron_right),
                   label: const Text('Chương sau'),
                 ),

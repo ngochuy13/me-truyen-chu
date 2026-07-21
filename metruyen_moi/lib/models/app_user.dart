@@ -1,6 +1,6 @@
-/// Thông tin tài khoản người dùng đã đăng nhập.
+/// Thông tin tài khoản người dùng đã đăng nhập (`/user/me`).
 class AppUser {
-  final int id;
+  final String id;
   final String name;
   final String email;
   final String? avatar;
@@ -20,21 +20,21 @@ class AppUser {
 
   factory AppUser.fromJson(Map<String, dynamic> json) {
     return AppUser(
-      id: (json['id'] as num).toInt(),
-      name: json['name']?.toString() ?? '',
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      name: (json['displayName'] ?? json['name'])?.toString() ?? '',
       email: json['email']?.toString() ?? '',
-      avatar: _avatarUrl(json['avatar']),
+      avatar: _avatarUrl(json['avatarUrl'] ?? json['avatar']),
       level: (json['level'] as num?)?.toInt() ?? 0,
       rank: json['rank']?.toString() ?? '',
-      isPremium: json['expire_premium_at'] != null,
+      isPremium: json['isVip'] == true || json['expirePremiumAt'] != null,
     );
   }
 
-  /// `avatar` có thể là chuỗi hoặc mảng nhiều kích cỡ -> lấy url dùng được.
+  /// `avatar` có thể là chuỗi url, hoặc mảng `[{url}]` -> lấy url dùng được.
   static String? _avatarUrl(dynamic json) {
     if (json is List) {
       for (final v in json) {
-        final url = v?.toString() ?? '';
+        final url = (v is Map ? v['url'] : v)?.toString() ?? '';
         if (url.startsWith('http')) return url;
       }
       return null;

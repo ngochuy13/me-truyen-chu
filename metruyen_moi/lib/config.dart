@@ -2,8 +2,11 @@
 class AppConfig {
   AppConfig._();
 
-  // ios.lonoapp.net — host mà app "Mê Truyện Chữ" (iOS) đang gọi thật
-  // (phát hiện qua sniff mitmproxy/WireGuard). Cùng backend Laravel, cùng DB,
-  // bộ endpoint y hệt worker/backend.metruyencv.com.
-  static const String apiBaseUrl = 'https://ios.lonoapp.net/api';
+  /// Backend app "Mê Truyện Chữ" (Android) — rút từ `libapp.so` của APK.
+  /// Node/MongoDB, response bọc `{ statusCode, data, meta }`, khoá camelCase,
+  /// id là Mongo ObjectId ở khoá `_id`. Xem `docs/api-metruyenchu-app.md`.
+  static const String apiBaseUrl = 'https://api-app.metruyenchu.co/api';
+
+  /// Trang web đọc truyện (mở ngoài app nếu cần).
+  static const String webBaseUrl = 'https://metruyenchu.co';
 }

@@ -1,21 +1,21 @@
-/// Một bộ truyện trả về từ metruyencv.
+/// Một bộ truyện trả về từ backend `metruyenchu.co`.
 ///
-/// API trả về hai mức chi tiết: danh sách (`/books`) có ít trường hơn,
-/// còn chi tiết (`/books/{id}`) bổ sung số chương, lượt xem, đánh giá...
-/// Model này khoan dung với trường thiếu để dùng chung cho cả hai.
+/// API trả cùng một shape cho danh sách (`/book`) và chi tiết (`/book/id/{id}`);
+/// chi tiết có thêm vài trường (vd `followers`). Model khoan dung với trường
+/// thiếu để dùng chung. Id là Mongo ObjectId (chuỗi) ở khoá `_id`.
 class Story {
-  final int id;
+  final String id;
   final String name;
   final String slug;
   final String synopsis;
   final String author;
   final String statusName;
-  final int latestIndex;
-  final DateTime? newChapAt; // thời điểm ra chương mới nhất
-  final DateTime? publishedAt; // thời điểm đăng truyện (dùng cho sort "Mới đăng")
+  final int latestIndex; // số chương mới nhất (`lastChapter`)
+  final DateTime? newChapAt; // ~ updatedAt
+  final DateTime? publishedAt; // ~ createdAt
   final Poster poster;
 
-  // Các trường thống kê (thường chỉ có ở API chi tiết).
+  // Thống kê.
   final int chapterCount;
   final int viewCount;
   final int wordCount;
@@ -45,40 +45,41 @@ class Story {
   });
 
   factory Story.fromJson(Map<String, dynamic> json) {
+    final latest = _asInt(json['lastChapter']);
     return Story(
-      id: (json['id'] as num).toInt(),
+      id: json['_id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      slug: json['slug']?.toString() ?? '',
-      synopsis: json['synopsis']?.toString() ?? '',
-      author: _parseAuthor(json),
-      statusName: json['status_name']?.toString() ?? '',
-      latestIndex: _asInt(json['latest_index']),
-      newChapAt: DateTime.tryParse(json['new_chap_at']?.toString() ?? ''),
-      publishedAt: DateTime.tryParse(json['published_at']?.toString() ?? ''),
-      poster: Poster.fromJson(json['poster']),
-      chapterCount: _asInt(json['chapter_count']),
-      viewCount: _asInt(json['view_count']),
-      wordCount: _asInt(json['word_count']),
-      voteCount: _asInt(json['vote_count']),
-      reviewScore: _asDouble(json['review_score']),
-      bookmarkCount: _asInt(json['bookmark_count']),
-      genres: _parseGenres(json['genres']),
+      slug: json['slugId']?.toString() ?? '',
+      synopsis: json['description']?.toString().trim().isNotEmpty == true
+          ? json['description'].toString()
+          : (json['shortDescription']?.toString() ?? ''),
+      author: _parseAuthor(json['author']),
+      statusName: _statusLabel(json['status']?.toString()),
+      latestIndex: latest,
+      newChapAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+      publishedAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
+      poster: Poster.fromJson(json['cover']),
+      chapterCount: latest, // backend không trả tổng riêng; latest ≈ tổng
+      viewCount: _asInt(json['totalViews']),
+      reviewScore: _rateAvg(json['rate']),
+      bookmarkCount: _asInt(json['followers']),
+      genres: _parseGenres(json['categories']),
     );
   }
 
-  /// Ngày hiển thị trên thẻ. Mặc định là ngày ra chương mới nhất; khi đang sắp
-  /// xếp "Mới đăng" thì ưu tiên ngày đăng (fallback về new_chap_at nếu thiếu).
+  /// Ngày hiển thị trên thẻ. Mặc định ngày ra chương mới; khi "Mới đăng" ưu tiên
+  /// ngày đăng (fallback về newChapAt).
   DateTime? tileDate({bool published = false}) =>
       published ? (publishedAt ?? newChapAt) : newChapAt;
 
-  static String _parseAuthor(Map<String, dynamic> json) {
-    final author = json['author'];
+  static String _parseAuthor(dynamic author) {
+    if (author is Map && author['name'] != null) return author['name'].toString();
     if (author is List && author.isNotEmpty) {
-      final name = author.first is Map ? author.first['name'] : author.first;
+      final first = author.first;
+      final name = first is Map ? first['name'] : first;
       if (name != null) return name.toString();
-    } else if (author is Map && author['name'] != null) {
-      return author['name'].toString();
     }
+    if (author is String && author.isNotEmpty) return author;
     return 'Đang cập nhật';
   }
 
@@ -92,6 +93,30 @@ class Story {
     return const [];
   }
 
+  static double _rateAvg(dynamic rate) {
+    if (rate is Map) return _asDouble(rate['avg']);
+    return _asDouble(rate);
+  }
+
+  /// Chuẩn hoá trạng thái backend (`UPDATING`/`COMPLETED`) sang nhãn tiếng Việt.
+  static String _statusLabel(String? status) {
+    switch (status?.toUpperCase()) {
+      case 'UPDATING':
+        return 'Đang ra';
+      case 'COMPLETED':
+      case 'FULL':
+        return 'Hoàn thành';
+      case 'DROP':
+      case 'PAUSED':
+        return 'Tạm dừng';
+      case null:
+      case '':
+        return '';
+      default:
+        return status![0].toUpperCase() + status.substring(1).toLowerCase();
+    }
+  }
+
   static int _asInt(dynamic v) {
     if (v is num) return v.toInt();
     if (v is String) return int.tryParse(v) ?? 0;
@@ -103,30 +128,56 @@ class Story {
     if (v is String) return double.tryParse(v) ?? 0;
     return 0;
   }
+
+  // ----- Lưu gọn cho lịch sử đọc local (chỉ giữ trường cần render/mở lại) -----
+
+  Map<String, dynamic> toStore() => {
+        'id': id,
+        'name': name,
+        'slug': slug,
+        'author': author,
+        'status': statusName,
+        'latest': latestIndex,
+        'cover': poster.url,
+        'views': viewCount,
+        'rate': reviewScore,
+      };
+
+  factory Story.fromStore(Map<String, dynamic> m) => Story(
+        id: m['id']?.toString() ?? '',
+        name: m['name']?.toString() ?? '',
+        slug: m['slug']?.toString() ?? '',
+        synopsis: '',
+        author: m['author']?.toString() ?? 'Đang cập nhật',
+        statusName: m['status']?.toString() ?? '',
+        latestIndex: _asInt(m['latest']),
+        chapterCount: _asInt(m['latest']),
+        viewCount: _asInt(m['views']),
+        reviewScore: _asDouble(m['rate']),
+        poster: Poster(url: m['cover']?.toString()),
+      );
 }
 
-/// Ảnh bìa nhiều kích cỡ.
+/// Ảnh bìa. Backend mới trả `cover: [{url, name}]` -> ta lấy url đầu tiên.
 class Poster {
-  final String? thumb; // 150
-  final String? medium; // 300
-  final String? large; // 600
+  final String? url;
 
-  const Poster({this.thumb, this.medium, this.large});
+  const Poster({this.url});
 
   factory Poster.fromJson(dynamic json) {
-    if (json is Map) {
-      return Poster(
-        thumb: json['150']?.toString(),
-        medium: json['300']?.toString(),
-        large: json['600']?.toString(),
-      );
+    if (json is List && json.isNotEmpty) {
+      final first = json.first;
+      final url = first is Map ? first['url']?.toString() : first?.toString();
+      if (url != null && url.isNotEmpty) return Poster(url: url);
+    } else if (json is Map && json['url'] != null) {
+      return Poster(url: json['url'].toString());
+    } else if (json is String && json.isNotEmpty) {
+      return Poster(url: json);
     }
     return const Poster();
   }
 
-  /// Url nhỏ cho danh sách.
-  String? get list => thumb ?? medium ?? large;
-
-  /// Url lớn cho trang chi tiết.
-  String? get cover => large ?? medium ?? thumb;
+  /// Url cho danh sách (nhỏ) và cho trang chi tiết (lớn) — backend chỉ có 1 cỡ.
+  String? get list => url;
+  String? get cover => url;
 }

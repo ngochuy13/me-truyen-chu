@@ -1,44 +1,45 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart';
 
-/// Giải mã nội dung chương của metruyencv.
+/// Giải mã nội dung chương của backend `metruyenchu.co`.
 ///
-/// Cơ chế (rút ra từ frontend của họ): client tự sinh một chuỗi [hash]
-/// 16 ký tự và gửi kèm khi lấy chương; server mã hoá nội dung bằng chính
-/// hash đó rồi trả về base64. Khoá giải mã suy ra từ hash:
+/// Cơ chế (rút từ `libapp.so` → `utils/secury.dart` + `env.g.dart`):
+///   - Chuỗi `content` dạng `"<ciphertextBase64>.<ivBase64>"` — tách theo dấu `.`.
+///   - `key` = base64-decode của khoá cố định (envied) = 32 byte (AES-256).
+///   - AES-256-CBC + PKCS7, IV = phần sau dấu `.` (16 byte, ngẫu nhiên mỗi request).
+///   - Kết quả UTF-8; `\n` phân đoạn văn.
 ///
-///   key = SHA1( base64(hash + hash)[:16] ).hexdigest[:16]
-///   AES-128-CBC, key = iv = key (dạng UTF-8), padding PKCS7
+/// ⚠️ PHẢI tách dấu `.` TRƯỚC khi base64-decode — decode cả chuỗi sẽ lệch
+/// alignment (độ dài ciphertext-b64 không chia hết cho 4).
 class ChapterCrypto {
-  /// Sinh hash ngẫu nhiên 16 ký tự hex. [seed] để kết quả ổn định khi test.
-  static String randomHash(int seed) {
-    const chars = '0123456789abcdef';
-    final buf = StringBuffer();
-    var x = seed & 0x7fffffff;
-    for (var i = 0; i < 16; i++) {
-      // LCG đơn giản, đủ ngẫu nhiên cho mục đích tạo hash.
-      x = (x * 1103515245 + 12345) & 0x7fffffff;
-      buf.write(chars[(x >> 8) % 16]);
+  ChapterCrypto._();
+
+  /// Khoá AES-256 (base64, 32 byte sau khi decode). Nguồn: `Env.encryptKey`.
+  static const String _keyBase64 = 'KEBsZLZ/tAWRnep69QA8rfeCufLtunbeCyDLJ/v2DjY=';
+
+  static final Key _key = Key.fromBase64(_keyBase64);
+  static final Encrypter _encrypter =
+      Encrypter(AES(_key, mode: AESMode.cbc, padding: 'PKCS7'));
+
+  /// Giải mã [content] (`"<ct>.<iv>"`) -> văn bản thuần.
+  static String decrypt(String content) {
+    final dot = content.lastIndexOf('.');
+    if (dot <= 0 || dot >= content.length - 1) {
+      throw const FormatException('Định dạng nội dung không hợp lệ.');
     }
-    return buf.toString();
+    final cipherB64 = content.substring(0, dot);
+    final ivB64 = content.substring(dot + 1);
+    return _encrypter.decrypt(
+      Encrypted.fromBase64(cipherB64),
+      iv: IV.fromBase64(ivB64),
+    );
   }
 
-  /// Suy ra khoá 16 ký tự từ [hash].
-  static String _deriveKey(String hash) {
-    final keySeed = base64.encode(utf8.encode(hash + hash)).substring(0, 16);
-    final digest = sha1.convert(utf8.encode(keySeed)).toString();
-    return digest.substring(0, 16);
-  }
-
-  /// Giải mã [content] (base64) đã lấy bằng [hash]. Trả về văn bản thuần.
-  static String decrypt(String content, String hash) {
-    final k = _deriveKey(hash);
-    final key = Key.fromUtf8(k);
-    final iv = IV.fromUtf8(k);
-    final encrypter =
-        Encrypter(AES(key, mode: AESMode.cbc, padding: 'PKCS7'));
-    return encrypter.decrypt(Encrypted.fromBase64(content), iv: iv);
+  /// Giải mã rồi tách thành các đoạn văn (bỏ dòng trống).
+  static List<String> decryptParagraphs(String content) {
+    return decrypt(content)
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
   }
 }

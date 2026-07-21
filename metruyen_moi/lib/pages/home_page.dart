@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/category.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
@@ -12,7 +13,7 @@ import '../widgets/story_section.dart';
 import 'detail_page.dart';
 import 'search_page.dart';
 
-/// Trang chủ: hero + danh sách truyện có bộ lọc.
+/// Trang chủ: hero + danh sách truyện có bộ lọc (thể loại + trạng thái).
 /// Phong cách "Grid": phẳng, bình tĩnh, hairline + shadow mềm.
 class HomePage extends StatefulWidget {
   final MeTruyenApi api;
@@ -27,7 +28,8 @@ class _HomePageState extends State<HomePage> {
   final ScrollController _scroll = ScrollController();
 
   final List<Story> _stories = [];
-  final Set<int> _ids = {}; // chống trùng khi API lặp trang
+  final Set<String> _ids = {}; // chống trùng khi API lặp trang
+  List<Category> _categories = const [];
   late StoryFilter _filter = widget.prefs.filter;
   int _page = 1;
   bool _loading = false;
@@ -39,6 +41,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _loadCategories();
     _loadFirstPage();
   }
 
@@ -46,6 +49,15 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final cats = await widget.api.fetchCategories();
+      if (mounted) setState(() => _categories = cats);
+    } on ApiException {
+      // Không sao — bộ lọc thể loại chỉ là tuỳ chọn.
+    }
   }
 
   void _onScroll() {
@@ -65,14 +77,6 @@ class _HomePageState extends State<HomePage> {
     await _loadMore();
   }
 
-  /// Lọc số chương phía client (API không hỗ trợ).
-  bool _passesChapters(Story s) {
-    final min = _filter.chapters.min;
-    if (min == 0) return true;
-    final count = s.chapterCount > 0 ? s.chapterCount : s.latestIndex;
-    return count >= min;
-  }
-
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
@@ -80,9 +84,8 @@ class _HomePageState extends State<HomePage> {
       final list = await widget.api.fetchStories(filter: _filter, page: _page);
       if (!mounted) return;
       final fresh = list.where((s) => _ids.add(s.id)).toList();
-      final matched = fresh.where(_passesChapters).toList();
       setState(() {
-        _stories.addAll(matched);
+        _stories.addAll(fresh);
         _hasMore = fresh.isNotEmpty && list.isNotEmpty;
         _page++;
         _error = null;
@@ -92,10 +95,6 @@ class _HomePageState extends State<HomePage> {
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-    // Bộ lọc số chương có thể loại nhiều truyện -> nạp tiếp cho đủ hiển thị.
-    if (mounted && _hasMore && !_loading && _stories.length < 12) {
-      _loadMore();
     }
   }
 
@@ -109,12 +108,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   bool _sameFilter(StoryFilter n) =>
-      n.sort == _filter.sort &&
-      n.status == _filter.status &&
-      n.sex == _filter.sex &&
-      n.chapters == _filter.chapters &&
-      n.genre == _filter.genre &&
-      n.type == _filter.type;
+      n.status == _filter.status && n.category == _filter.category;
 
   void _openDetail(Story story) {
     Navigator.of(context).push(MaterialPageRoute(
@@ -216,8 +210,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Khối điều khiển của "Danh sách": tiêu đề + chip sắp xếp + menu lọc.
+  /// Khối điều khiển: trạng thái (chip) + thể loại (menu).
   Widget _listControls() {
+    final categories = [kAllCategories, ..._categories];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,11 +222,11 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              for (final s in SortOption.values) ...[
+              for (final s in StatusFilter.values) ...[
                 _SortChip(
                   label: s.label,
-                  selected: _filter.sort == s,
-                  onTap: () => _applyFilter(_filter.copyWith(sort: s)),
+                  selected: _filter.status == s,
+                  onTap: () => _applyFilter(_filter.copyWith(status: s)),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -239,54 +234,17 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              _FilterMenu<TypeFilter>(
-                icon: Icons.auto_awesome_outlined,
-                current: _filter.type,
-                values: TypeFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == TypeFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(type: v)),
-              ),
-              const SizedBox(width: 8),
-              _FilterMenu<Genre>(
+              _FilterMenu<Category>(
                 icon: Icons.category_outlined,
-                current: _filter.genre,
-                values: kGenres,
+                current: _filter.category,
+                values: categories,
                 labelOf: (v) => v.name,
-                isDefault: (v) => v.id == 0,
-                onSelected: (v) => _applyFilter(_filter.copyWith(genre: v)),
-              ),
-              const SizedBox(width: 8),
-              _FilterMenu<StatusFilter>(
-                icon: Icons.flag_outlined,
-                current: _filter.status,
-                values: StatusFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == StatusFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(status: v)),
-              ),
-              const SizedBox(width: 8),
-              _FilterMenu<SexFilter>(
-                icon: Icons.people_outline,
-                current: _filter.sex,
-                values: SexFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == SexFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
-              ),
-              const SizedBox(width: 8),
-              _FilterMenu<ChapterFilter>(
-                icon: Icons.menu_book_outlined,
-                current: _filter.chapters,
-                values: ChapterFilter.values,
-                labelOf: (v) => v.label,
-                isDefault: (v) => v == ChapterFilter.all,
-                onSelected: (v) => _applyFilter(_filter.copyWith(chapters: v)),
+                isDefault: (v) => v.id.isEmpty,
+                onSelected: (v) => _applyFilter(_filter.copyWith(category: v)),
               ),
             ],
           ),
@@ -298,7 +256,6 @@ class _HomePageState extends State<HomePage> {
 
   /// Danh sách: 1 cột -> thẻ ngang; nhiều cột -> lưới thẻ dọc (desktop).
   Widget _storySliver(List<Story> stories, int columns) {
-    final byPublished = _filter.sort == SortOption.newlyPosted;
     if (columns <= 1) {
       return SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -307,7 +264,6 @@ class _HomePageState extends State<HomePage> {
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => StoryListTile(
             story: stories[i],
-            preferPublished: byPublished,
             onTap: () => _openDetail(stories[i]),
           ),
         ),
@@ -325,7 +281,6 @@ class _HomePageState extends State<HomePage> {
         itemCount: stories.length,
         itemBuilder: (context, i) => StoryPosterCard(
           story: stories[i],
-          preferPublished: byPublished,
           onTap: () => _openDetail(stories[i]),
         ),
       ),
@@ -446,7 +401,6 @@ class _HeroCard extends StatelessWidget {
             if (url != null && url.isNotEmpty)
               Image.network(url, fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => const SizedBox.shrink()),
-            // Lớp phủ tối để chữ trắng luôn đọc rõ trên bìa.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -499,7 +453,7 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-/// Chip sắp xếp — fill accent khi chọn, nền card yên tĩnh khi không.
+/// Chip trạng thái — fill accent khi chọn, nền card yên tĩnh khi không.
 class _SortChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -534,7 +488,7 @@ class _SortChip extends StatelessWidget {
   }
 }
 
-/// Menu lọc bật xuống (thể loại / trạng thái / đối tượng / số chương).
+/// Menu lọc bật xuống (thể loại). Danh sách dài -> popup tự cuộn.
 class _FilterMenu<T> extends StatelessWidget {
   final IconData icon;
   final T current;
@@ -561,6 +515,7 @@ class _FilterMenu<T> extends StatelessWidget {
       initialValue: current,
       onSelected: onSelected,
       position: PopupMenuPosition.under,
+      constraints: const BoxConstraints(maxHeight: 420, minWidth: 220),
       itemBuilder: (context) => [
         for (final v in values)
           PopupMenuItem<T>(
@@ -575,7 +530,7 @@ class _FilterMenu<T> extends StatelessWidget {
                   color: v == current ? scheme.primary : scheme.outline,
                 ),
                 const SizedBox(width: 10),
-                Text(labelOf(v)),
+                Expanded(child: Text(labelOf(v))),
               ],
             ),
           ),

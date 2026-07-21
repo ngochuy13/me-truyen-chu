@@ -33,7 +33,7 @@ class DetailPage extends StatefulWidget {
 class _DetailPageState extends State<DetailPage> {
   final ScrollController _scroll = ScrollController();
   final List<Chapter> _chapters = [];
-  final Set<int> _chapterIds = {}; // chống trùng khi API lặp trang
+  final Set<String> _chapterIds = {}; // chống trùng khi API lặp trang
 
   late Story _story = widget.story;
   bool _loadingDetail = true;
@@ -55,7 +55,7 @@ class _DetailPageState extends State<DetailPage> {
 
   Future<void> _loadProgress() async {
     final p = await widget.api.fetchBookProgress(widget.story.id);
-    if (mounted && p != null && p.chapterId > 0) {
+    if (mounted && p != null && p.chapterId.isNotEmpty) {
       setState(() => _progress = p);
     }
   }
@@ -64,7 +64,7 @@ class _DetailPageState extends State<DetailPage> {
   Widget _readActions() {
     final first = _chapters.isEmpty ? null : _chapters.first;
     final p = _progress;
-    final canContinue = p != null && p.chapterId > 0;
+    final canContinue = p != null && p.chapterId.isNotEmpty;
     final fromStart = first == null ? null : () => _openReader(first.id);
 
     if (!canContinue) {
@@ -142,13 +142,14 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
-  void _openReader(int chapterId) {
+  void _openReader(String chapterId) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ReaderPage(
           api: widget.api,
           prefs: widget.prefs,
           chapterId: chapterId,
+          bookId: _story.id,
           storyName: _story.name,
         ),
       ),
