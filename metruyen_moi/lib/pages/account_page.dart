@@ -28,18 +28,22 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tài khoản')),
+      // Bộ chọn nguồn cố định ở trên; phần đăng nhập/hồ sơ tự cuộn bên dưới.
+      // KHÔNG lồng scrollable trong scrollable (gây viewport unbounded height).
       body: ContentWidth(
         maxWidth: 520,
-        child: ListView(
-          padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _BackendSelector(current: api.backend, onSelect: _switchBackend),
             const Divider(height: 1),
-            ListenableBuilder(
-              listenable: auth,
-              builder: (context, _) => auth.isLoggedIn
-                  ? _Profile(auth: auth)
-                  : _LoginForm(auth: auth, canRegister: api.supportsRegister),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: auth,
+                builder: (context, _) => auth.isLoggedIn
+                    ? _Profile(auth: auth)
+                    : _LoginForm(auth: auth, canRegister: api.supportsRegister),
+              ),
             ),
           ],
         ),
