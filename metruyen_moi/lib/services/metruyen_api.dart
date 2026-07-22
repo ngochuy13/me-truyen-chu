@@ -108,8 +108,8 @@ class MeTruyenApi {
 
   Future<AppUser> fetchAccount() => _impl.fetchAccount();
 
-  Future<void> trackReading(String bookId, String chapterId) =>
-      _impl.trackReading(bookId, chapterId);
+  Future<void> trackReading(String bookId, String chapterId, int chapterIndex) =>
+      _impl.trackReading(bookId, chapterId, chapterIndex);
 
   Future<List<Reading>> fetchReadings({int page = 1}) =>
       _impl.fetchReadings(page: page);

@@ -67,23 +67,31 @@ class Prefs {
   int get readerTheme => _sp.getInt(_kReaderTheme) ?? 0;
   Future<void> saveReaderTheme(int v) => _sp.setInt(_kReaderTheme, v);
 
-  // ----- Phiên đăng nhập -----
+  // ----- Phiên đăng nhập (tách riêng theo từng nguồn truyện) -----
+  //
+  // Hai backend là hai tài khoản khác nhau (Firebase vs Sanctum). Dùng chung
+  // một chỗ lưu thì đổi nguồn qua lại sẽ ghi đè/xoá mất phiên của nguồn kia.
 
-  String? get token => _sp.getString(_kToken);
-  String? get refreshToken => _sp.getString(_kRefreshToken);
-  String? get userId => _sp.getString(_kUserId);
+  String _key(String base, Backend b) => '${base}_${b.name}';
 
-  Future<void> saveSession(
-      String token, String refreshToken, String userId) async {
-    await _sp.setString(_kToken, token);
-    await _sp.setString(_kRefreshToken, refreshToken);
-    await _sp.setString(_kUserId, userId);
+  Session? session(Backend b) {
+    final token = _sp.getString(_key(_kToken, b));
+    final refresh = _sp.getString(_key(_kRefreshToken, b));
+    final uid = _sp.getString(_key(_kUserId, b));
+    if (token == null || refresh == null || uid == null) return null;
+    return Session(token: token, refreshToken: refresh, userId: uid);
   }
 
-  Future<void> clearSession() async {
-    await _sp.remove(_kToken);
-    await _sp.remove(_kRefreshToken);
-    await _sp.remove(_kUserId);
+  Future<void> saveSession(Backend b, Session s) async {
+    await _sp.setString(_key(_kToken, b), s.token);
+    await _sp.setString(_key(_kRefreshToken, b), s.refreshToken);
+    await _sp.setString(_key(_kUserId, b), s.userId);
+  }
+
+  Future<void> clearSession(Backend b) async {
+    await _sp.remove(_key(_kToken, b));
+    await _sp.remove(_key(_kRefreshToken, b));
+    await _sp.remove(_key(_kUserId, b));
   }
 
   static T? _enumByName<T extends Enum>(List<T> values, String? name) {

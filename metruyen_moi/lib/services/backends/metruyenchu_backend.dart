@@ -269,13 +269,25 @@ class MetruyenchuBackend extends NovelBackend {
   }
 
   @override
-  Future<void> trackReading(String bookId, String chapterId) async {
+  /// ⚠️ `currentChapter` là bắt buộc: server chỉ dồn chương vào `readChapters`
+  /// khi body có nó, mà `/v2/users/me/reading-history` lại **lọc theo
+  /// `readChapters` khác rỗng**. Gửi thiếu -> POST vẫn `200 success` nhưng
+  /// "Đang đọc" mãi rỗng (đã kiểm chứng trên API thật).
+  @override
+  Future<void> trackReading(
+      String bookId, String chapterId, int chapterIndex) async {
     if (!isAuthenticated) return;
     try {
-      await _post('reading-state', {'bookId': bookId, 'chapterId': chapterId},
+      await _post(
+          'reading-state',
+          {
+            'bookId': bookId,
+            'chapterId': chapterId,
+            'currentChapter': chapterIndex,
+          },
           auth: true);
-    } catch (_) {
-      // Không chặn việc đọc.
+    } catch (e) {
+      _log('POST', Uri.parse('reading-state'), error: e); // không chặn việc đọc
     }
   }
 

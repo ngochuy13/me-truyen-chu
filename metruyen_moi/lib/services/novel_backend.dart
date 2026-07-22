@@ -48,7 +48,10 @@ abstract class NovelBackend {
     required String userId,
   });
   Future<AppUser> fetchAccount();
-  Future<void> trackReading(String bookId, String chapterId);
+  /// Ghi nhận đang đọc chương [chapterIndex] (số thứ tự chương, 1-based) của
+  /// [bookId]. Backend metruyenchu **bắt buộc** có số chương thì mới đánh dấu
+  /// là đã đọc — thiếu nó danh sách "Đang đọc" sẽ rỗng.
+  Future<void> trackReading(String bookId, String chapterId, int chapterIndex);
   Future<List<Reading>> fetchReadings({int page = 1});
   Future<Reading?> fetchBookProgress(String bookId);
 

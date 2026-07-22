@@ -2,8 +2,9 @@ import 'story.dart';
 
 /// Một mục trong danh sách "Đang đọc": bộ truyện + tiến độ đọc.
 ///
-/// Nguồn: `/v2/users/me/reading-history` (cần đăng nhập). Backend mới dùng
-/// camelCase + id chuỗi; parse khoan dung với vài biến thể tên khoá.
+/// Nguồn: `/v2/users/me/reading-history` (cần đăng nhập) — mỗi mục là một bản
+/// ghi `reading-state` kèm `book` (rút gọn) và `currentChapterData`. Backend
+/// dùng camelCase + id chuỗi; parse khoan dung với vài biến thể tên khoá.
 class Reading {
   final String bookId;
   final String chapterId; // chương đang đọc dở (để mở đọc tiếp)
@@ -21,7 +22,7 @@ class Reading {
 
   factory Reading.fromJson(Map<String, dynamic> json) {
     final book = json['book'];
-    final chapter = json['chapter'];
+    final chapter = json['currentChapterData'] ?? json['chapter'];
     return Reading(
       bookId: (json['bookId'] ?? (book is Map ? book['_id'] : null))
               ?.toString() ??
@@ -29,7 +30,8 @@ class Reading {
       chapterId: (json['chapterId'] ?? (chapter is Map ? chapter['_id'] : null))
               ?.toString() ??
           '',
-      chapterIndex: (json['chapterNumber'] ??
+      chapterIndex: (json['currentChapter'] ??
+              json['chapterNumber'] ??
               json['number'] ??
               (chapter is Map ? chapter['number'] : null) ??
               0) as int,

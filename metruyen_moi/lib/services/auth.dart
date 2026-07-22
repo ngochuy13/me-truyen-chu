@@ -10,7 +10,10 @@ class AuthController extends ChangeNotifier {
   AuthController({required this.api, required this.prefs}) {
     // idToken được làm mới ngầm -> lưu phiên mới để lần sau vẫn đăng nhập được.
     api.onSessionRefreshed = (idToken, refreshToken, uid) {
-      prefs.saveSession(idToken, refreshToken, uid);
+      prefs.saveSession(
+        api.backend,
+        Session(token: idToken, refreshToken: refreshToken, userId: uid),
+      );
     };
   }
 
@@ -24,13 +27,13 @@ class AuthController extends ChangeNotifier {
   bool get isLoggedIn => _user != null;
   bool get isBusy => _busy;
 
-  /// Khôi phục phiên từ token đã lưu (gọi lúc khởi động).
+  /// Khôi phục phiên đã lưu **của nguồn đang chọn** (gọi lúc khởi động và mỗi
+  /// lần đổi nguồn).
   Future<void> restore() async {
-    final token = prefs.token;
-    final refresh = prefs.refreshToken;
-    final uid = prefs.userId;
-    if (token == null || refresh == null || uid == null) return;
-    api.restoreSession(token: token, refreshToken: refresh, userId: uid);
+    final s = prefs.session(api.backend);
+    if (s == null) return;
+    api.restoreSession(
+        token: s.token, refreshToken: s.refreshToken, userId: s.userId);
     try {
       _user = await api.fetchAccount();
       notifyListeners();
@@ -63,7 +66,14 @@ class AuthController extends ChangeNotifier {
       final user = await api.fetchAccount();
       api.userId = user.id;
       _user = user;
-      await prefs.saveSession(api.authToken!, api.refreshToken!, user.id);
+      await prefs.saveSession(
+        api.backend,
+        Session(
+          token: api.authToken!,
+          refreshToken: api.refreshToken ?? '',
+          userId: user.id,
+        ),
+      );
       notifyListeners();
     } finally {
       _setBusy(false);
@@ -75,7 +85,7 @@ class AuthController extends ChangeNotifier {
     api.refreshToken = null;
     api.userId = null;
     _user = null;
-    await prefs.clearSession();
+    await prefs.clearSession(api.backend);
     notifyListeners();
   }
 

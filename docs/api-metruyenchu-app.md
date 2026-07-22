@@ -112,10 +112,40 @@ test: [`metruyenchu_list_endpoint_test.dart`](../metruyen_moi/test/metruyenchu_l
 |--------|------|
 | GET | `/api/user/me` — `getMyProfile` |
 | GET/PATCH | `/api/user/{id}` — `getOtherUserInfo`, `updateProfile`, `deleteAccount` |
-| GET/POST | `/api/reading-state` — `getReadingState`, `updateReadingState` |
+| POST | `/api/reading-state` — `updateReadingState` (GET **không** có route) |
 | GET | `/api/reading-state/book/{bookId}` — `getReadingStateOfBook` |
-| GET | `/api/v2/users/me/following` — truyện đang theo dõi (`updateFollowBookMutation`) |
+| GET | `/api/v2/users/me/following` — truyện đang theo dõi (`followed: true`) |
 | GET | `/api/v2/users/me/reading-history` — `getReadingHistory` |
+
+#### ⚠️ Ghi tiến độ đọc: thiếu `currentChapter` là "Đang đọc" rỗng
+
+```http
+POST /api/reading-state
+authorization: Bearer <idToken>
+
+{ "bookId": "<ObjectId>", "chapterId": "<ObjectId>", "currentChapter": 12 }
+```
+
+- Gửi thiếu `currentChapter` → vẫn `200 {"statusCode":200,"message":"success"}`
+  nhưng server **không** dồn chương vào `readChapters`.
+- `/api/v2/users/me/reading-history` **lọc theo `readChapters` khác rỗng** →
+  danh sách mãi rỗng dù POST lần nào cũng "success". Đây từng là bug của app.
+- `readChapters` gửi lên bị **bỏ qua**; server tự thêm từ `currentChapter`.
+- `followed` là cờ riêng của "theo dõi" → chỉ ảnh hưởng
+  `/v2/users/me/following`, **không** liên quan tới reading-history.
+
+Bản ghi trả về (dùng chung cho cả `following` lẫn `reading-history`):
+
+```json
+{ "bookId": "...", "currentChapter": 2, "readChapters": [2], "followed": false,
+  "lastReadAt": "2026-07-22T03:48:55.110Z", "showOnList": true,
+  "book": { "_id": "...", "slugId": "...", "name": "...",
+            "cover": [{ "url": "..." }], "lastChapter": 37 },
+  "currentChapterData": { "_id": "...", "number": 2, "name": "Chương 2: ..." } }
+```
+
+> `book` ở đây là bản **rút gọn** (không có author/status/description) và số
+> chương nằm ở `book.lastChapter`, chương đang đọc ở `currentChapterData`.
 
 ### Log — `log_api_source.dart`
 

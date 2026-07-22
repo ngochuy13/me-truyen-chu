@@ -22,13 +22,19 @@ void main() {
 
     // Lấy 1 truyện + chương thật để ghi nhận tiến độ đọc.
     final stories = await api.fetchStories(filter: const StoryFilter());
-    final chapters = await api.fetchChapters(stories.first.id);
-    await api.trackReading(stories.first.id, chapters.first.id);
+    final book = stories.firstWhere((s) => s.latestIndex > 0);
+    final chapters = await api.fetchChapters(book.id);
+    final chapter = chapters.first;
+    await api.trackReading(book.id, chapter.id, chapter.index);
 
+    // Phải thật sự xuất hiện trong "Đang đọc" — server chỉ ghi nhận khi body
+    // POST có `currentChapter`, thiếu nó thì vẫn 200 mà danh sách rỗng.
     final readings = await api.fetchReadings();
     // ignore: avoid_print
     print('READINGS sau khi track: ${readings.length}');
-    expect(readings, isA<List>());
+    final tracked = readings.where((r) => r.bookId == book.id);
+    expect(tracked, isNotEmpty, reason: 'truyện vừa đọc không vào "Đang đọc"');
+    expect(tracked.first.chapterIndex, chapter.index);
   });
 
   test('sai mật khẩu -> lỗi thân thiện', () async {

@@ -26,6 +26,20 @@ enum Backend {
   final String description;
 }
 
+/// Phiên đăng nhập của **một** backend. `refreshToken` rỗng với backend không
+/// dùng refresh (Laravel Sanctum).
+class Session {
+  final String token;
+  final String refreshToken;
+  final String userId;
+
+  const Session({
+    required this.token,
+    required this.refreshToken,
+    required this.userId,
+  });
+}
+
 /// Trạng thái hoàn thành (mỗi backend tự map sang tham số của nó).
 enum StatusFilter {
   all('Tất cả'),

@@ -270,12 +270,15 @@ class LonoBackend extends NovelBackend {
   }
 
   @override
-  Future<void> trackReading(String bookId, String chapterId) async {
+  /// `chapterIndex` không dùng — server tự suy số chương từ `chapter_id`.
+  @override
+  Future<void> trackReading(
+      String bookId, String chapterId, int chapterIndex) async {
     if (!isAuthenticated) return;
     try {
       await _post('readings', {'chapter_id': chapterId}, auth: true);
-    } catch (_) {
-      // Không chặn việc đọc.
+    } catch (e) {
+      _log('POST', Uri.parse('readings'), error: e); // không chặn việc đọc
     }
   }
 
