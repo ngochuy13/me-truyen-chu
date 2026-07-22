@@ -1,59 +1,80 @@
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart';
 
-/// Giải mã nội dung chương của backend lonoapp/metruyencv.
+import 'api_types.dart';
+
+/// Giải mã nội dung chương của backend `worker.metruyencv.com`.
 ///
-/// Cơ chế (rút từ frontend metruyencv): client tự sinh [hash] 16 ký tự và gửi
-/// kèm; server mã hoá bằng chính hash đó rồi trả base64. Khoá suy ra từ hash:
+/// Server có hai chế độ trả `content`:
 ///
-///   key = SHA1( base64(hash + hash)[:16] ).hexdigest[:16]   // 16 ký tự ASCII
-///   iv  = key                                                // iv == key
-///   AES-128-CBC, padding PKCS7
+/// 1. **Có `?hash=`** — AES-128 theo hash client tự sinh. Giải được, nhưng
+///    server **xáo trộn thứ tự đoạn văn** (chống cào dữ liệu) và bỏ tiêu đề →
+///    đọc không ra nghĩa. Không dùng.
+/// 2. **Không `hash`** — trả "phong bì" Laravel `{iv, value, mac, tag}` đã
+///    base64, thứ tự đoạn văn **đúng nguyên bản**. Đây là đường app chính chủ
+///    đi (rút từ `libapp.so` 1.4.4 → `APIClient.getChapterDetailsEncrypt`).
 ///
-/// Một số nội dung (vd novel tiếng Anh miễn phí) trả **plaintext** — khi giải mã
-/// thất bại ta coi như văn bản thuần.
+/// Chi tiết chế độ 2 — server chèn [_keyLength] ký tự rác vào giữa chuỗi
+/// base64 tại vị trí [_keyOffset], và **chính đoạn rác đó là khoá AES-128**:
+///
+/// ```dart
+/// final key   = content.substring(17, 33);        // 16 ký tự = khoá
+/// final clean = content.replaceAll(key, '');      // gỡ rác khỏi base64
+/// final env   = jsonDecode(utf8.decode(base64.decode(base64.normalize(clean))));
+/// final text  = AES128-CBC/PKCS7(env['value'], key: key, iv: env['iv']);
+/// ```
 class LonoCrypto {
   LonoCrypto._();
 
-  /// Sinh hash ngẫu nhiên 16 ký tự hex. [seed] để kết quả ổn định khi test.
-  static String randomHash(int seed) {
-    const chars = '0123456789abcdef';
-    final buf = StringBuffer();
-    var x = seed & 0x7fffffff;
-    for (var i = 0; i < 16; i++) {
-      x = (x * 1103515245 + 12345) & 0x7fffffff;
-      buf.write(chars[(x >> 8) % 16]);
+  /// Vị trí đoạn rác (cũng là khoá) được chèn vào chuỗi base64.
+  static const int _keyOffset = 17;
+
+  /// Độ dài đoạn rác — đúng bằng độ dài khoá AES-128.
+  static const int _keyLength = 16;
+
+  /// Giải mã phong bì [content] -> văn bản thuần (đã đúng thứ tự).
+  static String decrypt(String content) {
+    if (content.length <= _keyOffset + _keyLength) {
+      throw const ApiException('Nội dung chương không hợp lệ.');
     }
-    return buf.toString();
+    final key = content.substring(_keyOffset, _keyOffset + _keyLength);
+    final envelope = _decodeEnvelope(content.replaceAll(key, ''));
+    final iv = envelope['iv']?.toString();
+    final value = envelope['value']?.toString();
+    if (iv == null || value == null) {
+      throw const ApiException('Nội dung chương thiếu dữ liệu giải mã.');
+    }
+    final encrypter = Encrypter(
+      AES(Key.fromUtf8(key), mode: AESMode.cbc, padding: 'PKCS7'),
+    );
+    return encrypter.decrypt(Encrypted.fromBase64(value), iv: IV.fromBase64(iv));
   }
 
-  static String _deriveKey(String hash) {
-    final keySeed = base64.encode(utf8.encode(hash + hash)).substring(0, 16);
-    return sha1.convert(utf8.encode(keySeed)).toString().substring(0, 16);
-  }
-
-  /// Giải mã [content] lấy bằng [hash]. Nếu không phải ciphertext hợp lệ thì
-  /// trả về chính [content] (đã là văn bản thuần).
-  static String decrypt(String content, String hash) {
+  static Map<String, dynamic> _decodeEnvelope(String clean) {
     try {
-      final k = _deriveKey(hash);
-      final key = Key.fromUtf8(k);
-      final iv = IV.fromUtf8(k);
-      final encrypter = Encrypter(AES(key, mode: AESMode.cbc, padding: 'PKCS7'));
-      return encrypter.decrypt(Encrypted.fromBase64(content), iv: iv);
+      final bytes = base64.decode(base64.normalize(clean));
+      return json.decode(utf8.decode(bytes)) as Map<String, dynamic>;
     } catch (_) {
-      return content; // nội dung đã là plaintext
+      throw const ApiException('Không đọc được nội dung chương.');
     }
   }
 
   /// Giải mã rồi tách thành các đoạn văn (bỏ dòng trống).
-  static List<String> decryptParagraphs(String content, String hash) {
-    return decrypt(content, hash)
+  ///
+  /// Dòng đầu luôn lặp lại tiêu đề chương — bỏ đi vì màn đọc đã hiển thị tiêu
+  /// đề riêng. Truyền [title] để so khớp.
+  static List<String> decryptParagraphs(String content, {String? title}) {
+    final paragraphs = decrypt(content)
         .split('\n')
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
-        .toList(growable: false);
+        .toList();
+    final head = title?.trim();
+    if (head != null && head.isNotEmpty && paragraphs.isNotEmpty &&
+        paragraphs.first == head) {
+      paragraphs.removeAt(0);
+    }
+    return List.unmodifiable(paragraphs);
   }
 }

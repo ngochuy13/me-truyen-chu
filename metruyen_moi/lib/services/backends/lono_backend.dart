@@ -197,21 +197,22 @@ class LonoBackend extends NovelBackend {
 
   @override
   Future<ChapterContent> fetchChapterContent(String id) async {
-    final hash = LonoCrypto.randomHash(id.hashCode);
-    final data = await _get('chapters/$id', {'hash': hash});
+    // KHÔNG gửi `hash`: chế độ hash trả về nội dung bị xáo trộn thứ tự đoạn.
+    final data = await _get('chapters/$id', const {});
     final map = data as Map<String, dynamic>;
     final raw = map['content']?.toString() ?? '';
+    final name = (map['name']?.toString() ?? '').trim();
     final locked = map['is_locked'] == true ||
         ((map['unlock_price'] as num?)?.toInt() ?? 0) > 0;
 
     var paragraphs = const <String>[];
     if (raw.isNotEmpty) {
-      paragraphs = LonoCrypto.decryptParagraphs(raw, hash);
+      paragraphs = LonoCrypto.decryptParagraphs(raw, title: name);
     }
     return ChapterContent(
       id: (map['id'] ?? id).toString(),
       bookId: (map['book_id'] ?? '').toString(),
-      name: (map['name']?.toString() ?? '').trim(),
+      name: name,
       index: (map['index'] as num?)?.toInt() ?? 0,
       paragraphs: paragraphs,
       isLocked: locked,

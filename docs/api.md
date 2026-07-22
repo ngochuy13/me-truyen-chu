@@ -185,18 +185,25 @@ GET /api/chapters?filter[book_id]={bookId}&limit=20&page=1
 
 ## 4. Nội dung chương (DRM) — điểm mấu chốt
 
-> Đây là phần khó nhất: nội dung được **mã hoá**. Mẹo: **client tự sinh khoá**,
-> gửi lên, server mã hoá bằng chính khoá đó rồi trả về — nên ta giải mã lại được.
+Server có **hai chế độ**, và chỉ một chế độ cho nội dung đọc được:
 
-### Request
+| Request | `data.content` | Thứ tự đoạn văn |
+|---------|----------------|-----------------|
+| `?hash={hash16}` | base64 thuần (AES-128 theo hash) | ❌ **bị xáo trộn** |
+| **không** `hash` | base64 của JSON Laravel `{iv, value, mac, tag}` | ✅ đúng nguyên bản |
+
+> ⚠️ Chế độ `hash` là **bẫy chống cào dữ liệu**: giải mã ra chữ Việt sạch sẽ
+> nhưng các đoạn văn bị **đảo thứ tự cố định** (đọc vô nghĩa) và mất dòng tiêu
+> đề. Thứ tự KHÔNG phụ thuộc `hash` (thử 3 hash khác nhau → y hệt) và cũng
+> không đổi khi đăng nhập, nên **không có cách nào sắp lại** từ phía client.
+> Đừng dùng chế độ này.
+
+### Request (đúng)
 
 ```http
-GET /api/chapters/{id}?hash={hash16}
+GET /api/chapters/{id}
+accept: application/json
 ```
-
-- `hash16` = chuỗi **16 ký tự** do client tự sinh (app dùng 16 hex).
-- **Có** tham số `hash` → `data.content` là **base64 thuần** (ciphertext).
-- **Không** có `hash` → server trả JSON kiểu Laravel `{iv, value, mac}` (không dùng được).
 
 ### Response
 
@@ -213,26 +220,49 @@ GET /api/chapters/{id}?hash={hash16}
 > ⚠️ `next`/`previous` có thể là **số** *hoặc* **object** `{id, index}`.
 > App dùng helper `_chapterId()` để chấp nhận cả hai (từng gây `CastError` → chương trắng).
 
-### Giải mã (AES-128-CBC, tương thích CryptoJS)
+### Giải mã — ✅ ĐÃ GIẢI ĐƯỢC (khoá nằm ngay trong payload)
+
+`content` là base64 của JSON Laravel, nhưng server **chèn 16 ký tự rác vào
+vị trí 17** của chuỗi base64 để nó không decode được. Chính 16 ký tự đó
+**là khoá AES-128**:
 
 ```
-key = SHA1( base64(hash + hash)[:16] ).hexdigest[:16]     // 16 ký tự ASCII
-iv  = key                                                  // iv == key
-AES-128-CBC, padding PKCS7
-plaintext = decrypt( base64_decode(content), key, iv )
-paragraphs = plaintext.split("\n")   // bỏ dòng trống
+key   = content.substring(17, 33)                 // 16 ký tự ASCII
+clean = content.replaceAll(key, "")               // gỡ rác khỏi base64
+env   = jsonDecode(utf8(base64Decode(normalize(clean))))   // {iv, value, mac, tag}
+text  = AES-128-CBC/PKCS7( base64Decode(env.value), key, base64Decode(env.iv) )
+paragraphs = text.split("\n")                     // bỏ dòng trống
 ```
 
-Cài đặt Dart (`crypto` + `encrypt`):
-[`ChapterCrypto`](../metruyen_moi/lib/services/chapter_crypto.dart).
+- Dòng đầu của `text` **luôn lặp lại `data.name`** (tiêu đề chương) → bỏ đi.
+- `mac`/`tag` là phần thừa của Laravel `Crypt`, client không cần kiểm.
+
+Cài đặt Dart: [`LonoCrypto`](../metruyen_moi/lib/services/lono_crypto.dart),
+test offline (fixture, không cần mạng):
+[`lono_crypto_test.dart`](../metruyen_moi/test/lono_crypto_test.dart).
 
 ```dart
-final hash = ChapterCrypto.randomHash(seed);          // 16 hex
-final data = await _get('chapters/$id', {'hash': hash});
-final text = ChapterCrypto.decrypt(data['content'], hash);
+final data = await _get('chapters/$id', const {});
+final text = LonoCrypto.decryptParagraphs(data['content'], title: data['name']);
 ```
 
-Nguồn gốc: bảng chuỗi obfuscator.io trong `app-*.js`, hàm CryptoJS `f0`/`J`.
+**Nguồn**: dịch ngược `libapp.so` của Novel Fever 1.4.4 (Flutter AOT, Dart
+3.5.1) bằng Blutter → `APIClient.getChapterDetailsEncrypt` tại `0x7d1594`.
+Đoạn quyết định:
+
+```
+0x7d174c: r2 = 17 ; 0x7d1740: r16 = 66   -> content.substring(17, …)
+0x7d1768: replaceAll(content, junk, "")
+0x7d1778: Base64Codec::normalize -> decode -> utf8 -> jsonDecode
+0x7d17b8: CodeUnits(junk) -> Uint8List   -> khoá AES
+0x7d185c: AesCrypt::aesSetKeys(key, base64Decode(env["iv"]))
+0x7d18dc: AesCrypt::aesDecrypt(base64Decode(env["value"]))
+```
+
+> Bản 1.4.4 cắt `substring(17, 66)`; server hiện chỉ chèn **16** ký tự nên
+> phải dùng `substring(17, 33)`. Đã dò lại bằng brute-force trên payload thật:
+> chỉ đúng một cặp `(offset 17, độ dài 16)` cho ra JSON hợp lệ với
+> `iv` 24 ký tự + `mac` 64 hex. Kiểm chứng 6/6 chương ngẫu nhiên giải sạch.
 
 ---
 
