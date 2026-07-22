@@ -33,7 +33,10 @@ class AuthController extends ChangeNotifier {
     final s = prefs.session(api.source);
     if (s == null) return;
     api.restoreSession(
-        token: s.token, refreshToken: s.refreshToken, userId: s.userId);
+      token: s.token,
+      refreshToken: s.refreshToken,
+      userId: s.userId,
+    );
     try {
       _user = await api.fetchAccount();
       notifyListeners();

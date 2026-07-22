@@ -62,30 +62,30 @@ class Story {
   // ----- Lưu gọn cho lịch sử đọc local (chỉ giữ trường cần render/mở lại) -----
 
   Map<String, dynamic> toStore() => {
-        'id': id,
-        'name': name,
-        'slug': slug,
-        'author': author,
-        'status': statusName,
-        'latest': latestIndex,
-        'cover': poster.url,
-        'views': viewCount,
-        'rate': reviewScore,
-      };
+    'id': id,
+    'name': name,
+    'slug': slug,
+    'author': author,
+    'status': statusName,
+    'latest': latestIndex,
+    'cover': poster.url,
+    'views': viewCount,
+    'rate': reviewScore,
+  };
 
   factory Story.fromStore(Map<String, dynamic> m) => Story(
-        id: m['id']?.toString() ?? '',
-        name: m['name']?.toString() ?? '',
-        slug: m['slug']?.toString() ?? '',
-        synopsis: '',
-        author: m['author']?.toString() ?? 'Đang cập nhật',
-        statusName: m['status']?.toString() ?? '',
-        latestIndex: (m['latest'] as num?)?.toInt() ?? 0,
-        chapterCount: (m['latest'] as num?)?.toInt() ?? 0,
-        viewCount: (m['views'] as num?)?.toInt() ?? 0,
-        reviewScore: (m['rate'] as num?)?.toDouble() ?? 0,
-        poster: Poster(url: m['cover']?.toString()),
-      );
+    id: m['id']?.toString() ?? '',
+    name: m['name']?.toString() ?? '',
+    slug: m['slug']?.toString() ?? '',
+    synopsis: '',
+    author: m['author']?.toString() ?? 'Đang cập nhật',
+    statusName: m['status']?.toString() ?? '',
+    latestIndex: (m['latest'] as num?)?.toInt() ?? 0,
+    chapterCount: (m['latest'] as num?)?.toInt() ?? 0,
+    viewCount: (m['views'] as num?)?.toInt() ?? 0,
+    reviewScore: (m['rate'] as num?)?.toDouble() ?? 0,
+    poster: Poster(url: m['cover']?.toString()),
+  );
 }
 
 /// Ảnh bìa. Các nguồn trả nhiều dạng khác nhau -> mapper quy về một url.

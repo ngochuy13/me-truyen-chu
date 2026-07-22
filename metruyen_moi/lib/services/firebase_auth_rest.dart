@@ -30,8 +30,8 @@ class FirebaseAuthException implements Exception {
 /// cho mọi request cần đăng nhập.
 class FirebaseAuthRest {
   FirebaseAuthRest({http.Client? client, String? apiKey})
-      : _client = client ?? http.Client(),
-        _apiKey = apiKey ?? AppConfig.firebaseApiKey;
+    : _client = client ?? http.Client(),
+      _apiKey = apiKey ?? AppConfig.firebaseApiKey;
 
   final http.Client _client;
   final String _apiKey;
@@ -47,7 +47,10 @@ class FirebaseAuthRest {
       _passwordCall('signUp', email, password);
 
   Future<FirebaseSession> _passwordCall(
-      String action, String email, String password) async {
+    String action,
+    String email,
+    String password,
+  ) async {
     final uri = Uri.parse('$_identityBase:$action?key=$_apiKey');
     final body = await _post(uri, {
       'email': email.trim(),
@@ -67,12 +70,14 @@ class FirebaseAuthRest {
     late final http.Response res;
     try {
       res = await _client
-          .post(uri,
-              headers: {'content-type': 'application/x-www-form-urlencoded'},
-              body: {
-                'grant_type': 'refresh_token',
-                'refresh_token': refreshToken,
-              })
+          .post(
+            uri,
+            headers: {'content-type': 'application/x-www-form-urlencoded'},
+            body: {
+              'grant_type': 'refresh_token',
+              'refresh_token': refreshToken,
+            },
+          )
           .timeout(const Duration(seconds: 20));
     } catch (_) {
       throw const FirebaseAuthException('Không kết nối được máy chủ xác thực.');
@@ -88,13 +93,18 @@ class FirebaseAuthRest {
     );
   }
 
-  Future<Map<String, dynamic>> _post(Uri uri, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> _post(
+    Uri uri,
+    Map<String, dynamic> payload,
+  ) async {
     late final http.Response res;
     try {
       res = await _client
-          .post(uri,
-              headers: {'content-type': 'application/json'},
-              body: json.encode(payload))
+          .post(
+            uri,
+            headers: {'content-type': 'application/json'},
+            body: json.encode(payload),
+          )
           .timeout(const Duration(seconds: 20));
     } catch (_) {
       throw const FirebaseAuthException('Không kết nối được máy chủ xác thực.');

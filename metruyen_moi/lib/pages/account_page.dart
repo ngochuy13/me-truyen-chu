@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../models/app_user.dart';
 import '../services/auth.dart';
 import '../services/firebase_auth_rest.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/glass_card.dart';
 
 /// Tab "Tài khoản": chọn nguồn truyện + đăng nhập/hồ sơ.
 class AccountPage extends StatelessWidget {
@@ -67,9 +70,12 @@ class _SourceSelector extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Nguồn truyện',
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Nguồn truyện',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 10),
           for (final s in SourceRegistry.all) ...[
             _SourceTile(
@@ -97,46 +103,175 @@ class _SourceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant),
+    final palette = context.palette;
+    final theme = Theme.of(context);
+    return GlassCard(
+      style: selected ? GlassCardStyle.hero : GlassCardStyle.card,
+      padding: AppSpace.rowPadding,
+      onTap: selected ? null : onTap,
+      child: Row(
+        children: [
+          Icon(
+            selected
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            color: selected ? palette.accentOnSurface : palette.textFaint,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpace.normal + 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(source.label, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  '${source.description} · ${source.host}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textFaint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      child: InkWell(
-        onTap: selected ? null : onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    );
+  }
+}
+
+/// Đầu trang hồ sơ — card tiêu điểm **duy nhất** của màn này (guide §8.3),
+/// thay cho khối gradient đặc kiểu cũ.
+class _ProfileHeader extends StatelessWidget {
+  final AppUser user;
+  const _ProfileHeader({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final theme = Theme.of(context);
+    final hasAvatar = user.avatar != null && user.avatar!.isNotEmpty;
+    return GlassCard(
+      style: GlassCardStyle.hero,
+      padding: const EdgeInsets.all(AppSpace.section - 4),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: palette.accentMuted,
+            backgroundImage: hasAvatar ? NetworkImage(user.avatar!) : null,
+            child: hasAvatar
+                ? null
+                : const Icon(Icons.person, size: 30, color: Colors.white),
+          ),
+          const SizedBox(width: AppSpace.loose),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppSpace.tight - 2),
+                Text(
+                  user.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+                if (user.isPremium) ...[
+                  const SizedBox(height: AppSpace.normal),
+                  _PremiumBadge(),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Badge quyền lợi — fill nhạt + viền cùng tông, không phải khối đặc.
+class _PremiumBadge extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: palette.warn.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(AppControl.menuRadius),
+        border: Border.all(color: palette.warn.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.workspace_premium,
+            size: AppControl.iconSizeChip,
+            color: palette.warn,
+          ),
+          const SizedBox(width: AppSpace.tight),
+          Text(
+            'Premium',
+            style: TextStyle(
+              color: palette.warn,
+              fontSize: 11.5,
+              fontWeight: AppControl.fontWeight,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Một dòng thông số trong card hồ sơ: nhãn trái, giá trị phải.
+class _StatRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool last;
+
+  const _StatRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.last = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Padding(
+          padding: AppSpace.rowPadding,
           child: Row(
             children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: selected ? scheme.primary : scheme.outline,
-                size: 22,
-              ),
-              const SizedBox(width: 12),
+              Icon(icon, size: 18, color: palette.textFaint),
+              const SizedBox(width: AppSpace.normal + 2),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(source.label,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text('${source.description} · ${source.host}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant)),
-                  ],
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.textSecondary,
+                  ),
                 ),
               ),
+              Text(value, style: theme.textTheme.titleSmall),
             ],
           ),
         ),
-      ),
+        if (!last) const Divider(height: 1, indent: 14, endIndent: 14),
+      ],
     );
   }
 }
@@ -201,17 +336,21 @@ class _LoginFormState extends State<_LoginForm> {
                 const SizedBox(height: 24),
                 const Center(child: AppLogo(size: 68)),
                 const SizedBox(height: 16),
-                Text(_register ? 'Tạo tài khoản' : 'Đăng nhập Mê Truyện Chữ',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  _register ? 'Tạo tài khoản' : 'Đăng nhập Mê Truyện Chữ',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 4),
-                Text('Đọc truyện, đồng bộ truyện đang đọc',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.outline)),
+                Text(
+                  'Đọc truyện, đồng bộ truyện đang đọc',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
                 const SizedBox(height: 28),
                 TextFormField(
                   controller: _email,
@@ -238,19 +377,22 @@ class _LoginFormState extends State<_LoginForm> {
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
-                          _obscure ? Icons.visibility : Icons.visibility_off),
+                        _obscure ? Icons.visibility : Icons.visibility_off,
+                      ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),
-                  validator: (v) => (v == null || v.isEmpty)
-                      ? 'Nhập mật khẩu'
-                      : null,
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? 'Nhập mật khẩu' : null,
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 16),
-                  Text(_error!,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.error)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
@@ -259,7 +401,8 @@ class _LoginFormState extends State<_LoginForm> {
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
                 ),
                 if (widget.canRegister) ...[
@@ -268,12 +411,14 @@ class _LoginFormState extends State<_LoginForm> {
                     onPressed: busy
                         ? null
                         : () => setState(() {
-                              _register = !_register;
-                              _error = null;
-                            }),
-                    child: Text(_register
-                        ? 'Đã có tài khoản? Đăng nhập'
-                        : 'Chưa có tài khoản? Đăng ký'),
+                            _register = !_register;
+                            _error = null;
+                          }),
+                    child: Text(
+                      _register
+                          ? 'Đã có tài khoản? Đăng nhập'
+                          : 'Chưa có tài khoản? Đăng ký',
+                    ),
                   ),
                 ],
               ],
@@ -292,104 +437,46 @@ class _Profile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = auth.user!;
-    final theme = Theme.of(context);
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.loose,
+        AppSpace.normal,
+        AppSpace.loose,
+        AppSpace.section,
+      ),
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                theme.colorScheme.primary,
-                theme.colorScheme.tertiary,
-              ],
-            ),
-          ),
+        _ProfileHeader(user: user),
+        const SizedBox(height: AppSpace.loose),
+        GlassCard(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 46,
-                backgroundColor: Colors.white24,
-                backgroundImage:
-                    (user.avatar != null && user.avatar!.isNotEmpty)
-                        ? NetworkImage(user.avatar!)
-                        : null,
-                child: (user.avatar == null || user.avatar!.isEmpty)
-                    ? const Icon(Icons.person, size: 46, color: Colors.white)
-                    : null,
-              ),
-              const SizedBox(height: 14),
-              Text(user.name,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                      color: Colors.white, fontWeight: FontWeight.w700)),
-              Text(user.email,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70)),
-              if (user.isPremium) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.workspace_premium,
-                          size: 16, color: Colors.white),
-                      SizedBox(width: 4),
-                      Text('Premium',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(children: [
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.military_tech_outlined),
-                title: const Text('Cấp độ'),
-                trailing: Text('Lv.${user.level}'),
+              _StatRow(
+                icon: Icons.military_tech_outlined,
+                label: 'Cấp độ',
+                value: 'Lv.${user.level}',
               ),
               if (user.rank.isNotEmpty)
-                ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: const Text('Hạng'),
-                  trailing: Text(user.rank),
+                _StatRow(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'Hạng',
+                  value: user.rank,
                 ),
-              ListTile(
-                leading: const Icon(Icons.star_outline),
-                title: const Text('Trạng thái'),
-                trailing: Text(user.isPremium ? 'Premium' : 'Thường'),
+              _StatRow(
+                icon: Icons.star_outline,
+                label: 'Trạng thái',
+                value: user.isPremium ? 'Premium' : 'Thường',
+                last: true,
               ),
             ],
           ),
         ),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () => _confirmLogout(context),
-              icon: const Icon(Icons.logout),
-              label: const Text('Đăng xuất'),
-            ),
-          ]),
+        const SizedBox(height: AppSpace.section),
+        OutlinedButton.icon(
+          onPressed: () => _confirmLogout(context),
+          icon: const Icon(Icons.logout, size: AppControl.iconSize),
+          label: const Text('Đăng xuất'),
         ),
-        const SizedBox(height: 24),
       ],
     );
   }
@@ -402,11 +489,13 @@ class _Profile extends StatelessWidget {
         content: const Text('Bạn chắc chắn muốn đăng xuất?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Huỷ')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Huỷ'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Đăng xuất')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Đăng xuất'),
+          ),
         ],
       ),
     );

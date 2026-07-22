@@ -25,10 +25,7 @@ class StoryCover extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            scheme.surfaceContainerHighest,
-            scheme.surfaceContainerHigh,
-          ],
+          colors: [scheme.surfaceContainerHighest, scheme.surfaceContainerHigh],
         ),
       ),
       child: Icon(Icons.menu_book_rounded, color: scheme.outline, size: 24),

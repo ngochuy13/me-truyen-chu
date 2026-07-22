@@ -70,7 +70,11 @@ class StoryFilter {
     this.sex = SexFilter.all,
   });
 
-  StoryFilter copyWith({StatusFilter? status, Category? category, SexFilter? sex}) {
+  StoryFilter copyWith({
+    StatusFilter? status,
+    Category? category,
+    SexFilter? sex,
+  }) {
     return StoryFilter(
       status: status ?? this.status,
       category: category ?? this.category,

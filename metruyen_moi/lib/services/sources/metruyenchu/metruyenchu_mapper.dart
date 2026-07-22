@@ -20,8 +20,10 @@ class MetruyenChuMapper extends SourceMapper {
       id: Json.text(json['_id']),
       name: Json.text(json['name']),
       slug: Json.text(json['slugId']),
-      synopsis: Json.text(json['description'],
-          or: Json.text(json['shortDescription'])),
+      synopsis: Json.text(
+        json['description'],
+        or: Json.text(json['shortDescription']),
+      ),
       author: _author(json['author']),
       statusName: _statusLabel(json['status']?.toString()),
       latestIndex: latest,
@@ -40,40 +42,39 @@ class MetruyenChuMapper extends SourceMapper {
 
   @override
   Category category(JsonMap json) => Category(
-        id: Json.text(json['_id']),
-        name: Json.text(json['name']),
-        slug: Json.text(json['slugId']),
-        totalBooks: Json.integer(json['totalBooks']),
-      );
+    id: Json.text(json['_id']),
+    name: Json.text(json['name']),
+    slug: Json.text(json['slugId']),
+    totalBooks: Json.integer(json['totalBooks']),
+  );
 
   @override
   Chapter chapter(JsonMap json) => Chapter(
-        id: Json.text(json['_id']),
-        name: Json.text(json['name']),
-        index: Json.integer(json['number']),
-        wordCount: Json.integer(json['wordCount']),
-        viewCount: Json.integer(json['totalViews']),
-        isLocked: Json.flag(json['isLock']) || Json.integer(json['price']) > 0,
-      );
+    id: Json.text(json['_id']),
+    name: Json.text(json['name']),
+    index: Json.integer(json['number']),
+    wordCount: Json.integer(json['wordCount']),
+    viewCount: Json.integer(json['totalViews']),
+    isLocked: Json.flag(json['isLock']) || Json.integer(json['price']) > 0,
+  );
 
   @override
   ChapterNavItem chapterNav(JsonMap json) => ChapterNavItem(
-        id: Json.text(json['value'] ?? json['_id']),
-        number: Json.integer(json['number']),
-        isLocked: Json.flag(json['isLock']),
-      );
+    id: Json.text(json['value'] ?? json['_id']),
+    number: Json.integer(json['number']),
+    isLocked: Json.flag(json['isLock']),
+  );
 
   @override
   AppUser user(JsonMap json) => AppUser(
-        id: Json.text(json['_id'] ?? json['id']),
-        name: Json.text(json['displayName'] ?? json['name']),
-        email: Json.text(json['email']),
-        avatar: Json.httpUrl(json['avatarUrl'] ?? json['avatar']),
-        level: Json.integer(json['level']),
-        rank: Json.text(json['rank']),
-        isPremium:
-            Json.flag(json['isVip']) || json['expirePremiumAt'] != null,
-      );
+    id: Json.text(json['_id'] ?? json['id']),
+    name: Json.text(json['displayName'] ?? json['name']),
+    email: Json.text(json['email']),
+    avatar: Json.httpUrl(json['avatarUrl'] ?? json['avatar']),
+    level: Json.integer(json['level']),
+    rank: Json.text(json['rank']),
+    isPremium: Json.flag(json['isVip']) || json['expirePremiumAt'] != null,
+  );
 
   /// Mục "đang đọc": bản ghi `reading-state` kèm `book` rút gọn và
   /// `currentChapterData` (chương đang đọc dở).
@@ -83,10 +84,12 @@ class MetruyenChuMapper extends SourceMapper {
     final chapter = json['currentChapterData'] ?? json['chapter'];
     return Reading(
       bookId: Json.text(json['bookId'] ?? (book is Map ? book['_id'] : null)),
-      chapterId:
-          Json.text(json['chapterId'] ?? (chapter is Map ? chapter['_id'] : null)),
-      chapterIndex: Json.integer(json['currentChapter'] ??
-          (chapter is Map ? chapter['number'] : null)),
+      chapterId: Json.text(
+        json['chapterId'] ?? (chapter is Map ? chapter['_id'] : null),
+      ),
+      chapterIndex: Json.integer(
+        json['currentChapter'] ?? (chapter is Map ? chapter['number'] : null),
+      ),
       updatedAt: Json.date(json['lastReadAt'] ?? json['updatedAt']),
       book: book is JsonMap ? story(book) : Story.unknown,
     );
@@ -101,7 +104,8 @@ class MetruyenChuMapper extends SourceMapper {
       name: Json.text(json['name']),
       index: Json.integer(json['number']),
       paragraphs: raw.isEmpty ? const [] : _decrypt(raw),
-      isLocked: Json.flag(json['isLock']) ||
+      isLocked:
+          Json.flag(json['isLock']) ||
           (json['isUserUnlocked'] == false && Json.integer(json['price']) > 0),
     );
   }
@@ -120,8 +124,10 @@ class MetruyenChuMapper extends SourceMapper {
     }
     if (author is List && author.isNotEmpty) {
       final first = author.first;
-      return Json.text(first is Map ? first['name'] : first,
-          or: 'Đang cập nhật');
+      return Json.text(
+        first is Map ? first['name'] : first,
+        or: 'Đang cập nhật',
+      );
     }
     return Json.text(author, or: 'Đang cập nhật');
   }
@@ -133,10 +139,10 @@ class MetruyenChuMapper extends SourceMapper {
 
   /// `UPDATING` / `COMPLETED` -> nhãn tiếng Việt.
   static String _statusLabel(String? status) => switch (status?.toUpperCase()) {
-        'UPDATING' => 'Đang ra',
-        'COMPLETED' || 'FULL' => 'Hoàn thành',
-        'DROP' || 'PAUSED' => 'Tạm dừng',
-        null || '' => '',
-        final s => s[0] + s.substring(1).toLowerCase(),
-      };
+    'UPDATING' => 'Đang ra',
+    'COMPLETED' || 'FULL' => 'Hoàn thành',
+    'DROP' || 'PAUSED' => 'Tạm dừng',
+    null || '' => '',
+    final s => s[0] + s.substring(1).toLowerCase(),
+  };
 }

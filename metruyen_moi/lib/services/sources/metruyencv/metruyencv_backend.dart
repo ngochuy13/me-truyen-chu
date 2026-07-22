@@ -36,7 +36,7 @@ const NovelSource kMetruyenCvSource = NovelSource(
 /// status, message}`, id là số, snake_case, đăng nhập Sanctum email/mật khẩu.
 class MetruyenCvBackend extends NovelBackend with SourceHttp {
   MetruyenCvBackend({http.Client? client})
-      : httpClient = client ?? http.Client();
+    : httpClient = client ?? http.Client();
 
   @override
   final http.Client httpClient;
@@ -51,27 +51,32 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-        'accept': 'application/json, text/plain, */*',
-        'x-app': 'MeTruyenChu',
-        'Referer': 'https://metruyencv.com/',
-        if (json) 'content-type': 'application/json',
-        if (auth && authToken != null) 'authorization': 'Bearer $authToken',
-      };
+    'accept': 'application/json, text/plain, */*',
+    'x-app': 'MeTruyenChu',
+    'Referer': 'https://metruyencv.com/',
+    if (json) 'content-type': 'application/json',
+    if (auth && authToken != null) 'authorization': 'Bearer $authToken',
+  };
 
   @override
   dynamic unwrap(http.Response res) {
     final body = decodeBody(res);
     if (res.statusCode == 401) {
-      throw const ApiException('Phiên đăng nhập hết hạn. Đăng nhập lại.',
-          statusCode: 401);
+      throw const ApiException(
+        'Phiên đăng nhập hết hạn. Đăng nhập lại.',
+        statusCode: 401,
+      );
     }
-    final ok = res.statusCode >= 200 &&
+    final ok =
+        res.statusCode >= 200 &&
         res.statusCode < 300 &&
         (body is! Map || body['success'] != false);
     if (!ok) {
       final message = body is Map ? body['message']?.toString() : null;
-      throw ApiException(message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
-          statusCode: res.statusCode);
+      throw ApiException(
+        message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
+        statusCode: res.statusCode,
+      );
     }
     return body is Map ? body['data'] : body;
   }
@@ -79,8 +84,10 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   // ---------------------------------------------------------------- Truyện
 
   @override
-  Future<List<Story>> fetchStories(
-      {required StoryFilter filter, int page = 1}) async {
+  Future<List<Story>> fetchStories({
+    required StoryFilter filter,
+    int page = 1,
+  }) async {
     final query = <String, dynamic>{
       'limit': _pageSize,
       'page': page,
@@ -98,23 +105,28 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   }
 
   int? _statusValue(StatusFilter s) => switch (s) {
-        StatusFilter.all => null,
-        StatusFilter.updating => 1,
-        StatusFilter.completed => 2,
-      };
+    StatusFilter.all => null,
+    StatusFilter.updating => 1,
+    StatusFilter.completed => 2,
+  };
 
   @override
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    final data = await get(
-        'books/search', {'keyword': q, 'limit': _pageSize, 'page': page});
+    final data = await get('books/search', {
+      'keyword': q,
+      'limit': _pageSize,
+      'page': page,
+    });
     return _map.stories(data);
   }
 
   @override
-  Future<List<Story>> fetchRanking(
-      {required LeaderboardType type, int page = 1}) async {
+  Future<List<Story>> fetchRanking({
+    required LeaderboardType type,
+    int page = 1,
+  }) async {
     final now = DateTime.now();
     // Ranking metruyencv theo tháng; map các loại về type hợp lệ.
     final rankType = switch (type) {
@@ -147,8 +159,11 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
 
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
-    final data = await get('chapters',
-        {'filter[book_id]': bookId, 'limit': _pageSize, 'page': page});
+    final data = await get('chapters', {
+      'filter[book_id]': bookId,
+      'limit': _pageSize,
+      'page': page,
+    });
     return _map.chapters(data);
   }
 
@@ -185,7 +200,8 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   @override
   Future<void> register(String email, String password) async {
     throw const ApiException(
-        'Novel Fever chưa hỗ trợ đăng ký trong app — hãy đăng nhập.');
+      'Novel Fever chưa hỗ trợ đăng ký trong app — hãy đăng nhập.',
+    );
   }
 
   @override
@@ -209,7 +225,10 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   /// `chapterIndex` không dùng — server tự suy số chương từ `chapter_id`.
   @override
   Future<void> trackReading(
-      String bookId, String chapterId, int chapterIndex) async {
+    String bookId,
+    String chapterId,
+    int chapterIndex,
+  ) async {
     if (!isAuthenticated) return;
     try {
       await post('readings', {'chapter_id': chapterId}, auth: true);
@@ -241,8 +260,11 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
         // Một giới lỗi không chặn giới còn lại.
       }
     }
-    merged.sort((a, b) => (b.updatedAt ?? DateTime(1970))
-        .compareTo(a.updatedAt ?? DateTime(1970)));
+    merged.sort(
+      (a, b) => (b.updatedAt ?? DateTime(1970)).compareTo(
+        a.updatedAt ?? DateTime(1970),
+      ),
+    );
     return merged;
   }
 

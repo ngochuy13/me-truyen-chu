@@ -10,10 +10,7 @@ import 'novel_source.dart';
 class SourceRegistry {
   SourceRegistry._();
 
-  static const List<NovelSource> all = [
-    kMetruyenChuSource,
-    kMetruyenCvSource,
-  ];
+  static const List<NovelSource> all = [kMetruyenChuSource, kMetruyenCvSource];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
   static const NovelSource fallback = kMetruyenChuSource;

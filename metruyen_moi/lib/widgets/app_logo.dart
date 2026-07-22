@@ -46,8 +46,11 @@ class AppLogo extends StatelessWidget {
               ),
             ),
           ),
-          Icon(Icons.auto_stories_rounded,
-              color: Colors.white, size: size * 0.56),
+          Icon(
+            Icons.auto_stories_rounded,
+            color: Colors.white,
+            size: size * 0.56,
+          ),
         ],
       ),
     );
@@ -63,18 +66,24 @@ class AppLogo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Mê Truyện',
-                style: TextStyle(
-                    fontSize: size * 0.46,
-                    fontWeight: FontWeight.w800,
-                    height: 1.05,
-                    color: scheme.onSurface)),
-            Text('CHỮ',
-                style: TextStyle(
-                    fontSize: size * 0.26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 4,
-                    color: scheme.primary)),
+            Text(
+              'Mê Truyện',
+              style: TextStyle(
+                fontSize: size * 0.46,
+                fontWeight: FontWeight.w800,
+                height: 1.05,
+                color: scheme.onSurface,
+              ),
+            ),
+            Text(
+              'CHỮ',
+              style: TextStyle(
+                fontSize: size * 0.26,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 4,
+                color: scheme.primary,
+              ),
+            ),
           ],
         ),
       ],

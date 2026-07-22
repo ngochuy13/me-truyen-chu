@@ -4,9 +4,11 @@ import '../models/category.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../utils/formatters.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/pill_choice.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import '../widgets/story_section.dart';
@@ -103,8 +105,11 @@ class _HomePageState extends State<HomePage> {
     setState(() => _filter = next);
     widget.prefs.saveFilter(next);
     _loadFirstPage();
-    _scroll.animateTo(0,
-        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
   }
 
   bool _sameFilter(StoryFilter n) =>
@@ -113,22 +118,27 @@ class _HomePageState extends State<HomePage> {
       n.sex == _filter.sex;
 
   void _openDetail(Story story) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) =>
-          DetailPage(api: widget.api, prefs: widget.prefs, story: story),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            DetailPage(api: widget.api, prefs: widget.prefs, story: story),
+      ),
+    );
   }
 
   void _openSearch() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SearchPage(api: widget.api, prefs: widget.prefs),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchPage(api: widget.api, prefs: widget.prefs),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final contentWidth =
-        MediaQuery.sizeOf(context).width.clamp(0, 1200).toDouble();
+    final contentWidth = MediaQuery.sizeOf(
+      context,
+    ).width.clamp(0, 1200).toDouble();
     final columns = Breakpoints.storyColumns(contentWidth);
 
     return Scaffold(
@@ -139,18 +149,22 @@ class _HomePageState extends State<HomePage> {
           child: CustomScrollView(
             controller: _scroll,
             physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics()),
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
             slivers: [
               _appBar(),
               if (_stories.isEmpty && _loading)
                 const SliverFillRemaining(
-                    child: Center(child: CircularProgressIndicator()))
+                  child: Center(child: CircularProgressIndicator()),
+                )
               else if (_stories.isEmpty)
                 SliverFillRemaining(child: _listEmpty())
               else ...[
                 SliverToBoxAdapter(
                   child: _HeroCarousel(
-                      stories: _stories.take(6).toList(), onTap: _openDetail),
+                    stories: _stories.take(6).toList(),
+                    onTap: _openDetail,
+                  ),
                 ),
                 SliverToBoxAdapter(child: _listControls()),
                 _storySliver(_stories, columns),
@@ -241,17 +255,19 @@ class _HomePageState extends State<HomePage> {
       children: [
         const SectionHeader(title: 'Danh sách'),
         if (can.statusFilter) ...[
-          _ControlRow(children: [
-            for (final s in StatusFilter.values)
-              _SortChip(
-                label: s.label,
-                selected: _filter.status == s,
-                onTap: () => _applyFilter(_filter.copyWith(status: s)),
-              ),
-          ]),
+          PillBar(
+            children: [
+              for (final s in StatusFilter.values)
+                PillChoice(
+                  label: s.label,
+                  selected: _filter.status == s,
+                  onTap: () => _applyFilter(_filter.copyWith(status: s)),
+                ),
+            ],
+          ),
           const SizedBox(height: 10),
         ],
-        if (menus.isNotEmpty) _ControlRow(children: menus),
+        if (menus.isNotEmpty) PillBar(children: menus),
         SizedBox(height: can.hasAnyFilter ? 12 : 4),
       ],
     );
@@ -308,7 +324,10 @@ class _HomePageState extends State<HomePage> {
       return Padding(
         padding: const EdgeInsets.all(20),
         child: Center(
-          child: Text('— Đã hết —', style: Theme.of(context).textTheme.bodySmall),
+          child: Text(
+            '— Đã hết —',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       );
     }
@@ -402,8 +421,11 @@ class _HeroCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (url != null && url.isNotEmpty)
-              Image.network(url, fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -420,32 +442,42 @@ class _HeroCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: scheme.primary,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text('Nổi bật',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600)),
+                    child: const Text(
+                      'Nổi bật',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  Text(story.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2)),
+                  Text(
+                    story.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text('${story.author} · ${story.latestIndex} chương',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text(
+                    '${story.author} · ${story.latestIndex} chương',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -457,63 +489,7 @@ class _HeroCard extends StatelessWidget {
 }
 
 /// Chip trạng thái — fill accent khi chọn, nền card yên tĩnh khi không.
-class _SortChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _SortChip(
-      {required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 130),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? scheme.primary : scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-              color: selected ? scheme.primary : scheme.outlineVariant),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Menu lọc bật xuống (thể loại). Danh sách dài -> popup tự cuộn.
-/// Hàng điều khiển cuộn ngang, tự chèn khoảng cách giữa các mục.
-class _ControlRow extends StatelessWidget {
-  final List<Widget> children;
-  const _ControlRow({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1) const SizedBox(width: 8),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _FilterMenu<T> extends StatelessWidget {
   final IconData icon;
   final T current;
@@ -533,9 +509,8 @@ class _FilterMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.palette;
     final active = isDefault == null ? true : !isDefault!(current);
-    final fg = active ? Colors.white : scheme.onSurfaceVariant;
     return PopupMenuButton<T>(
       initialValue: current,
       onSelected: onSelected,
@@ -552,7 +527,9 @@ class _FilterMenu<T> extends StatelessWidget {
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
                   size: 18,
-                  color: v == current ? scheme.primary : scheme.outline,
+                  color: v == current
+                      ? palette.accentOnSurface
+                      : palette.textFaint,
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Text(labelOf(v))),
@@ -560,25 +537,12 @@ class _FilterMenu<T> extends StatelessWidget {
             ),
           ),
       ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? scheme.primary : scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-              color: active ? scheme.primary : scheme.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: fg),
-            const SizedBox(width: 6),
-            Text(labelOf(current),
-                style: TextStyle(
-                    color: fg, fontWeight: FontWeight.w600, fontSize: 13)),
-            Icon(Icons.expand_more, size: 18, color: fg),
-          ],
-        ),
+      // Cùng PillChoice với chip trạng thái -> cả thanh lọc chung một chiều cao.
+      child: PillChoice(
+        label: labelOf(current),
+        selected: active,
+        icon: icon,
+        showChevron: true,
       ),
     );
   }

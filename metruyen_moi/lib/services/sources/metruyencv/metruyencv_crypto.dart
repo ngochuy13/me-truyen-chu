@@ -48,7 +48,10 @@ class MetruyenCvCrypto {
     final encrypter = Encrypter(
       AES(Key.fromUtf8(key), mode: AESMode.cbc, padding: 'PKCS7'),
     );
-    return encrypter.decrypt(Encrypted.fromBase64(value), iv: IV.fromBase64(iv));
+    return encrypter.decrypt(
+      Encrypted.fromBase64(value),
+      iv: IV.fromBase64(iv),
+    );
   }
 
   static Map<String, dynamic> _decodeEnvelope(String clean) {
@@ -65,13 +68,13 @@ class MetruyenCvCrypto {
   /// Dòng đầu luôn lặp lại tiêu đề chương — bỏ đi vì màn đọc đã hiển thị tiêu
   /// đề riêng. Truyền [title] để so khớp.
   static List<String> decryptParagraphs(String content, {String? title}) {
-    final paragraphs = decrypt(content)
-        .split('\n')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
+    final paragraphs = decrypt(
+      content,
+    ).split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     final head = title?.trim();
-    if (head != null && head.isNotEmpty && paragraphs.isNotEmpty &&
+    if (head != null &&
+        head.isNotEmpty &&
+        paragraphs.isNotEmpty &&
         paragraphs.first == head) {
       paragraphs.removeAt(0);
     }

@@ -28,14 +28,17 @@ abstract class NovelBackend {
 
   /// Gọi khi token được làm mới -> lớp gọi lưu lại phiên.
   void Function(String token, String refreshToken, String userId)?
-      onSessionRefreshed;
+  onSessionRefreshed;
 
   bool get isAuthenticated => authToken != null && userId != null;
 
   // -------- Truyện --------
   Future<List<Story>> fetchStories({required StoryFilter filter, int page = 1});
   Future<List<Story>> searchStories(String keyword, {int page = 1});
-  Future<List<Story>> fetchRanking({required LeaderboardType type, int page = 1});
+  Future<List<Story>> fetchRanking({
+    required LeaderboardType type,
+    int page = 1,
+  });
   Future<Story> fetchStoryDetail(String id);
   Future<List<Category>> fetchCategories();
 
@@ -53,6 +56,7 @@ abstract class NovelBackend {
     required String userId,
   });
   Future<AppUser> fetchAccount();
+
   /// Ghi nhận đang đọc chương [chapterIndex] (số thứ tự chương, 1-based) của
   /// [bookId]. Backend metruyenchu **bắt buộc** có số chương thì mới đánh dấu
   /// là đã đọc — thiếu nó danh sách "Đang đọc" sẽ rỗng.

@@ -35,12 +35,12 @@ class Prefs {
   // ----- Bộ lọc trang chủ -----
 
   StoryFilter get filter => StoryFilter(
-        status: _enumByName(StatusFilter.values, _sp.getString(_kStatus)) ??
-            StatusFilter.all,
-        sex: _enumByName(SexFilter.values, _sp.getString(_kSex)) ??
-            SexFilter.all,
-        category: _category(),
-      );
+    status:
+        _enumByName(StatusFilter.values, _sp.getString(_kStatus)) ??
+        StatusFilter.all,
+    sex: _enumByName(SexFilter.values, _sp.getString(_kSex)) ?? SexFilter.all,
+    category: _category(),
+  );
 
   Future<void> saveFilter(StoryFilter f) async {
     await _sp.setString(_kStatus, f.status.name);

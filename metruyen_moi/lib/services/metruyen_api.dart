@@ -19,7 +19,7 @@ export 'source/source_registry.dart';
 /// [NovelBackend] của nó. Toàn bộ UI chỉ nói chuyện với lớp này.
 class MeTruyenApi {
   MeTruyenApi({NovelSource? source})
-      : _source = source ?? SourceRegistry.fallback {
+    : _source = source ?? SourceRegistry.fallback {
     _impl = _build(_source);
   }
 
@@ -30,7 +30,7 @@ class MeTruyenApi {
   void Function()? onSourceChanged;
 
   void Function(String token, String refreshToken, String userId)?
-      _onSessionRefreshed;
+  _onSessionRefreshed;
 
   NovelSource get source => _source;
 
@@ -67,7 +67,8 @@ class MeTruyenApi {
   bool get isAuthenticated => _impl.isAuthenticated;
 
   set onSessionRefreshed(
-      void Function(String token, String refreshToken, String userId)? cb) {
+    void Function(String token, String refreshToken, String userId)? cb,
+  ) {
     _onSessionRefreshed = cb;
     _impl.onSessionRefreshed = cb;
   }
@@ -76,20 +77,26 @@ class MeTruyenApi {
     required String token,
     required String refreshToken,
     required String userId,
-  }) =>
-      _impl.restoreSession(
-          token: token, refreshToken: refreshToken, userId: userId);
+  }) => _impl.restoreSession(
+    token: token,
+    refreshToken: refreshToken,
+    userId: userId,
+  );
 
   // ----- Chuyển tiếp API -----
 
-  Future<List<Story>> fetchStories({required StoryFilter filter, int page = 1}) =>
-      _impl.fetchStories(filter: filter, page: page);
+  Future<List<Story>> fetchStories({
+    required StoryFilter filter,
+    int page = 1,
+  }) => _impl.fetchStories(filter: filter, page: page);
 
   Future<List<Story>> searchStories(String keyword, {int page = 1}) =>
       _impl.searchStories(keyword, page: page);
 
-  Future<List<Story>> fetchRanking({required LeaderboardType type, int page = 1}) =>
-      _impl.fetchRanking(type: type, page: page);
+  Future<List<Story>> fetchRanking({
+    required LeaderboardType type,
+    int page = 1,
+  }) => _impl.fetchRanking(type: type, page: page);
 
   Future<Story> fetchStoryDetail(String id) => _impl.fetchStoryDetail(id);
 
@@ -112,8 +119,11 @@ class MeTruyenApi {
 
   Future<AppUser> fetchAccount() => _impl.fetchAccount();
 
-  Future<void> trackReading(String bookId, String chapterId, int chapterIndex) =>
-      _impl.trackReading(bookId, chapterId, chapterIndex);
+  Future<void> trackReading(
+    String bookId,
+    String chapterId,
+    int chapterIndex,
+  ) => _impl.trackReading(bookId, chapterId, chapterIndex);
 
   Future<List<Reading>> fetchReadings({int page = 1}) =>
       _impl.fetchReadings(page: page);

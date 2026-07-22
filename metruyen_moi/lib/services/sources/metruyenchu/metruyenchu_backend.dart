@@ -34,8 +34,8 @@ const NovelSource kMetruyenChuSource = NovelSource(
 /// meta}`, id là `_id`, chương mã hoá AES-256-CBC (dot-split), auth Firebase.
 class MetruyenChuBackend extends NovelBackend with SourceHttp {
   MetruyenChuBackend({http.Client? client, FirebaseAuthRest? firebaseAuth})
-      : httpClient = client ?? http.Client(),
-        _fb = firebaseAuth ?? FirebaseAuthRest();
+    : httpClient = client ?? http.Client(),
+      _fb = firebaseAuth ?? FirebaseAuthRest();
 
   @override
   final http.Client httpClient;
@@ -51,10 +51,10 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-        'accept': 'application/json',
-        if (json) 'content-type': 'application/json',
-        if (auth && authToken != null) 'authorization': 'Bearer $authToken',
-      };
+    'accept': 'application/json',
+    if (json) 'content-type': 'application/json',
+    if (auth && authToken != null) 'authorization': 'Bearer $authToken',
+  };
 
   /// idToken Firebase hết hạn -> làm mới bằng refreshToken rồi thử lại.
   @override
@@ -77,13 +77,17 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   dynamic unwrap(http.Response res) {
     final body = decodeBody(res);
     if (res.statusCode == 401) {
-      throw const ApiException('Phiên đăng nhập hết hạn. Đăng nhập lại.',
-          statusCode: 401);
+      throw const ApiException(
+        'Phiên đăng nhập hết hạn. Đăng nhập lại.',
+        statusCode: 401,
+      );
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       final message = body is Map ? body['message']?.toString() : null;
-      throw ApiException(message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
-          statusCode: res.statusCode);
+      throw ApiException(
+        message ?? 'Máy chủ trả về lỗi ${res.statusCode}.',
+        statusCode: res.statusCode,
+      );
     }
     return body is Map ? body['data'] : body;
   }
@@ -102,8 +106,10 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   /// Bật lọc thì buộc phải quay về `book` (đổi luôn thứ tự — hạn chế của API,
   /// mọi tham số `sort`/`order` đều bị server làm ngơ).
   @override
-  Future<List<Story>> fetchStories(
-      {required StoryFilter filter, int page = 1}) async {
+  Future<List<Story>> fetchStories({
+    required StoryFilter filter,
+    int page = 1,
+  }) async {
     final status = _statusValue(filter.status);
     final category = filter.category.id;
     final filtered = status != null || category.isNotEmpty;
@@ -117,25 +123,31 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   }
 
   String? _statusValue(StatusFilter s) => switch (s) {
-        StatusFilter.all => null,
-        StatusFilter.updating => 'UPDATING',
-        StatusFilter.completed => 'COMPLETED',
-      };
+    StatusFilter.all => null,
+    StatusFilter.updating => 'UPDATING',
+    StatusFilter.completed => 'COMPLETED',
+  };
 
   @override
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    final data = await get('book/search/${Uri.encodeComponent(q)}',
-        {'limit': _pageSize, 'page': page});
+    final data = await get('book/search/${Uri.encodeComponent(q)}', {
+      'limit': _pageSize,
+      'page': page,
+    });
     return _map.stories(data);
   }
 
   @override
-  Future<List<Story>> fetchRanking(
-      {required LeaderboardType type, int page = 1}) async {
-    final data = await get('book/leaderboard/${type.value}',
-        {'limit': _pageSize, 'page': page});
+  Future<List<Story>> fetchRanking({
+    required LeaderboardType type,
+    int page = 1,
+  }) async {
+    final data = await get('book/leaderboard/${type.value}', {
+      'limit': _pageSize,
+      'page': page,
+    });
     return _map.stories(data);
   }
 
@@ -155,17 +167,18 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
 
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
-    final data = await get(
-        'chapter', {'bookId': bookId, 'limit': _pageSize, 'page': page});
+    final data = await get('chapter', {
+      'bookId': bookId,
+      'limit': _pageSize,
+      'page': page,
+    });
     return _map.chapters(data);
   }
 
   @override
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final data = await get('chapter/select-list', {'bookId': bookId});
-    final items = _map.chapterNavs(data)
-        .where((e) => e.id.isNotEmpty)
-        .toList();
+    final items = _map.chapterNavs(data).where((e) => e.id.isNotEmpty).toList();
     items.sort((a, b) => a.number.compareTo(b.number));
     return items;
   }
@@ -225,17 +238,17 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   /// "Đang đọc" mãi rỗng (đã kiểm chứng trên API thật).
   @override
   Future<void> trackReading(
-      String bookId, String chapterId, int chapterIndex) async {
+    String bookId,
+    String chapterId,
+    int chapterIndex,
+  ) async {
     if (!isAuthenticated) return;
     try {
-      await post(
-          'reading-state',
-          {
-            'bookId': bookId,
-            'chapterId': chapterId,
-            'currentChapter': chapterIndex,
-          },
-          auth: true);
+      await post('reading-state', {
+        'bookId': bookId,
+        'chapterId': chapterId,
+        'currentChapter': chapterIndex,
+      }, auth: true);
     } catch (_) {
       // Không chặn việc đọc — lỗi đã được log ở lớp HTTP.
     }
@@ -246,14 +259,16 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
     if (!isAuthenticated) {
       throw const ApiException('Bạn cần đăng nhập.', statusCode: 401);
     }
-    final data = await get('v2/users/me/reading-history',
-        {'limit': 15, 'page': page},
-        auth: true);
-    final list = _map.readings(data)
-        .where((r) => r.bookId.isNotEmpty)
-        .toList();
-    list.sort((a, b) => (b.updatedAt ?? DateTime(1970))
-        .compareTo(a.updatedAt ?? DateTime(1970)));
+    final data = await get('v2/users/me/reading-history', {
+      'limit': 15,
+      'page': page,
+    }, auth: true);
+    final list = _map.readings(data).where((r) => r.bookId.isNotEmpty).toList();
+    list.sort(
+      (a, b) => (b.updatedAt ?? DateTime(1970)).compareTo(
+        a.updatedAt ?? DateTime(1970),
+      ),
+    );
     return list;
   }
 
@@ -261,8 +276,11 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   Future<Reading?> fetchBookProgress(String bookId) async {
     if (!isAuthenticated) return null;
     try {
-      final data =
-          await get('reading-state/book/$bookId', const {}, auth: true);
+      final data = await get(
+        'reading-state/book/$bookId',
+        const {},
+        auth: true,
+      );
       if (data is Map<String, dynamic> && data.isNotEmpty) {
         return _map.reading(data);
       }

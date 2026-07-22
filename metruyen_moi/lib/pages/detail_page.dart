@@ -119,8 +119,10 @@ class _DetailPageState extends State<DetailPage> {
     if (_loadingChapters || !_hasMoreChapters) return;
     setState(() => _loadingChapters = true);
     try {
-      final list =
-          await widget.api.fetchChapters(widget.story.id, page: _chapterPage);
+      final list = await widget.api.fetchChapters(
+        widget.story.id,
+        page: _chapterPage,
+      );
       if (!mounted) return;
       // Chỉ giữ chương chưa có (API lặp về trang đầu khi hết chương).
       final fresh = list.where((c) => _chapterIds.add(c.id)).toList();
@@ -131,7 +133,8 @@ class _DetailPageState extends State<DetailPage> {
         _chapterError = null;
         // Hết khi: không còn chương mới, trang trả về rỗng,
         // hoặc đã tải đủ tổng số chương.
-        _hasMoreChapters = fresh.isNotEmpty &&
+        _hasMoreChapters =
+            fresh.isNotEmpty &&
             list.isNotEmpty &&
             (total == 0 || _chapters.length < total);
       });
@@ -175,7 +178,8 @@ class _DetailPageState extends State<DetailPage> {
           slivers: [
             _buildHeader(),
             SliverToBoxAdapter(
-                child: _StatsRow(story: _story, loading: _loadingDetail)),
+              child: _StatsRow(story: _story, loading: _loadingDetail),
+            ),
             if (_story.genres.isNotEmpty)
               SliverToBoxAdapter(child: _Genres(genres: _story.genres)),
             SliverToBoxAdapter(child: _Synopsis(story: _story)),
@@ -255,10 +259,12 @@ class _DetailPageState extends State<DetailPage> {
             return AnimatedOpacity(
               opacity: collapsed ? 1 : 0,
               duration: const Duration(milliseconds: 150),
-              child: Text(_story.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, color: Colors.white)),
+              child: Text(
+                _story.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16, color: Colors.white),
+              ),
             );
           },
         ),
@@ -273,7 +279,12 @@ class _DetailPageState extends State<DetailPage> {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
       child: Row(
         children: [
-          Text('Danh sách chương', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Danh sách chương',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(width: 8),
           if (_story.chapterCount > 0)
             Container(
@@ -282,10 +293,13 @@ class _DetailPageState extends State<DetailPage> {
                 color: theme.colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('${_story.chapterCount}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w700)),
+              child: Text(
+                '${_story.chapterCount}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
         ],
       ),
@@ -322,8 +336,10 @@ class _DetailPageState extends State<DetailPage> {
             child: Center(
               child: _hasMoreChapters
                   ? const CircularProgressIndicator()
-                  : Text('— Hết ${_chapters.length} chương —',
-                      style: Theme.of(context).textTheme.bodySmall),
+                  : Text(
+                      '— Hết ${_chapters.length} chương —',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
             ),
           );
         }
@@ -359,8 +375,11 @@ class _HeaderBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (url != null && url.isNotEmpty)
-          Image.network(url, fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox()),
+          Image.network(
+            url,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox(),
+          ),
         BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(color: Colors.black.withValues(alpha: 0.35)),
@@ -403,14 +422,19 @@ class _HeaderBackground extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.edit_outlined,
-                            size: 15, color: Colors.white70),
+                        const Icon(
+                          Icons.edit_outlined,
+                          size: 15,
+                          color: Colors.white70,
+                        ),
                         const SizedBox(width: 5),
                         Expanded(
-                          child: Text(story.author,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70)),
+                          child: Text(
+                            story.author,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
                         ),
                       ],
                     ),
@@ -418,16 +442,21 @@ class _HeaderBackground extends StatelessWidget {
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(story.statusName,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600)),
+                        child: Text(
+                          story.statusName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ],
@@ -457,8 +486,11 @@ class _LeftHeader extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (url != null && url.isNotEmpty)
-                Image.network(url, fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox()),
+                Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox(),
+                ),
               BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                 child: Container(color: Colors.black.withValues(alpha: 0.4)),
@@ -478,47 +510,57 @@ class _LeftHeader extends StatelessWidget {
             ],
           ),
         ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                StoryCover(url: story.poster.cover, width: 130, height: 182),
-                const SizedBox(height: 14),
-                Text(story.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2)),
-                const SizedBox(height: 6),
-                Text(story.author,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70)),
-                if (story.statusName.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(story.statusName,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StoryCover(url: story.poster.cover, width: 130, height: 182),
+              const SizedBox(height: 14),
+              Text(
+                story.name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                story.author,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70),
+              ),
+              if (story.statusName.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    story.statusName,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
+      ],
     );
   }
 }
@@ -534,30 +576,47 @@ class _StatsRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
-          _stat(context, compactNumber(story.viewCount), 'Lượt xem',
-              Icons.visibility_rounded),
+          _stat(
+            context,
+            compactNumber(story.viewCount),
+            'Lượt xem',
+            Icons.visibility_rounded,
+          ),
           _divider(context),
-          _stat(context, story.reviewScore.toStringAsFixed(1), 'Đánh giá',
-              Icons.star_rounded),
+          _stat(
+            context,
+            story.reviewScore.toStringAsFixed(1),
+            'Đánh giá',
+            Icons.star_rounded,
+          ),
           _divider(context),
-          _stat(context, '${story.chapterCount}', 'Chương',
-              Icons.menu_book_rounded),
+          _stat(
+            context,
+            '${story.chapterCount}',
+            'Chương',
+            Icons.menu_book_rounded,
+          ),
           _divider(context),
-          _stat(context, compactNumber(story.bookmarkCount), 'Cất giữ',
-              Icons.bookmark_rounded),
+          _stat(
+            context,
+            compactNumber(story.bookmarkCount),
+            'Cất giữ',
+            Icons.bookmark_rounded,
+          ),
         ],
       ),
     );
   }
 
-  Widget _divider(BuildContext context) => Container(
-        width: 1,
-        height: 34,
-        color: Theme.of(context).dividerColor,
-      );
+  Widget _divider(BuildContext context) =>
+      Container(width: 1, height: 34, color: Theme.of(context).dividerColor);
 
   Widget _stat(
-      BuildContext context, String value, String label, IconData icon) {
+    BuildContext context,
+    String value,
+    String label,
+    IconData icon,
+  ) {
     final theme = Theme.of(context);
     return Expanded(
       child: Column(
@@ -568,14 +627,21 @@ class _StatsRow extends StatelessWidget {
               ? const SizedBox(
                   height: 14,
                   width: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(value,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  value,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
           const SizedBox(height: 2),
-          Text(label,
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: theme.colorScheme.outline)),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
+          ),
         ],
       ),
     );
@@ -627,9 +693,12 @@ class _SynopsisState extends State<_Synopsis> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Giới thiệu',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Giới thiệu',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 8),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
@@ -674,8 +743,10 @@ class _ChapterTile extends StatelessWidget {
           color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Text('${chapter.index}',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+        child: Text(
+          '${chapter.index}',
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
       ),
       title: Text(
         chapter.name.isEmpty ? 'Chương ${chapter.index}' : chapter.name,

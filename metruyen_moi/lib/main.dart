@@ -25,11 +25,11 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }
 
 class MeTruyenApp extends StatefulWidget {
@@ -116,12 +116,12 @@ class _RootShellState extends State<RootShell> {
     (
       icon: Icons.leaderboard_outlined,
       active: Icons.leaderboard,
-      label: 'Xếp hạng'
+      label: 'Xếp hạng',
     ),
     (
       icon: Icons.auto_stories_outlined,
       active: Icons.auto_stories,
-      label: 'Đang đọc'
+      label: 'Đang đọc',
     ),
     (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
   ];
@@ -157,7 +157,9 @@ class _RootShellState extends State<RootShell> {
                   : NavigationRailLabelType.all,
               leading: Padding(
                 padding: EdgeInsets.symmetric(
-                    horizontal: extended ? 16 : 0, vertical: 12),
+                  horizontal: extended ? 16 : 0,
+                  vertical: 12,
+                ),
                 child: AppLogo(size: 40, showText: extended),
               ),
               destinations: [

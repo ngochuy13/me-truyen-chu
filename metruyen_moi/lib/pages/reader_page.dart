@@ -56,8 +56,10 @@ class _ReaderPageState extends State<ReaderPage> {
   bool _loading = true;
   String? _error;
   late double _fontSize = widget.prefs.fontSize;
-  late int _themeIndex =
-      widget.prefs.readerTheme.clamp(0, _readerThemes.length - 1);
+  late int _themeIndex = widget.prefs.readerTheme.clamp(
+    0,
+    _readerThemes.length - 1,
+  );
 
   _ReaderTheme get _t => _readerThemes[_themeIndex];
 
@@ -143,8 +145,7 @@ class _ReaderPageState extends State<ReaderPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Cỡ chữ',
-                    style: Theme.of(context).textTheme.titleSmall),
+                Text('Cỡ chữ', style: Theme.of(context).textTheme.titleSmall),
                 Row(
                   children: [
                     IconButton.filledTonal(
@@ -171,8 +172,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text('Nền đọc',
-                    style: Theme.of(context).textTheme.titleSmall),
+                Text('Nền đọc', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -216,16 +216,21 @@ class _ReaderPageState extends State<ReaderPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.storyName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, color: onBg)),
+            Text(
+              widget.storyName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, color: onBg),
+            ),
             if (content != null)
-              Text('Chương ${content.index}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.normal,
-                      color: onBg.withValues(alpha: 0.6))),
+              Text(
+                'Chương ${content.index}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.normal,
+                  color: onBg.withValues(alpha: 0.6),
+                ),
+              ),
           ],
         ),
         actions: [
@@ -244,7 +249,8 @@ class _ReaderPageState extends State<ReaderPage> {
   Widget _buildBody(ChapterContent? content) {
     if (_loading) {
       return Center(
-          child: CircularProgressIndicator(color: _t.text.withValues(alpha: 0.5)));
+        child: CircularProgressIndicator(color: _t.text.withValues(alpha: 0.5)),
+      );
     }
     if (_error != null) return ErrorView(message: _error!, onRetry: _load);
     if (content == null || content.isEmpty) {
@@ -262,32 +268,34 @@ class _ReaderPageState extends State<ReaderPage> {
       child: ContentWidth(
         maxWidth: 760,
         child: ListView.builder(
-        controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 40),
-        itemCount: content.paragraphs.length + 1,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: Text(
-                content.name.isEmpty ? 'Chương ${content.index}' : content.name,
-                style: TextStyle(
-                  color: _t.text,
-                  fontSize: _fontSize + 4,
-                  fontWeight: FontWeight.w800,
-                  height: 1.3,
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 40),
+          itemCount: content.paragraphs.length + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Text(
+                  content.name.isEmpty
+                      ? 'Chương ${content.index}'
+                      : content.name,
+                  style: TextStyle(
+                    color: _t.text,
+                    fontSize: _fontSize + 4,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                  ),
                 ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Text(
+                content.paragraphs[i - 1],
+                style: AppTheme.readerFont(fontSize: _fontSize, color: _t.text),
               ),
             );
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: Text(
-              content.paragraphs[i - 1],
-              style: AppTheme.readerFont(fontSize: _fontSize, color: _t.text),
-            ),
-          );
-        },
+          },
         ),
       ),
     );
@@ -357,11 +365,14 @@ class _ThemeSwatch extends StatelessWidget {
               ),
             ),
             child: Center(
-              child: Text('A',
-                  style: TextStyle(
-                      color: theme.text,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold)),
+              child: Text(
+                'A',
+                style: TextStyle(
+                  color: theme.text,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 6),

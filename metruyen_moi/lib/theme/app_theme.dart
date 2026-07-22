@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'tokens.dart';
+
+export 'tokens.dart';
+
 /// Hệ giao diện "Grid" — macOS desktop bình tĩnh, phẳng, gần như borderless.
 ///
 /// Nguyên tắc: phân tách bằng **shadow mềm + hairline 1px** (không viền đậm),
@@ -37,26 +41,27 @@ class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final p = AppPalette(brightness);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: p.accent,
-      brightness: brightness,
-    ).copyWith(
-      primary: p.accent,
-      onPrimary: Colors.white,
-      primaryContainer: p.accentWash,
-      onPrimaryContainer: p.accentOnSurface,
-      secondary: p.accentOnSurface,
-      surface: p.windowBg,
-      onSurface: p.textPrimary,
-      surfaceContainerLowest: p.windowBg,
-      surfaceContainerLow: p.cardBg,
-      surfaceContainer: p.cardBg,
-      surfaceContainerHigh: p.cardBgHover,
-      surfaceContainerHighest: p.cardBgHover,
-      onSurfaceVariant: p.textSecondary,
-      outline: p.textFaint,
-      outlineVariant: p.divider,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: p.accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: p.accent,
+          onPrimary: Colors.white,
+          primaryContainer: p.accentWash,
+          onPrimaryContainer: p.accentOnSurface,
+          secondary: p.accentOnSurface,
+          surface: p.windowBg,
+          onSurface: p.textPrimary,
+          surfaceContainerLowest: p.windowBg,
+          surfaceContainerLow: p.cardBg,
+          surfaceContainer: p.cardBg,
+          surfaceContainerHigh: p.cardBgHover,
+          surfaceContainerHighest: p.cardBgHover,
+          onSurfaceVariant: p.textSecondary,
+          outline: p.textFaint,
+          outlineVariant: p.divider,
+        );
 
     final base = ThemeData(
       colorScheme: scheme,
@@ -85,21 +90,32 @@ class AppTheme {
         color: p.cardBg,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppCard.radius),
           side: BorderSide(color: p.divider),
         ),
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
       ),
+      // Chip chọn = fill accent, nên nhãn PHẢI đổi sang trắng. `labelStyle` là
+      // TextStyle tĩnh nên không tự đổi theo trạng thái -> dùng
+      // WidgetStateTextStyle, nếu không chữ giữ màu mực tối trên nền xanh.
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppControl.pillRadius),
         ),
         side: BorderSide.none,
         backgroundColor: p.cardBg,
         selectedColor: p.accent,
-        labelStyle: textTheme.labelMedium,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        checkmarkColor: Colors.white,
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: AppControl.pillFontSize,
+            fontWeight: AppControl.fontWeight,
+            color: selected ? Colors.white : p.textSecondary,
+          );
+        }),
+        padding: AppControl.paddingSmall.copyWith(top: 6, bottom: 6),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -121,17 +137,21 @@ class AppTheme {
       // Nút macOS: bo 8 (không stadium), gọn, shrinkWrap để không trôi trong hộp 48.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(44),
+          minimumSize: const Size.fromHeight(AppControl.primaryButtonHeight),
           tapTargetSize: shrink,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppControl.radius),
+          ),
           textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(44),
+          minimumSize: const Size.fromHeight(AppControl.primaryButtonHeight),
           tapTargetSize: shrink,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppControl.radius),
+          ),
           side: BorderSide(color: p.divider),
           textStyle: textTheme.labelLarge,
         ),
@@ -139,7 +159,9 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           tapTargetSize: shrink,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppControl.radius),
+          ),
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -148,7 +170,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 8,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(AppControl.menuRadius),
           side: BorderSide(color: p.divider),
         ),
       ),
@@ -163,8 +185,9 @@ class AppTheme {
         backgroundColor: p.panelBg,
         indicatorColor: p.accentWash,
         selectedIconTheme: IconThemeData(color: p.accentOnSurface),
-        selectedLabelTextStyle:
-            textTheme.labelMedium?.copyWith(color: p.accentOnSurface),
+        selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
+          color: p.accentOnSurface,
+        ),
         unselectedLabelTextStyle: textTheme.labelMedium,
       ),
       dividerTheme: DividerThemeData(color: p.divider, space: 1, thickness: 1),
@@ -175,9 +198,15 @@ class AppTheme {
   /// (SF Pro / Roboto) — hỗ trợ tiếng Việt tốt, khỏi tải font qua mạng.
   static TextTheme _textTheme(TextTheme base, AppPalette p) {
     TextStyle h(double size) => TextStyle(
-        fontSize: size, fontWeight: FontWeight.w600, color: p.textPrimary);
+      fontSize: size,
+      fontWeight: FontWeight.w600,
+      color: p.textPrimary,
+    );
     TextStyle b(double size, {Color? color}) => TextStyle(
-        fontSize: size, fontWeight: FontWeight.w400, color: color ?? p.textPrimary);
+      fontSize: size,
+      fontWeight: FontWeight.w400,
+      color: color ?? p.textPrimary,
+    );
     return base
         .copyWith(
           headlineSmall: h(25),
@@ -200,30 +229,10 @@ class AppTheme {
     required Color color,
     double height = 1.75,
   }) {
-    return GoogleFonts.notoSerif(fontSize: fontSize, color: color, height: height);
+    return GoogleFonts.notoSerif(
+      fontSize: fontSize,
+      color: color,
+      height: height,
+    );
   }
-}
-
-/// Bảng màu Grid resolve theo brightness. Light = giấy trắng ấm + mực gần đen;
-/// Dark = than chì sâu + mực trắng ngà. Không nơi nào gõ lại hex.
-class AppPalette {
-  final Brightness brightness;
-  const AppPalette(this.brightness);
-
-  bool get _d => brightness == Brightness.dark;
-  Color _p(Color light, Color dark) => _d ? dark : light;
-
-  Color get windowBg => _p(const Color(0xFFFFFFFF), const Color(0xFF0A0A0A));
-  Color get panelBg => _p(const Color(0xFFF9F9F8), const Color(0xFF141414));
-  Color get cardBg => _p(const Color(0xFFF3F3F2), const Color(0xFF1E1E1E));
-  Color get cardBgHover => _p(const Color(0xFFECECEA), const Color(0xFF252525));
-  Color get divider => _p(const Color(0x14000000), const Color(0x1FFFFFFF));
-
-  Color get accent => const Color(0xFF2F5BEA);
-  Color get accentOnSurface => _p(const Color(0xFF2F5BEA), const Color(0xFF6E8BFF));
-  Color get accentWash => _p(const Color(0xFFE7ECFD), const Color(0xFF1B2540));
-
-  Color get textPrimary => _p(const Color(0xFF1A1A18), const Color(0xFFF5F5F5));
-  Color get textSecondary => _p(const Color(0xFF62615B), const Color(0xFFA8A8A2));
-  Color get textFaint => _p(const Color(0xFF8E8D86), const Color(0xFF6E6E68));
 }

@@ -14,11 +14,13 @@ class MetruyenChuCrypto {
   MetruyenChuCrypto._();
 
   /// Khoá AES-256 (base64, 32 byte sau khi decode). Nguồn: `Env.encryptKey`.
-  static const String _keyBase64 = 'KEBsZLZ/tAWRnep69QA8rfeCufLtunbeCyDLJ/v2DjY=';
+  static const String _keyBase64 =
+      'KEBsZLZ/tAWRnep69QA8rfeCufLtunbeCyDLJ/v2DjY=';
 
   static final Key _key = Key.fromBase64(_keyBase64);
-  static final Encrypter _encrypter =
-      Encrypter(AES(_key, mode: AESMode.cbc, padding: 'PKCS7'));
+  static final Encrypter _encrypter = Encrypter(
+    AES(_key, mode: AESMode.cbc, padding: 'PKCS7'),
+  );
 
   /// Giải mã [content] (`"<ct>.<iv>"`) -> văn bản thuần.
   static String decrypt(String content) {

@@ -116,14 +116,16 @@ class _ReadingPageState extends State<ReadingPage> {
     if (!widget.api.can.readingSync) {
       return EmptyView(
         icon: Icons.cloud_off_outlined,
-        message: 'Nguồn ${widget.api.source.label} không đồng bộ\n'
+        message:
+            'Nguồn ${widget.api.source.label} không đồng bộ\n'
             'tiến độ đọc lên máy chủ.',
       );
     }
     if (!widget.auth.isLoggedIn) {
       return const EmptyView(
         icon: Icons.lock_outline,
-        message: 'Đăng nhập ở tab "Tài khoản" để xem\n'
+        message:
+            'Đăng nhập ở tab "Tài khoản" để xem\n'
             'danh sách truyện đang đọc của bạn.',
       );
     }
@@ -144,35 +146,35 @@ class _ReadingPageState extends State<ReadingPage> {
       child: ContentWidth(
         maxWidth: 900,
         child: ListView.separated(
-        controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        itemCount: _readings.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          if (index == _readings.length) {
-            if (_loading) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              );
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+          itemCount: _readings.length + 1,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            if (index == _readings.length) {
+              if (_loading) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              return const SizedBox(height: 24);
             }
-            return const SizedBox(height: 24);
-          }
-          final reading = _readings[index];
-          return StoryListTile(
-            story: reading.book,
-            trailing: _ProgressBadge(reading: reading),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => DetailPage(
-                  api: widget.api,
-                  prefs: widget.prefs,
-                  story: reading.book,
+            final reading = _readings[index];
+            return StoryListTile(
+              story: reading.book,
+              trailing: _ProgressBadge(reading: reading),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => DetailPage(
+                    api: widget.api,
+                    prefs: widget.prefs,
+                    story: reading.book,
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
         ),
       ),
     );
@@ -191,13 +193,19 @@ class _ProgressBadge extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text('Chương ${reading.chapterIndex}',
-            style: theme.textTheme.labelMedium
-                ?.copyWith(color: theme.colorScheme.primary)),
+        Text(
+          'Chương ${reading.chapterIndex}',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
         if (reading.remaining > 0)
-          Text('còn ${reading.remaining} chương',
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: theme.colorScheme.outline)),
+          Text(
+            'còn ${reading.remaining} chương',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
+          ),
       ],
     );
   }

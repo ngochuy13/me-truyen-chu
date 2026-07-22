@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../models/story.dart';
+import '../theme/tokens.dart';
 import '../utils/formatters.dart';
+import 'glass_card.dart';
 import 'story_cover.dart';
 
 /// Thẻ hiển thị một truyện trong danh sách.
@@ -27,51 +29,45 @@ class StoryListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StoryCover(url: story.poster.list, width: 66, height: 92),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      story.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      story.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.outline),
-                    ),
-                    const SizedBox(height: 8),
-                    if (story.reviewScore > 0) _RatingRow(score: story.reviewScore),
-                    const SizedBox(height: 6),
-                    _MetaRow(story: story, preferPublished: preferPublished),
-                  ],
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StoryCover(url: story.poster.list, width: 66, height: 92),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  story.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
                 ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                trailing!,
+                const SizedBox(height: 3),
+                Text(
+                  story.author,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.palette.textFaint,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (story.reviewScore > 0) _RatingRow(score: story.reviewScore),
+                const SizedBox(height: 6),
+                _MetaRow(story: story, preferPublished: preferPublished),
               ],
-            ],
+            ),
           ),
-        ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ],
       ),
     );
   }
@@ -94,110 +90,133 @@ class StoryPosterCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final url = story.poster.cover ?? story.poster.list;
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Bìa tỉ lệ cố định 3:4 -> mọi thẻ cùng chiều cao ảnh, không nhấp nhô.
-            AspectRatio(
-              aspectRatio: 3 / 4,
-              child: Stack(
-                fit: StackFit.expand,
+    return GlassCard(
+      onTap: onTap,
+      clip: true,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Bìa tỉ lệ cố định 3:4 -> mọi thẻ cùng chiều cao ảnh, không nhấp nhô.
+          AspectRatio(
+            aspectRatio: 3 / 4,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (url != null && url.isNotEmpty)
+                  Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _ph(scheme),
+                    loadingBuilder: (c, w, p) => p == null ? w : _ph(scheme),
+                  )
+                else
+                  _ph(scheme),
+                if (story.statusName.isNotEmpty)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: _StatusPill(text: story.statusName),
+                  ),
+              ],
+            ),
+          ),
+          // Phần chữ co giãn để lấp phần cao còn lại của ô lưới (không tràn).
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (url != null && url.isNotEmpty)
-                    Image.network(url, fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            _ph(scheme), loadingBuilder: (c, w, p) =>
-                            p == null ? w : _ph(scheme))
-                  else
-                    _ph(scheme),
-                  if (story.statusName.isNotEmpty)
-                    Positioned(
-                      left: 8,
-                      top: 8,
-                      child: _StatusPill(text: story.statusName),
+                  Text(
+                    story.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
                     ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    story.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: context.palette.textFaint,
+                    ),
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      if (story.reviewScore > 0) ...[
+                        Icon(
+                          Icons.star_rounded,
+                          size: 15,
+                          color: Colors.amber.shade600,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          story.reviewScore.toStringAsFixed(1),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                      ] else
+                        const Spacer(),
+                      Icon(
+                        Icons.menu_book_rounded,
+                        size: 14,
+                        color: context.palette.textSecondary,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${story.latestIndex}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (story.tileDate(published: preferPublished) != null) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          preferPublished
+                              ? Icons.new_releases_outlined
+                              : Icons.schedule_rounded,
+                          size: 12,
+                          color: context.palette.textFaint,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            timeAgo(story.tileDate(published: preferPublished)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: context.palette.textFaint,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
-            // Phần chữ co giãn để lấp phần cao còn lại của ô lưới (không tràn).
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(story.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700, height: 1.2)),
-                    const SizedBox(height: 3),
-                    Text(story.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: scheme.outline)),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        if (story.reviewScore > 0) ...[
-                          Icon(Icons.star_rounded,
-                              size: 15, color: Colors.amber.shade600),
-                          const SizedBox(width: 3),
-                          Text(story.reviewScore.toStringAsFixed(1),
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(fontWeight: FontWeight.w600)),
-                          const Spacer(),
-                        ] else
-                          const Spacer(),
-                        Icon(Icons.menu_book_rounded,
-                            size: 14, color: scheme.onSurfaceVariant),
-                        const SizedBox(width: 3),
-                        Text('${story.latestIndex}',
-                            style: theme.textTheme.labelSmall
-                                ?.copyWith(color: scheme.onSurfaceVariant)),
-                      ],
-                    ),
-                    if (story.tileDate(published: preferPublished) != null) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                              preferPublished
-                                  ? Icons.new_releases_outlined
-                                  : Icons.schedule_rounded,
-                              size: 12,
-                              color: scheme.outline),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text(
-                                timeAgo(story.tileDate(
-                                    published: preferPublished)),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelSmall
-                                    ?.copyWith(color: scheme.outline)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _ph(ColorScheme scheme) => Container(
-        color: scheme.surfaceContainerHighest,
-        child: Icon(Icons.menu_book_rounded, color: scheme.outline),
-      );
+    color: scheme.surfaceContainerHighest,
+    child: Icon(Icons.menu_book_rounded, color: scheme.outline),
+  );
 }
 
 class _RatingRow extends StatelessWidget {
@@ -216,15 +235,18 @@ class _RatingRow extends StatelessWidget {
             i < full
                 ? Icons.star_rounded
                 : (i == full && half
-                    ? Icons.star_half_rounded
-                    : Icons.star_outline_rounded),
+                      ? Icons.star_half_rounded
+                      : Icons.star_outline_rounded),
             size: 15,
             color: Colors.amber.shade600,
           ),
         const SizedBox(width: 5),
-        Text(score.toStringAsFixed(1),
-            style: theme.textTheme.labelSmall
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        Text(
+          score.toStringAsFixed(1),
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -238,27 +260,34 @@ class _MetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.labelSmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final date = story.tileDate(published: preferPublished);
     return Wrap(
       spacing: 14,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _Meta(icon: Icons.menu_book_rounded, text: 'C.${story.latestIndex}', style: muted),
+        _Meta(
+          icon: Icons.menu_book_rounded,
+          text: 'C.${story.latestIndex}',
+          style: muted,
+        ),
         if (story.viewCount > 0)
           _Meta(
-              icon: Icons.visibility_rounded,
-              text: compactNumber(story.viewCount),
-              style: muted),
+            icon: Icons.visibility_rounded,
+            text: compactNumber(story.viewCount),
+            style: muted,
+          ),
         if (date != null)
           _Meta(
-              icon: preferPublished
-                  ? Icons.new_releases_outlined
-                  : Icons.schedule_rounded,
-              text: timeAgo(date),
-              style: muted),
+            icon: preferPublished
+                ? Icons.new_releases_outlined
+                : Icons.schedule_rounded,
+            text: timeAgo(date),
+            style: muted,
+          ),
         if (story.statusName.isNotEmpty) _StatusPill(text: story.statusName),
       ],
     );
@@ -295,16 +324,22 @@ class _StatusPill extends StatelessWidget {
     final bg = done
         ? Colors.green.withValues(alpha: 0.15)
         : theme.colorScheme.primaryContainer;
-    final fg = done ? Colors.green.shade700 : theme.colorScheme.onPrimaryContainer;
+    final fg = done
+        ? Colors.green.shade700
+        : theme.colorScheme.onPrimaryContainer;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(text,
-          style: theme.textTheme.labelSmall
-              ?.copyWith(color: fg, fontWeight: FontWeight.w600)),
+      child: Text(
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

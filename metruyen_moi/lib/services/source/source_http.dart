@@ -35,13 +35,17 @@ mixin SourceHttp on NovelBackend {
   /// Cho nguồn cơ hội làm mới token rồi thử lại **một lần** khi gặp 401.
   Future<bool> refreshExpiredToken() async => false;
 
-  Future<dynamic> get(String path, Map<String, dynamic> query,
-          {bool auth = false}) =>
-      _send('GET', _uri(path, query), auth: auth);
+  Future<dynamic> get(
+    String path,
+    Map<String, dynamic> query, {
+    bool auth = false,
+  }) => _send('GET', _uri(path, query), auth: auth);
 
-  Future<dynamic> post(String path, Map<String, dynamic> payload,
-          {bool auth = false}) =>
-      _send('POST', _uri(path, const {}), auth: auth, body: payload);
+  Future<dynamic> post(
+    String path,
+    Map<String, dynamic> payload, {
+    bool auth = false,
+  }) => _send('POST', _uri(path, const {}), auth: auth, body: payload);
 
   Uri _uri(String path, Map<String, dynamic> query) =>
       Uri.parse('$baseUrl/$path').replace(
@@ -50,17 +54,21 @@ mixin SourceHttp on NovelBackend {
             : query.map((k, v) => MapEntry(k, v.toString())),
       );
 
-  Future<dynamic> _send(String method, Uri uri,
-      {required bool auth,
-      Map<String, dynamic>? body,
-      bool retried = false}) async {
+  Future<dynamic> _send(
+    String method,
+    Uri uri, {
+    required bool auth,
+    Map<String, dynamic>? body,
+    bool retried = false,
+  }) async {
     final http.Response res;
     try {
       final h = headers(auth: auth, json: body != null);
-      res = await (method == 'GET'
-              ? httpClient.get(uri, headers: h)
-              : httpClient.post(uri, headers: h, body: json.encode(body)))
-          .timeout(_timeout);
+      res =
+          await (method == 'GET'
+                  ? httpClient.get(uri, headers: h)
+                  : httpClient.post(uri, headers: h, body: json.encode(body)))
+              .timeout(_timeout);
     } catch (e) {
       _log(method, uri, error: e);
       throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');

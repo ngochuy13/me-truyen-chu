@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../utils/responsive.dart';
+import '../widgets/pill_choice.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
@@ -121,21 +123,16 @@ class _RankingPageState extends State<RankingPage> {
 
   Widget _controls() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final t in LeaderboardType.values) ...[
-              ChoiceChip(
-                label: Text(t.label),
-                selected: t == _type,
-                onSelected: (_) => _setType(t),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ],
-        ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.normal + 2),
+      child: PillBar(
+        children: [
+          for (final t in LeaderboardType.values)
+            PillChoice(
+              label: t.label,
+              selected: t == _type,
+              onTap: () => _setType(t),
+            ),
+        ],
       ),
     );
   }
@@ -245,8 +242,10 @@ class _RankBadge extends StatelessWidget {
       ),
       child: Text(
         '$rank',
-        style: theme.textTheme.labelMedium
-            ?.copyWith(color: fg, fontWeight: FontWeight.w800),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
