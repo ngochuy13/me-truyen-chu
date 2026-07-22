@@ -4,17 +4,17 @@ import 'package:http/testing.dart';
 
 import 'package:metruyen_moi/models/category.dart';
 import 'package:metruyen_moi/services/api_types.dart';
-import 'package:metruyen_moi/services/backends/metruyenchu_backend.dart';
+import 'package:metruyen_moi/services/sources/metruyenchu/metruyenchu_backend.dart';
 
 /// `book/latest` (mới cập nhật — giống web) bỏ qua mọi tham số lọc, còn `book`
 /// (mới đăng) mới lọc được. Backend phải chọn đúng endpoint theo bộ lọc.
 void main() {
   late List<Uri> calls;
-  late MetruyenchuBackend backend;
+  late MetruyenChuBackend backend;
 
   setUp(() {
     calls = [];
-    backend = MetruyenchuBackend(
+    backend = MetruyenChuBackend(
       client: MockClient((req) async {
         calls.add(req.url);
         return http.Response('{"data":[]}', 200,

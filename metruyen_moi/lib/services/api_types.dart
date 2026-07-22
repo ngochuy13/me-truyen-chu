@@ -10,23 +10,7 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Backend nguồn truyện. App chạy được cả hai, đổi trong tab Tài khoản.
-enum Backend {
-  metruyenchu(
-    'Mê Truyện Chữ',
-    'Truyện tiếng Việt · api-app.metruyenchu.co',
-  ),
-  lono(
-    'MeTruyenCV',
-    'Truyện tiếng Việt · worker.metruyencv.com',
-  );
-
-  const Backend(this.label, this.description);
-  final String label;
-  final String description;
-}
-
-/// Phiên đăng nhập của **một** backend. `refreshToken` rỗng với backend không
+/// Phiên đăng nhập của **một** nguồn. `refreshToken` rỗng với backend không
 /// dùng refresh (Laravel Sanctum).
 class Session {
   final String token;

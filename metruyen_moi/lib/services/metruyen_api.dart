@@ -5,46 +5,52 @@ import '../models/chapter_content.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
 import 'api_types.dart';
-import 'backends/lono_backend.dart';
-import 'backends/metruyenchu_backend.dart';
 import 'novel_backend.dart';
+import 'source/novel_source.dart';
+import 'source/source_capabilities.dart';
+import 'source/source_registry.dart';
 
 export 'api_types.dart';
+export 'source/novel_source.dart';
+export 'source/source_capabilities.dart';
+export 'source/source_registry.dart';
 
-/// Facade nguồn truyện: chọn backend lúc chạy, chuyển tiếp mọi lời gọi tới
-/// [NovelBackend] đang chọn. Giữ nguyên bề mặt cũ để các trang không phải sửa.
+/// Facade nguồn truyện: giữ nguồn đang chọn và chuyển tiếp mọi lời gọi tới
+/// [NovelBackend] của nó. Toàn bộ UI chỉ nói chuyện với lớp này.
 class MeTruyenApi {
-  MeTruyenApi({Backend backend = Backend.metruyenchu}) : _backend = backend {
-    _impl = _create(backend);
+  MeTruyenApi({NovelSource? source})
+      : _source = source ?? SourceRegistry.fallback {
+    _impl = _build(_source);
   }
 
-  Backend _backend;
+  NovelSource _source;
   late NovelBackend _impl;
 
-  /// Gọi khi đổi backend -> lớp UI dựng lại danh sách theo nguồn mới.
-  void Function()? onBackendChanged;
+  /// Gọi khi đổi nguồn -> lớp UI dựng lại danh sách theo nguồn mới.
+  void Function()? onSourceChanged;
 
   void Function(String token, String refreshToken, String userId)?
       _onSessionRefreshed;
 
-  Backend get backend => _backend;
+  NovelSource get source => _source;
 
-  NovelBackend _create(Backend b) {
-    final impl = switch (b) {
-      Backend.metruyenchu => MetruyenchuBackend(),
-      Backend.lono => LonoBackend(),
-    };
+  /// Nguồn hiện tại làm được những gì — UI ẩn/hiện điều khiển theo đây.
+  SourceCapabilities get can => _source.capabilities;
+
+  NovelBackend _build(NovelSource s) {
+    final impl = s.build();
     impl.onSessionRefreshed = _onSessionRefreshed;
     return impl;
   }
 
-  /// Đổi backend: giải phóng cái cũ, tạo cái mới, xoá phiên (auth khác nhau).
-  void switchBackend(Backend b) {
-    if (b == _backend) return;
+  /// Đổi nguồn: giải phóng client cũ, dựng client mới. Phiên đăng nhập của mỗi
+  /// nguồn được lưu riêng nên đổi qua lại không mất đăng nhập.
+  void switchSource(NovelSource s) {
+    if (s == _source) return;
     _impl.dispose();
-    _backend = b;
-    _impl = _create(b);
-    onBackendChanged?.call();
+    _source = s;
+    _impl = _build(s);
+    onSourceChanged?.call();
   }
 
   // ----- Trạng thái đăng nhập (uỷ quyền cho backend hiện tại) -----
@@ -59,8 +65,6 @@ class MeTruyenApi {
   set userId(String? v) => _impl.userId = v;
 
   bool get isAuthenticated => _impl.isAuthenticated;
-  bool get supportsRegister => _impl.supportsRegister;
-  bool get supportsGenderFilter => _impl.supportsGenderFilter;
 
   set onSessionRefreshed(
       void Function(String token, String refreshToken, String userId)? cb) {

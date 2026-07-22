@@ -10,8 +10,8 @@ import 'package:encrypt/encrypt.dart';
 ///
 /// ⚠️ PHẢI tách dấu `.` TRƯỚC khi base64-decode — decode cả chuỗi sẽ lệch
 /// alignment (độ dài ciphertext-b64 không chia hết cho 4).
-class ChapterCrypto {
-  ChapterCrypto._();
+class MetruyenChuCrypto {
+  MetruyenChuCrypto._();
 
   /// Khoá AES-256 (base64, 32 byte sau khi decode). Nguồn: `Env.encryptKey`.
   static const String _keyBase64 = 'KEBsZLZ/tAWRnep69QA8rfeCufLtunbeCyDLJ/v2DjY=';

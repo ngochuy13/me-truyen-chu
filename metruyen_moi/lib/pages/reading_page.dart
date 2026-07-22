@@ -113,6 +113,13 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Widget _buildBody() {
+    if (!widget.api.can.readingSync) {
+      return EmptyView(
+        icon: Icons.cloud_off_outlined,
+        message: 'Nguồn ${widget.api.source.label} không đồng bộ\n'
+            'tiến độ đọc lên máy chủ.',
+      );
+    }
     if (!widget.auth.isLoggedIn) {
       return const EmptyView(
         icon: Icons.lock_outline,

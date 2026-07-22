@@ -19,9 +19,9 @@ class AccountPage extends StatelessWidget {
     required this.prefs,
   });
 
-  void _switchBackend(Backend b) {
-    prefs.saveBackend(b);
-    api.switchBackend(b); // kích hoạt dựng lại toàn app + khôi phục phiên mới
+  void _switchSource(NovelSource s) {
+    prefs.saveSource(s);
+    api.switchSource(s); // kích hoạt dựng lại toàn app + khôi phục phiên mới
   }
 
   @override
@@ -35,14 +35,14 @@ class AccountPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BackendSelector(current: api.backend, onSelect: _switchBackend),
+            _SourceSelector(current: api.source, onSelect: _switchSource),
             const Divider(height: 1),
             Expanded(
               child: ListenableBuilder(
                 listenable: auth,
                 builder: (context, _) => auth.isLoggedIn
                     ? _Profile(auth: auth)
-                    : _LoginForm(auth: auth, canRegister: api.supportsRegister),
+                    : _LoginForm(auth: auth, canRegister: api.can.register),
               ),
             ),
           ],
@@ -52,11 +52,12 @@ class AccountPage extends StatelessWidget {
   }
 }
 
-/// Bộ chọn nguồn truyện (backend).
-class _BackendSelector extends StatelessWidget {
-  final Backend current;
-  final ValueChanged<Backend> onSelect;
-  const _BackendSelector({required this.current, required this.onSelect});
+/// Bộ chọn nguồn truyện — liệt kê thẳng từ `SourceRegistry`, thêm nguồn mới là
+/// tự hiện ở đây.
+class _SourceSelector extends StatelessWidget {
+  final NovelSource current;
+  final ValueChanged<NovelSource> onSelect;
+  const _SourceSelector({required this.current, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -70,13 +71,13 @@ class _BackendSelector extends StatelessWidget {
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          for (final b in Backend.values) ...[
-            _BackendTile(
-              backend: b,
-              selected: b == current,
-              onTap: () => onSelect(b),
+          for (final s in SourceRegistry.all) ...[
+            _SourceTile(
+              source: s,
+              selected: s == current,
+              onTap: () => onSelect(s),
             ),
-            if (b != Backend.values.last) const SizedBox(height: 8),
+            if (s != SourceRegistry.all.last) const SizedBox(height: 8),
           ],
         ],
       ),
@@ -84,12 +85,12 @@ class _BackendSelector extends StatelessWidget {
   }
 }
 
-class _BackendTile extends StatelessWidget {
-  final Backend backend;
+class _SourceTile extends StatelessWidget {
+  final NovelSource source;
   final bool selected;
   final VoidCallback onTap;
-  const _BackendTile({
-    required this.backend,
+  const _SourceTile({
+    required this.source,
     required this.selected,
     required this.onTap,
   });
@@ -123,10 +124,10 @@ class _BackendTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(backend.label,
+                    Text(source.label,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(backend.description,
+                    Text('${source.description} · ${source.host}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant)),
                   ],

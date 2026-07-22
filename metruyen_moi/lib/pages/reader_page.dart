@@ -64,7 +64,7 @@ class _ReaderPageState extends State<ReaderPage> {
   int get _navIndex => _nav.indexWhere((c) => c.id == _chapterId);
 
   /// Ưu tiên hàng xóm trong select-list (metruyenchu); nếu không có thì dùng
-  /// `previous`/`next` trả kèm nội dung (lonoapp).
+  /// `previous`/`next` trả kèm nội dung (metruyencv).
   String? get _prevId {
     final i = _navIndex;
     if (i > 0) return _nav[i - 1].id;

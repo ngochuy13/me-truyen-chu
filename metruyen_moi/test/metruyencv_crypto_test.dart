@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:metruyen_moi/services/api_types.dart';
-import 'package:metruyen_moi/services/lono_crypto.dart';
+import 'package:metruyen_moi/services/sources/metruyencv/metruyencv_crypto.dart';
 
 /// Fixture dựng đúng cách server `worker.metruyencv.com` gói nội dung:
 /// base64(JSON Laravel) rồi chèn 16 ký tự khoá vào vị trí 17.
@@ -16,25 +16,25 @@ const _content =
 void main() {
   test('gỡ ký tự rác + giải mã ra đúng văn bản', () {
     expect(
-      LonoCrypto.decrypt(_content),
+      MetruyenCvCrypto.decrypt(_content),
       'Chương 1: Thử Nghiệm\n\nĐoạn một.\n\nĐoạn hai.\n\nĐoạn ba.',
     );
   });
 
   test('tách đoạn và bỏ dòng tiêu đề lặp lại', () {
     expect(
-      LonoCrypto.decryptParagraphs(_content, title: 'Chương 1: Thử Nghiệm'),
+      MetruyenCvCrypto.decryptParagraphs(_content, title: 'Chương 1: Thử Nghiệm'),
       ['Đoạn một.', 'Đoạn hai.', 'Đoạn ba.'],
     );
   });
 
   test('không truyền title thì giữ nguyên dòng đầu', () {
-    expect(LonoCrypto.decryptParagraphs(_content).first,
+    expect(MetruyenCvCrypto.decryptParagraphs(_content).first,
         'Chương 1: Thử Nghiệm');
   });
 
   test('nội dung hỏng -> ApiException chứ không crash', () {
-    expect(() => LonoCrypto.decrypt('quá-ngắn'), throwsA(isA<ApiException>()));
-    expect(() => LonoCrypto.decrypt('x' * 200), throwsA(isA<ApiException>()));
+    expect(() => MetruyenCvCrypto.decrypt('quá-ngắn'), throwsA(isA<ApiException>()));
+    expect(() => MetruyenCvCrypto.decrypt('x' * 200), throwsA(isA<ApiException>()));
   });
 }

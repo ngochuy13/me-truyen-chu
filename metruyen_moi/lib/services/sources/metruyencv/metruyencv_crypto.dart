@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:encrypt/encrypt.dart';
 
-import 'api_types.dart';
+import '../../api_types.dart';
 
 /// Giải mã nội dung chương của backend `worker.metruyencv.com`.
 ///
@@ -24,8 +24,8 @@ import 'api_types.dart';
 /// final env   = jsonDecode(utf8.decode(base64.decode(base64.normalize(clean))));
 /// final text  = AES128-CBC/PKCS7(env['value'], key: key, iv: env['iv']);
 /// ```
-class LonoCrypto {
-  LonoCrypto._();
+class MetruyenCvCrypto {
+  MetruyenCvCrypto._();
 
   /// Vị trí đoạn rác (cũng là khoá) được chèn vào chuỗi base64.
   static const int _keyOffset = 17;

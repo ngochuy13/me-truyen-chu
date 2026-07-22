@@ -1,7 +1,7 @@
 /// Nội dung một chương sau khi đã giải mã.
 ///
 /// - metruyenchu: không trả `next`/`previous` -> điều hướng qua select-list.
-/// - lonoapp: trả sẵn `next`/`previous` -> dùng [nextId]/[prevId] trực tiếp.
+/// - metruyencv: trả sẵn `next`/`previous` -> dùng [nextId]/[prevId] trực tiếp.
 class ChapterContent {
   final String id;
   final String bookId;

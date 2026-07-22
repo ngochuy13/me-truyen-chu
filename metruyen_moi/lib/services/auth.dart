@@ -11,7 +11,7 @@ class AuthController extends ChangeNotifier {
     // idToken được làm mới ngầm -> lưu phiên mới để lần sau vẫn đăng nhập được.
     api.onSessionRefreshed = (idToken, refreshToken, uid) {
       prefs.saveSession(
-        api.backend,
+        api.source,
         Session(token: idToken, refreshToken: refreshToken, userId: uid),
       );
     };
@@ -30,7 +30,7 @@ class AuthController extends ChangeNotifier {
   /// Khôi phục phiên đã lưu **của nguồn đang chọn** (gọi lúc khởi động và mỗi
   /// lần đổi nguồn).
   Future<void> restore() async {
-    final s = prefs.session(api.backend);
+    final s = prefs.session(api.source);
     if (s == null) return;
     api.restoreSession(
         token: s.token, refreshToken: s.refreshToken, userId: s.userId);
@@ -43,9 +43,9 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Gọi khi vừa đổi backend: xoá phiên cũ trên UI rồi thử khôi phục phiên đã
-  /// lưu của backend mới (nếu có).
-  Future<void> reloadForBackend() async {
+  /// Gọi khi vừa đổi nguồn: xoá phiên cũ trên UI rồi khôi phục phiên đã lưu
+  /// của nguồn mới (nếu có).
+  Future<void> reloadForSource() async {
     _user = null;
     notifyListeners();
     await restore();
@@ -67,7 +67,7 @@ class AuthController extends ChangeNotifier {
       api.userId = user.id;
       _user = user;
       await prefs.saveSession(
-        api.backend,
+        api.source,
         Session(
           token: api.authToken!,
           refreshToken: api.refreshToken ?? '',
@@ -85,7 +85,7 @@ class AuthController extends ChangeNotifier {
     api.refreshToken = null;
     api.userId = null;
     _user = null;
-    await prefs.clearSession(api.backend);
+    await prefs.clearSession(api.source);
     notifyListeners();
   }
 

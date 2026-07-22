@@ -98,6 +98,15 @@ class _RankingPageState extends State<RankingPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.api.can.ranking) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Bảng xếp hạng')),
+        body: EmptyView(
+          icon: Icons.leaderboard_outlined,
+          message: 'Nguồn ${widget.api.source.label} không có bảng xếp hạng.',
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Bảng xếp hạng')),
       body: Column(

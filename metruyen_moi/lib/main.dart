@@ -43,16 +43,16 @@ class MeTruyenApp extends StatefulWidget {
 class _MeTruyenAppState extends State<MeTruyenApp> {
   late final MeTruyenApi _api;
   late final AuthController _auth;
-  int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển backend
+  int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển nguồn
 
   @override
   void initState() {
     super.initState();
-    _api = MeTruyenApi(backend: widget.prefs.backend);
+    _api = MeTruyenApi(source: widget.prefs.source);
     _auth = AuthController(api: _api, prefs: widget.prefs);
-    // Đổi backend -> khôi phục phiên nguồn mới + dựng lại danh sách.
-    _api.onBackendChanged = () {
-      _auth.reloadForBackend();
+    // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
+    _api.onSourceChanged = () {
+      _auth.reloadForSource();
       if (mounted) setState(() => _epoch++);
     };
     _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu

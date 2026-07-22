@@ -6,8 +6,19 @@ import '../models/reading.dart';
 import '../models/story.dart';
 import 'api_types.dart';
 
-/// Giao diện chung cho một nguồn truyện. Mỗi backend (metruyenchu / lonoapp)
-/// hiện thực đủ các phương thức này, trả về cùng bộ model để UI dùng chung.
+/// Hợp đồng chung của một nguồn truyện — gom đúng những gì **bốn màn chính**
+/// cần, không hơn:
+///
+/// | Màn | Phương thức |
+/// |-----|-------------|
+/// | Danh sách (mới cập nhật + lọc) | [fetchStories], [searchStories], [fetchCategories], [fetchStoryDetail], [fetchChapters], [fetchChapterSelectList], [fetchChapterContent] |
+/// | Xếp hạng | [fetchRanking] |
+/// | Đang đọc | [trackReading], [fetchReadings], [fetchBookProgress] |
+/// | Tài khoản | [login], [register], [restoreSession], [fetchAccount] |
+///
+/// Nguồn mới chỉ cần: hiện thực lớp này, viết một `SourceMapper`, khai một
+/// `NovelSource` rồi thêm vào `SourceRegistry.all`. Không đụng tới `models/`
+/// hay `pages/` — khả năng nào không có thì tắt cờ trong `SourceCapabilities`.
 abstract class NovelBackend {
   /// Phiên đăng nhập hiện tại (Bearer token). `refreshToken` có thể rỗng với
   /// backend không dùng refresh (vd Laravel Sanctum).
@@ -20,12 +31,6 @@ abstract class NovelBackend {
       onSessionRefreshed;
 
   bool get isAuthenticated => authToken != null && userId != null;
-
-  /// Backend có hỗ trợ đăng ký ngay trong app không.
-  bool get supportsRegister;
-
-  /// Backend có hỗ trợ lọc theo giới (truyện nam/nữ) không.
-  bool get supportsGenderFilter => false;
 
   // -------- Truyện --------
   Future<List<Story>> fetchStories({required StoryFilter filter, int page = 1});

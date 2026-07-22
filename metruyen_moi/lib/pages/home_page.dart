@@ -197,11 +197,12 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       actions: [
-        IconButton(
-          onPressed: _openSearch,
-          icon: const Icon(Icons.search_rounded),
-          tooltip: 'Tìm truyện',
-        ),
+        if (widget.api.can.search)
+          IconButton(
+            onPressed: _openSearch,
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Tìm truyện',
+          ),
         IconButton(
           onPressed: _loadFirstPage,
           icon: const Icon(Icons.refresh_rounded),
@@ -212,58 +213,46 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Khối điều khiển: trạng thái (chip) + thể loại (menu).
+  /// Khối điều khiển lọc — chỉ hiện những thứ nguồn hiện tại làm được.
   Widget _listControls() {
-    final categories = [kAllCategories, ..._categories];
+    final can = widget.api.can;
+    final menus = <Widget>[
+      if (can.categoryFilter)
+        _FilterMenu<Category>(
+          icon: Icons.category_outlined,
+          current: _filter.category,
+          values: [kAllCategories, ..._categories],
+          labelOf: (v) => v.name,
+          isDefault: (v) => v.id.isEmpty,
+          onSelected: (v) => _applyFilter(_filter.copyWith(category: v)),
+        ),
+      if (can.genderFilter)
+        _FilterMenu<SexFilter>(
+          icon: Icons.wc_outlined,
+          current: _filter.sex,
+          values: SexFilter.values,
+          labelOf: (v) => v.label,
+          isDefault: (v) => v == SexFilter.all,
+          onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
+        ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionHeader(title: 'Danh sách'),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              for (final s in StatusFilter.values) ...[
-                _SortChip(
-                  label: s.label,
-                  selected: _filter.status == s,
-                  onTap: () => _applyFilter(_filter.copyWith(status: s)),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              _FilterMenu<Category>(
-                icon: Icons.category_outlined,
-                current: _filter.category,
-                values: categories,
-                labelOf: (v) => v.name,
-                isDefault: (v) => v.id.isEmpty,
-                onSelected: (v) => _applyFilter(_filter.copyWith(category: v)),
+        if (can.statusFilter) ...[
+          _ControlRow(children: [
+            for (final s in StatusFilter.values)
+              _SortChip(
+                label: s.label,
+                selected: _filter.status == s,
+                onTap: () => _applyFilter(_filter.copyWith(status: s)),
               ),
-              if (widget.api.supportsGenderFilter) ...[
-                const SizedBox(width: 8),
-                _FilterMenu<SexFilter>(
-                  icon: Icons.wc_outlined,
-                  current: _filter.sex,
-                  values: SexFilter.values,
-                  labelOf: (v) => v.label,
-                  isDefault: (v) => v == SexFilter.all,
-                  onSelected: (v) => _applyFilter(_filter.copyWith(sex: v)),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+          ]),
+          const SizedBox(height: 10),
+        ],
+        if (menus.isNotEmpty) _ControlRow(children: menus),
+        SizedBox(height: can.hasAnyFilter ? 12 : 4),
       ],
     );
   }
@@ -503,6 +492,28 @@ class _SortChip extends StatelessWidget {
 }
 
 /// Menu lọc bật xuống (thể loại). Danh sách dài -> popup tự cuộn.
+/// Hàng điều khiển cuộn ngang, tự chèn khoảng cách giữa các mục.
+class _ControlRow extends StatelessWidget {
+  final List<Widget> children;
+  const _ControlRow({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i != children.length - 1) const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _FilterMenu<T> extends StatelessWidget {
   final IconData icon;
   final T current;

@@ -1,0 +1,28 @@
+import '../sources/metruyencv/metruyencv_backend.dart';
+import '../sources/metruyenchu/metruyenchu_backend.dart';
+import 'novel_source.dart';
+
+/// Danh bạ các nguồn truyện app hỗ trợ.
+///
+/// **Thêm nguồn mới**: viết `xxx_backend.dart` + `xxx_mapper.dart`, khai một
+/// `NovelSource` trong file backend, rồi thêm đúng một dòng vào [all]. UI, lưu
+/// trữ và facade tự chạy theo.
+class SourceRegistry {
+  SourceRegistry._();
+
+  static const List<NovelSource> all = [
+    kMetruyenChuSource,
+    kMetruyenCvSource,
+  ];
+
+  /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
+  static const NovelSource fallback = kMetruyenChuSource;
+
+  /// Tra nguồn theo [id] đã lưu. Id lạ (nguồn bị gỡ) -> [fallback].
+  static NovelSource byId(String? id) {
+    for (final s in all) {
+      if (s.id == id) return s;
+    }
+    return fallback;
+  }
+}

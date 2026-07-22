@@ -2,6 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
 import 'api_types.dart';
+import 'source/novel_source.dart';
+import 'source/source_registry.dart';
 
 /// Lưu/đọc tuỳ chọn người dùng (bộ lọc, cỡ chữ, phiên) qua [SharedPreferences].
 class Prefs {
@@ -18,19 +20,17 @@ class Prefs {
   static const _kToken = 'auth_token';
   static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
-  static const _kBackend = 'backend';
+  static const _kSource = 'backend'; // giữ khoá cũ để không mất lựa chọn
 
   static Future<Prefs> load() async {
     return Prefs._(await SharedPreferences.getInstance());
   }
 
-  // ----- Backend nguồn truyện -----
+  // ----- Nguồn truyện -----
 
-  Backend get backend =>
-      Backend.values.firstWhere((b) => b.name == _sp.getString(_kBackend),
-          orElse: () => Backend.metruyenchu);
+  NovelSource get source => SourceRegistry.byId(_sp.getString(_kSource));
 
-  Future<void> saveBackend(Backend b) => _sp.setString(_kBackend, b.name);
+  Future<void> saveSource(NovelSource s) => _sp.setString(_kSource, s.id);
 
   // ----- Bộ lọc trang chủ -----
 
@@ -69,12 +69,13 @@ class Prefs {
 
   // ----- Phiên đăng nhập (tách riêng theo từng nguồn truyện) -----
   //
-  // Hai backend là hai tài khoản khác nhau (Firebase vs Sanctum). Dùng chung
-  // một chỗ lưu thì đổi nguồn qua lại sẽ ghi đè/xoá mất phiên của nguồn kia.
+  // Mỗi nguồn là một tài khoản khác nhau (Firebase vs Sanctum vs ...). Dùng
+  // chung một chỗ lưu thì đổi nguồn qua lại sẽ ghi đè/xoá phiên của nguồn kia.
+  // Khoá gồm `NovelSource.id` -> id **không được đổi** sau khi phát hành.
 
-  String _key(String base, Backend b) => '${base}_${b.name}';
+  String _key(String base, NovelSource s) => '${base}_${s.id}';
 
-  Session? session(Backend b) {
+  Session? session(NovelSource b) {
     final token = _sp.getString(_key(_kToken, b));
     final refresh = _sp.getString(_key(_kRefreshToken, b));
     final uid = _sp.getString(_key(_kUserId, b));
@@ -82,13 +83,13 @@ class Prefs {
     return Session(token: token, refreshToken: refresh, userId: uid);
   }
 
-  Future<void> saveSession(Backend b, Session s) async {
+  Future<void> saveSession(NovelSource b, Session s) async {
     await _sp.setString(_key(_kToken, b), s.token);
     await _sp.setString(_key(_kRefreshToken, b), s.refreshToken);
     await _sp.setString(_key(_kUserId, b), s.userId);
   }
 
-  Future<void> clearSession(Backend b) async {
+  Future<void> clearSession(NovelSource b) async {
     await _sp.remove(_key(_kToken, b));
     await _sp.remove(_key(_kRefreshToken, b));
     await _sp.remove(_key(_kUserId, b));
