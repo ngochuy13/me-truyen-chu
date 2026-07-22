@@ -1,0 +1,329 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - generic [ref=e5]:
+        - button [ref=e6] [cursor=pointer]
+        - link [ref=e9] [cursor=pointer]:
+          - /url: /
+          - img "Logo" [ref=e10]
+        - button [ref=e11] [cursor=pointer]
+    - main [ref=e15]:
+      - generic [ref=e17]:
+        - generic [ref=e18]:
+          - heading "Truyện Mới Cập Nhật" [level=1] [ref=e19]
+          - link "Lọc truyện" [ref=e20] [cursor=pointer]:
+            - /url: /danh-sach
+        - generic [ref=e21]:
+          - generic [ref=e23]:
+            - link [ref=e24] [cursor=pointer]:
+              - /url: /truyen/dau-pha-bat-dau-di-xa-hac-giac-vuc-san-giet-han-phong
+              - 'img "Đấu Phá: Bắt Đầu Đi Xa Hắc Giác Vực, Săn Giết Hàn Phong" [ref=e25]'
+            - generic [ref=e26]:
+              - link [ref=e27] [cursor=pointer]:
+                - /url: /truyen/dau-pha-bat-dau-di-xa-hac-giac-vuc-san-giet-han-phong
+                - paragraph [ref=e28]: "Đấu Phá: Bắt Đầu Đi Xa Hắc Giác Vực, Săn Giết Hàn Phong"
+              - generic [ref=e29]: "【 Lợi mình 】【 Không làm bảo mẫu 】【 Thánh mẫu đường vòng 】 Tỉnh lại sau giấc ngủ, huyền tẫn người mang đặc thù hỏa linh thể, lại bị thể nội Hỏa thuộc tính năng lượng giày vò mười bốn năm! Ai có thể nghĩ tới, hắn càng là tay cầm kịch bản người xuyên việt, càng tại Đan Tháp khổ tu đến tam tinh Đấu Tông, chỉ vì nghịch thiên cải mệnh, cướp đoạt Dị hỏa Phần Quyết, đánh vỡ số mệnh nguyền rủa! Hắn biết rõ, thể nội hỏa năng giống như bom hẹn giờ, nếu không lấy Phần Quyết luyện hóa, cuối cùng chính là hôi phi yên diệt. Thế là, huyền tẫn dứt khoát cáo biệt cây mơ Tào Dĩnh, sư tôn huyền y, rời đi Đan Tháp, một mình bước vào Hắc Giác vực. Phong thành đêm khuya, hắn như quỷ mị lẻn vào Dược Hoàng phủ đệ, mục tiêu trực chỉ Hàn Phong ẩn núp Hải Tâm Diễm cùng Phần Quyết tàn thiên. Đối mặt ngang ngược càn rỡ Đấu Hoàng đỉnh phong, huyền tẫn vẻn vẹn một ngón tay điểm nhẹ, Đấu Tông uy áp như sơn nhạc lật úp, trong nháy mắt nghiền nát Hàn Phong tất cả tôn nghiêm cùng chống cự! Tại Hàn Phong hoảng sợ muốn chết trong ánh mắt, huyền tẫn không chỉ có nhẹ nhõm cướp đi Phần Quyết tàn thiên, càng mạnh mẽ hơn bóc ra hắn bản mệnh Dị hỏa Hải Tâm Diễm, cực kỳ bá đạo! Hàn Phong linh hồn thể hoảng hốt trốn đi, thê lương trong gào thét chuyển ra Hồn Điện cùng Dược Tôn Giả tên tuổi, lại chỉ đổi lấy huyền tẫn cười lạnh: “Dược Trần không phải ngươi tự tay xử lý sao?” Đấu Tông cường giả khí tức bao phủ phong thành, thần bí bóng đen đột nhiên xuất hiện, Hồn Điện tức giận, Già Nam học viện cũng bởi vậy mưa gió nổi lên! Mất đi Dị hỏa cùng nhục thân Hàn Phong, đem như thế nào tại Hồn Điện kéo dài hơi tàn? Huyền tẫn lại đem như thế nào sắp đặt, từ Dược Trần trong tay cướp đoạt Phần Quyết, triệt để thành tựu vô thượng hỏa đạo, phá vỡ toàn bộ Đấu Khí đại lục, trở thành chân chính Hỏa Thần!"
+              - generic [ref=e30]:
+                - link "Thành Vi Cao Thủ" [ref=e31] [cursor=pointer]:
+                  - /url: /tac-gia/thanh-vi-cao-thu
+                - generic [ref=e35]: 14 chương
+              - link "Đấu Phá Thương Khung" [ref=e37] [cursor=pointer]:
+                - /url: /danh-sach/dau-pha-thuong-khung
+          - generic [ref=e42]:
+            - link [ref=e43] [cursor=pointer]:
+              - /url: /truyen/dau-la-lam-ngan-thao-may-man-ta-co-hop-thanh-khi
+              - img "Đấu La, Lam Ngân Thảo? May Mắn Ta Có Hợp Thành Khí" [ref=e44]
+            - generic [ref=e45]:
+              - link [ref=e46] [cursor=pointer]:
+                - /url: /truyen/dau-la-lam-ngan-thao-may-man-ta-co-hop-thanh-khi
+                - paragraph [ref=e47]: Đấu La, Lam Ngân Thảo? May Mắn Ta Có Hợp Thành Khí
+              - generic [ref=e48]: 【 Ngụy học bá văn 】【 Nhiều nữ chính 】 Xuyên qua Đấu La Đại Lục, Võ Hồn Lam Ngân Thảo, tiên thiên hồn lực nhất cấp, cuối cùng cả đời khó mà đột phá Hồn Tôn. Đối mặt trời sập bắt đầu, la làm kích hoạt kiếp trước Vu sư trò chơi nhỏ hợp thành module. Lam Ngân Thảo + Lam Ngân Thảo = Siêu cấp Lam Ngân Thảo. Siêu cấp Lam Ngân Thảo + Siêu cấp Lam Ngân Thảo = Lam Ngân Vương. Lam Ngân Vương + Lam Ngân Hoàng đùi phải hồn cốt = Lam Cốt Hoàng thảo. ...... U Minh Linh Miêu + Bạch Hổ = U Minh Bạch Hổ. Bát Giác Huyền Băng Thảo + Liệt diễm hạnh kiều sơ + Lạnh Âm Tuyền thủy + Sí dương nước suối = Âm dương nghịch sinh đan. Hải thần Tam Xoa Kích + Tu La huyết kiếm + La Sát Ma Liêm = Lục thần Phương Thiên Kích. ...... Thiên địa vạn vật đều có thể hợp thành, huyết mạch diễn hóa, gen chân lý, tất cả trong mắt hắn lộ ra.
+              - generic [ref=e49]:
+                - link "Thanh Thiên Bạch Điểu" [ref=e50] [cursor=pointer]:
+                  - /url: /tac-gia/thanh-thien-bach-djieu
+                - generic [ref=e54]: 177 chương
+              - link "Học Bá Văn" [ref=e56] [cursor=pointer]:
+                - /url: /danh-sach/hoc-ba-van
+          - generic [ref=e61]:
+            - link [ref=e62] [cursor=pointer]:
+              - /url: /truyen/ta-chinh-la-cao-vo-than-nhan
+              - img "Ta Chính Là Cao Võ Thần Nhân" [ref=e63]
+            - generic [ref=e64]:
+              - link [ref=e65] [cursor=pointer]:
+                - /url: /truyen/ta-chinh-la-cao-vo-than-nhan
+                - paragraph [ref=e66]: Ta Chính Là Cao Võ Thần Nhân
+              - generic [ref=e67]: "Võ đạo thế giới, người người đều có thể thức tỉnh dòng! Nông phu thức tỉnh 【 Chịu khổ nhọc 】, đối với đau đớn tự thích ứng trình độ +20% Người giàu có thức tỉnh 【 Chủ nô 】, đối với người nghèo ảnh hưởng hiệu quả +10% Có người trời sinh thận lực kinh người, thức tỉnh 【 Máy bay đại vương 】, sức chịu đựng +100% Cũng có Cửu Mệnh Miêu yêu lấy được 【 A cơ bản sinh vật 】, sau khi chết cũng có thể phục sinh! 【 Người trùng sinh 】【 Người xuyên việt 】【 Chuyển thế hồn 】【 Vực Ngoại Thiên Ma 】【 Mỹ nhan thịnh thế 】【 Bên ngoài lạnh bên trong hầu 】...... Vô số dòng mang đến vô tận khả năng! Giá trị này thịnh thế, Diệp Ly thức tỉnh dòng 【 Kinh thế trí tuệ 】 【 Kinh thế trí tuệ 】: Thiên đạo thù cần! Bên ngoài đưa đại não, không cần suy xét! Bất kỳ cái gì công pháp võ kỹ, xem xét liền sẽ, một học liền thông! Bên ngoài lạnh bên trong hầu tiên tử, yêu diễm vô song ma nữ, ngộ tính kinh người đạo ngu ngốc, huyết hải thâm cừu điên bà...... Nhiều năm về sau, nhìn qua cái này võ trên đường vô số phong thái, Diệp Ly cười nói: “Ta gặp rất nhiều thiên tài, nhưng bọn hắn đều gọi ta, cánh cửa!” “Khổ tu lâu như vậy, cuối cùng để gia nhịn đến mỹ nhân kế... Cái gì gọi là tại thế gia đại tộc trong mắt, ta cái này võ đạo thiên kiêu mới là mỹ nhân?” ( Không phải viết linh tinh, tác giả chân ngũ chữ thần nhân, lịch sử chiến tích có thể tra!) Nhân vật: Tôi Thể cảnh ( Nữ chính, xem như bị Diệp Ly chiến lược cảnh giới thứ nhất! Nho nhỏ kỷ niệm một chút!), Diệp Ly ( Nam chính, chiều cao: 180 Sinh nhật: 07/16 chòm Cự Giải ), sông tịch duyệt ( Nữ chính, chiều cao: 167 Sinh nhật: 08/30 chòm Xử Nữ ), vệ muộn hi ( Nữ chính, chiều cao: 170 Sinh nhật: 10/13 chòm Thiên Bình )"
+              - generic [ref=e68]:
+                - link "Quang Diệu Đại Thiên Lục" [ref=e69] [cursor=pointer]:
+                  - /url: /tac-gia/quang-dieu-djai-thien-luc
+                - generic [ref=e73]: 330 chương
+              - link "Chơi Ngạnh" [ref=e75] [cursor=pointer]:
+                - /url: /danh-sach/choi-nganh
+          - generic [ref=e80]:
+            - link [ref=e81] [cursor=pointer]:
+              - /url: /truyen/cong-thoat-nuoc-mao-hiem-gia
+              - img "Cống Thoát Nước Mạo Hiểm Giả" [ref=e82]
+            - generic [ref=e83]:
+              - link [ref=e84] [cursor=pointer]:
+                - /url: /truyen/cong-thoat-nuoc-mao-hiem-gia
+                - paragraph [ref=e85]: Cống Thoát Nước Mạo Hiểm Giả
+              - generic [ref=e86]: Đi tới kỳ huyễn dị thế giới sau, lộ dịch nhiều lần xác nhận, mạo hiểm giả chính là một cái nguy hiểm rác rưởi nghề nghiệp. Số đông cấp thấp mạo hiểm giả từ sống không nổi nông dân, nghề nghiệp học đồ cùng thanh niên nhiệt huyết tạo thành, mà bọn hắn bình thường trong vòng một tháng liền sẽ chết đi một nửa trở lên. Hơn nữa bọn hắn tuyệt đại bộ phận không phải chết trận, mà là bởi vì đói khát, nghèo khó cùng với vết thương lây nhiễm mà chết. Nhưng lộ dễ trả là lựa chọn trở thành mạo hiểm giả. Đi chất đầy mạo hiểm giả thi thể cống thoát nước mạo hiểm. ...... 【 Ngài đã nhặt ‘ Nông phu mạo hiểm giả ’ thi thể thuộc tính, sức mạnh +1, trồng trọt +1】 【 Ngài đã nhặt ‘ Thợ rèn học đồ mạo hiểm giả ’ thi thể thuộc tính, sức mạnh +1, rèn đúc +1】 【 Ngài đã nhặt ‘1 cấp pháp sư mạo hiểm giả ’ thi thể thuộc tính, siêu phàm +10, ‘ Hoả Cầu Thuật ’*1】 ...... Nhặt thi liền có thể trở nên mạnh mẽ, ai còn ra ngoài cùng ma vật liều mạng a!
+              - generic [ref=e87]:
+                - link "Nhất Bối Tử Tiểu Thuyết Gia" [ref=e88] [cursor=pointer]:
+                  - /url: /tac-gia/nhat-boi-tu-tieu-thuyet-gia
+                - generic [ref=e92]: 208 chương
+              - link "Light Novel" [ref=e94] [cursor=pointer]:
+                - /url: /danh-sach/light-novel
+          - generic [ref=e99]:
+            - link [ref=e100] [cursor=pointer]:
+              - /url: /truyen/chien-chuy-cuong-han-nhat-phi-xam-lan
+              - 'img "Chiến Chùy: Cường Hãn Nhất Phỉ Xâm Lấn" [ref=e101]'
+            - generic [ref=e102]:
+              - link [ref=e103] [cursor=pointer]:
+                - /url: /truyen/chien-chuy-cuong-han-nhat-phi-xam-lan
+                - paragraph [ref=e104]: "Chiến Chùy: Cường Hãn Nhất Phỉ Xâm Lấn"
+              - generic [ref=e105]: Làm trong tay của ta chỉ có một cái Catachan chi nha lúc, Orcs bảo ta con tôm, hỗn độn ác ma coi ta như kiến hôi, thẩm phán tòa chó săn mắng ta là dị đoan, ta không chọn các ngươi lý. Bây giờ, phía sau của ta đứng 1 - triệu tên cấm quân lão binh, 10 - triệu đài vô úy cơ giáp, cùng với có thể lấp đầy toàn bộ lớn kẽ nứt tuyệt đối trung thành tử sĩ dòng lũ. Ngươi mới vừa nói, ngươi nên gọi ta cái gì? Guilliman , mang theo ngươi Ultramarine nhích sang bên thoáng. Hôm nay, ta Cole · Lawson, cung thỉnh Đế Hoàng thăng thiên!
+              - generic [ref=e106]:
+                - link "Mãn Thân Hoa Ảnh" [ref=e107] [cursor=pointer]:
+                  - /url: /tac-gia/man-than-hoa-anh
+                - generic [ref=e111]: 63 chương
+              - link "Diễn Sinh Đồng Người" [ref=e113] [cursor=pointer]:
+                - /url: /danh-sach/dien-sinh-dong-nguoi
+          - generic [ref=e118]:
+            - link [ref=e119] [cursor=pointer]:
+              - /url: /truyen/dong-thoi-xuyen-qua-ke-thua-van-gioi-di-san
+              - 'img "Đồng Thời Xuyên Qua: Kế Thừa Vạn Giới Di Sản" [ref=e120]'
+            - generic [ref=e121]:
+              - link [ref=e122] [cursor=pointer]:
+                - /url: /truyen/dong-thoi-xuyen-qua-ke-thua-van-gioi-di-san
+                - paragraph [ref=e123]: "Đồng Thời Xuyên Qua: Kế Thừa Vạn Giới Di Sản"
+              - generic [ref=e124]: Người tại Già Thiên thế giới, đồng thời xuyên qua chư thiên vạn giới. Ngộ tính thiên phú dung hợp, chiến lực vô hạn điệp gia. Gấp năm lần đồng cấp chiến lực, ngươi nói ta chỉ là phàm thể mà thôi, ta không chọn ngươi lý. Vạn lần đồng cấp chiến lực lúc, ngươi nên gọi ta cái gì? Chư thiên vạn giới ta đây a, đem các ngươi nguyên khí cho ta mượn a! ( Bao hàm tiểu thuyết, Anime, điện ảnh, TV thế giới )
+              - generic [ref=e125]:
+                - link "Thấu Minh Cáp Tử" [ref=e126] [cursor=pointer]:
+                  - /url: /tac-gia/thau-minh-cap-tu
+                - generic [ref=e130]: 729 chương
+              - link "Não Động Lớn" [ref=e132] [cursor=pointer]:
+                - /url: /danh-sach/nao-dong-lon
+          - generic [ref=e137]:
+            - link [ref=e138] [cursor=pointer]:
+              - /url: /truyen/ai-noi-ta-khong-phai-la-dung-dan-mao-hiem-gia
+              - img "Ai Nói Ta Không Phải Là Đứng Đắn Mạo Hiểm Giả" [ref=e139]
+            - generic [ref=e140]:
+              - link [ref=e141] [cursor=pointer]:
+                - /url: /truyen/ai-noi-ta-khong-phai-la-dung-dan-mao-hiem-gia
+                - paragraph [ref=e142]: Ai Nói Ta Không Phải Là Đứng Đắn Mạo Hiểm Giả
+              - generic [ref=e143]: "Xuyên qua đến tràn ngập cự long, tinh linh cùng mạo hiểm giả kỳ huyễn thế giới, Rance định cho mình ba đầu thiết luật: Náo nhiệt không góp, nhàn sự mặc kệ, trời tối không ra khỏi cửa. ...... Không nghĩ tới xuyên qua mấy tháng sau, đời trước chơi không đứng đắn trò chơi còn tại truy hắn. Từ đó Rance có vô cùng vô tận thể lực và vĩnh viễn không kết thúc sinh mệnh. Nhưng mà tại cái này xen lẫn mạo hiểm, mộng tưởng, tham lam, thế giới nguy hiểm, thân là mạo hiểm công hội sao chép viên hắn, chỉ muốn cuộc sống yên tĩnh, yên lặng góp nhặt thực lực, cuối cùng đi đến tràn đầy dị tộc tiểu tỷ tỷ mậu dịch chi đô thỏa thích bày ra thiên phú của mình. Nhưng mà, lúc đó đại dòng lũ vọt tới, bóng tối bao phủ đại địa, hắn cuối cùng rồi sẽ nắm lên trường kiếm, xé rách thần minh. 【 Từ mấu chốt: Chưa nóng, nhẹ nhõm thường ngày, thăng cấp lưu 】"
+              - generic [ref=e144]:
+                - link "NK Hồ NK" [ref=e145] [cursor=pointer]:
+                  - /url: /tac-gia/nk-ho-nk
+                - generic [ref=e149]: 463 chương
+              - link "Light Novel" [ref=e151] [cursor=pointer]:
+                - /url: /danh-sach/light-novel
+          - generic [ref=e156]:
+            - link [ref=e157] [cursor=pointer]:
+              - /url: /truyen/tu-dich-can-kinh-bat-dau-noi-ung-thanh-thanh
+              - img "Từ Dịch Cân Kinh Bắt Đầu, Nội Ứng Thành Thánh" [ref=e158]
+            - generic [ref=e159]:
+              - link [ref=e160] [cursor=pointer]:
+                - /url: /truyen/tu-dich-can-kinh-bat-dau-noi-ung-thanh-thanh
+                - paragraph [ref=e161]: Từ Dịch Cân Kinh Bắt Đầu, Nội Ứng Thành Thánh
+              - generic [ref=e162]: Bàng Ban quyền, Lãng Phiên Vân kiếm, Lệ Nhược Hải thương, Xích Tôn tin tay, Phong Hàn đao, Càn La mâu, Phạm Lương Cực tai, liệt chấn bắc châm, hư nếu không có roi vì thiên hạ số một? “Lãng Phiên Vân cực tại tình cực vu kiếm? Bàng Ban muốn phá toái hư không?” “Chậm đã ——” “Trước hết để cho tiểu tăng, đúc lại ta Thánh môn vinh quang.” Ma Sư cung lại đến Trung Nguyên, Hắc bảng cao thủ nhiều lần hiện, lớn minh giang hồ gió nổi mây phun. Duy Ma Môn suy thoái, hai phái lục đạo đã bị chôn thành lịch sử, thẳng đến hắn đến...... Đúc lại Thánh môn vinh quang, chúng ta không thể chối từ!
+              - generic [ref=e163]:
+                - link "Cố Chỉ Đôi Lý Mịch Thương Hoàng" [ref=e164] [cursor=pointer]:
+                  - /url: /tac-gia/co-chi-djoi-ly-mich-thuong-hoang
+                - generic [ref=e168]: 228 chương
+              - link "Võ Hiệp Huyễn Tưởng" [ref=e170] [cursor=pointer]:
+                - /url: /danh-sach/vo-hiep-huyen-tuong
+          - generic [ref=e175]:
+            - link [ref=e176] [cursor=pointer]:
+              - /url: /truyen/dau-la-ta-ech-con-chuyen-trom-duong-tam-co-duyen
+              - 'img "Đấu La: Ta Ếch Con Chuyên Trộm Đường Tam Cơ Duyên" [ref=e177]'
+            - generic [ref=e178]:
+              - link [ref=e179] [cursor=pointer]:
+                - /url: /truyen/dau-la-ta-ech-con-chuyen-trom-duong-tam-co-duyen
+                - paragraph [ref=e180]: "Đấu La: Ta Ếch Con Chuyên Trộm Đường Tam Cơ Duyên"
+              - generic [ref=e181]: "Bởi vì chửi bậy Đường Tam, tô mặc bị fan cuồng nhiệt một chùy đưa tiễn, đi tới Đấu La Đại Lục. Cũng may may mắn đã thức tỉnh tam sinh Võ Hồn, một trong số đó rõ ràng là có thể mang về đủ loại cơ duyên lữ hành ếch xanh. Fan hâm mộ hành vi, thần tượng tính tiền, tiểu ma cà bông ngươi phúc báo tới cay! Thế là, họa phong dần dần đi chệch —— Ếch con nhặt được Đường Tam mẫu thân hủ tro cốt; Lừa chạy Đường Tam muội muội; Cướp mất Đường Tam con rể kim thủ chỉ; Hao hết Đường Tam Băng Hỏa Lưỡng Nghi Nhãn; Thuận đi Đường Tam song Thần vị...... Thẳng đến bỗng dưng một ngày, ếch con mang về Đường Tam con dâu...... Làm Đường Tam không có gì cả lúc, tô mặc vỗ vỗ bả vai của đối phương: “Ngươi ít nhất còn có ta hảo huynh đệ này a.” ( Nhiều nữ, ngược ba, ngược vừa )"
+              - generic [ref=e182]:
+                - link "Kỳ Lăng" [ref=e183] [cursor=pointer]:
+                  - /url: /tac-gia/ky-lang
+                - generic [ref=e187]: 217 chương
+              - link "Diễn Sinh Đồng Người" [ref=e189] [cursor=pointer]:
+                - /url: /danh-sach/dien-sinh-dong-nguoi
+          - generic [ref=e194]:
+            - link [ref=e195] [cursor=pointer]:
+              - /url: /truyen/pham-nhan-phuc-che-dong-trung-sinh-lenh-ho-lao-to
+              - 'img "Phàm Nhân: Phục Chế Dòng, Trùng Sinh Lệnh Hồ Lão Tổ" [ref=e196]'
+            - generic [ref=e197]:
+              - link [ref=e198] [cursor=pointer]:
+                - /url: /truyen/pham-nhan-phuc-che-dong-trung-sinh-lenh-ho-lao-to
+                - paragraph [ref=e199]: "Phàm Nhân: Phục Chế Dòng, Trùng Sinh Lệnh Hồ Lão Tổ"
+              - generic [ref=e200]: "Trùng sinh Hoàng Phong cốc Lệnh Hồ lão tổ, chính vào ma đạo sáu tông tiếp cận, tông môn không người kế tục, to lớn cơ nghiệp tràn ngập nguy hiểm. May mắn lấy được phục chế tiến hóa dòng kim thủ chỉ, cẩu đạo lật bàn, ngăn cơn sóng dữ! “Phục chế hướng chi lễ 【 Ngộ tính siêu phàm 】, tiến hóa làm 【 Ngộ tính thông thiên 】” “Phục chế Hàn Lập 【 Ma đạo thiên kiêu 】, tiến hóa làm 【 Trời sinh Ma Tôn 】” “Phục chế chưởng thiên bình 【 Tốc độ thời gian trôi qua 】, tiến hóa chí bảo 【 Chưởng thiên kính 】” Ngươi có chưởng thiên bình uẩn dưỡng vạn vật, ta có chưởng thiên kính thời gian gia tốc! Ma đạo binh lâm thành hạ, ai lời Hoàng Phong cốc lão tổ không đầy đủ không chịu nổi? Bây giờ sừng sững đỉnh , là khôi phục thanh xuân, Nguyên Anh trung kỳ, người mang Cửu Linh kiếm thể, quát mắt thần quang, Đại Diễn Quyết tầng bốn viên mãn, chưởng thiên kính trấn tràng, ngự sử Kim Lôi Trúc phi kiếm Lệnh Hồ lão tổ! Ma đạo Nguyên Anh hãi nhiên biến sắc: Cái này là dưỡng lão tu sĩ, rõ ràng là Thiên Nam chiến thần! PS: Bắt đầu khôi phục thanh xuân, cướp mất Nam Cung Uyển kết đạo duyên, đánh thắng ma đạo sáu tông nhất thống Việt quốc, chân đạp Thiên Nam, tay ôm Bạo Loạn Tinh Hải, tái tạo tu tiên truyền kỳ!"
+              - generic [ref=e201]:
+                - link "Cuồng Bạo Đại Tiểu Tả" [ref=e202] [cursor=pointer]:
+                  - /url: /tac-gia/cuong-bao-djai-tieu-ta
+                - generic [ref=e206]: 126 chương
+              - link "Tiên hiệp" [ref=e208] [cursor=pointer]:
+                - /url: /danh-sach/tien-hiep
+          - generic [ref=e213]:
+            - link [ref=e214] [cursor=pointer]:
+              - /url: /truyen/hokage-ta-naruto-bat-dau-thu-duoc-luan-hoi-nhan
+              - 'img "Hokage: Ta Naruto Bắt Đầu Thu Được Luân Hồi Nhãn" [ref=e215]'
+            - generic [ref=e216]:
+              - link [ref=e217] [cursor=pointer]:
+                - /url: /truyen/hokage-ta-naruto-bat-dau-thu-duoc-luan-hoi-nhan
+                - paragraph [ref=e218]: "Hokage: Ta Naruto Bắt Đầu Thu Được Luân Hồi Nhãn"
+              - generic [ref=e219]: Xuyên qua đến mộc diệp, trở thành Uzumaki Naruto, mở ra luân hồi nhãn. Naruto không muốn lại đi đường xưa. Hokage? Người nào thích làm ai làm, ngược lại ta không làm. Giới Ninja? Người nào thích cứu vớt ai cứu vớt, ngược lại ta không cứu vớt. Các ngươi đi các ngươi Dương quan đạo, ta qua ta cầu độc mộc. Chớ quấy rầy ta!
+              - generic [ref=e220]:
+                - link "Tưởng Yếu Tiền Tiền Lữ Hành Giả" [ref=e221] [cursor=pointer]:
+                  - /url: /tac-gia/tuong-yeu-tien-tien-lu-hanh-gia
+                - generic [ref=e225]: 190 chương
+              - link "Diễn Sinh Đồng Người" [ref=e227] [cursor=pointer]:
+                - /url: /danh-sach/dien-sinh-dong-nguoi
+          - generic [ref=e232]:
+            - link [ref=e233] [cursor=pointer]:
+              - /url: /truyen/treo-may-them-diem-cua-ta-kiem-dao-vo-thuong-han
+              - img "Treo Máy Thêm Điểm, Của Ta Kiếm Đạo Vô Thượng Hạn!" [ref=e234]
+            - generic [ref=e235]:
+              - link [ref=e236] [cursor=pointer]:
+                - /url: /truyen/treo-may-them-diem-cua-ta-kiem-dao-vo-thuong-han
+                - paragraph [ref=e237]: Treo Máy Thêm Điểm, Của Ta Kiếm Đạo Vô Thượng Hạn!
+              - generic [ref=e238]: "【 Treo máy lưu 】+【 Cẩu đạo lưu 】+【 Kiếm đạo văn 】 ———————— Địa đồ: Ác Lang Sơn Đề cử đẳng cấp: 1 cấp ~10 cấp Treo máy lợi tức: Mỗi tháng 9~11 điểm kinh nghiệm, nhỏ bé xác suất rơi xuống linh thạch, linh thảo, trang bị...... Phải chăng đầu nhập một tia phân tâm, bắt đầu treo máy? ———————— Nhân vật mới nhất mặt ngoài: 【 Nhân vật 】: Lâm Trần 【 Niên linh 】: 46/458 【 Bản mệnh thần khí 】: Toái tinh kiếm (3 giai tinh lương ) 【 Cảnh giới 】: Huyền Vũ lục trọng (0.28w/1.9w) 【 Kiếm đạo 】: Ba thành kiếm ý (1.3w/4w) 【 Võ học 】: Tam chuyển Huyền Nguyên Công ( Nhị chuyển ), lôi vân kiếm pháp ( Viên mãn ), trong gió bơi ( Tiểu thành ), Kinh Thần Thứ...... 【 Treo máy 】: Cương phong đất hoang ( Đang tiến hành ) 【 Treo máy lợi tức 】: Mỗi tháng hẹn 307~329 điểm kinh nghiệm 【 Còn thừa kinh nghiệm 】: 13409 ———————————— Làm tuế nguyệt luân chuyển, biển cả thành trần, Lâm Trần đã đặt chân võ đạo chi đỉnh. “Ta bây giờ treo máy lợi tức là mỗi tháng trăm ức kinh nghiệm, hẳn là đầy đủ ta thêm điểm, đột phá võ đạo cực hạn......”"
+              - generic [ref=e239]:
+                - link "Ái Thâu Lại Tinh Tinh" [ref=e240] [cursor=pointer]:
+                  - /url: /tac-gia/ai-thau-lai-tinh-tinh
+                - generic [ref=e244]: 374 chương
+              - link "Huyền huyễn" [ref=e246] [cursor=pointer]:
+                - /url: /danh-sach/huyen-huyen
+          - generic [ref=e251]:
+            - link [ref=e252] [cursor=pointer]:
+              - /url: /truyen/tu-doc-sa-chuong-bat-dau-vo-dao-thanh-thanh
+              - img "Từ Độc Sa Chưởng Bắt Đầu Võ Đạo Thành Thánh" [ref=e253]
+            - generic [ref=e254]:
+              - link [ref=e255] [cursor=pointer]:
+                - /url: /truyen/tu-doc-sa-chuong-bat-dau-vo-dao-thanh-thanh
+                - paragraph [ref=e256]: Từ Độc Sa Chưởng Bắt Đầu Võ Đạo Thành Thánh
+              - generic [ref=e257]: Đều nói lấy độc vì võ là bàng môn tả đạo, hạn mức cao nhất thấp! Nhìn ta như thế nào thành tựu Độc Thánh! Xuyên qua đến võ đạo loạn thế, triệu tai trở thành tầng thấp nhất nông hộ chi tử. Thế gia cùng tông môn lũng đoạn hết thảy võ đạo tài nguyên. Người bình thường muốn trở thành võ giả nhất thiết phải kiếm tẩu thiên phong, thậm chí không tiếc đem tự thân tu luyện thành linh dược. Thức tỉnh “Mỗi ngày kết toán ” Mặt ngoài triệu tai, càng muốn đánh vỡ loại này lũng đoạn. Hắn lấy thân thể phàm nhân xâm nhập hiểm địa —— Chướng khí, độc tố, độc trùng, toàn bộ đều thành hắn võ đạo tài nguyên. 「 Hấp thu kim trảo Thiên Long độc tố ( Con rết ), kháng độc +1」 「 Tu luyện công pháp 《 Ngũ độc công 》, tu hành kinh nghiệm +1」 ...... Làm võ giả tầm thường còn đang vì một gốc linh thảo tranh đến ngươi chết ta sống lúc, Triệu tai đã sớm đem cả toà sơn mạch, biến thành mình tu hành bảo khố.
+              - generic [ref=e258]:
+                - link "Tựu Hội Nhất Điểm" [ref=e259] [cursor=pointer]:
+                  - /url: /tac-gia/tuu-hoi-nhat-djiem
+                - generic [ref=e263]: 6 chương
+              - link "Hệ Thống Lưu" [ref=e265] [cursor=pointer]:
+                - /url: /danh-sach/he-thong-luu
+          - generic [ref=e270]:
+            - link [ref=e271] [cursor=pointer]:
+              - /url: /truyen/thon-phe-tinh-khong-tu-de-thang-ngo-tinh-bat-dau-thanh-than
+              - 'img "Thôn Phệ Tinh Không: Từ Đề Thăng Ngộ Tính Bắt Đầu Thành Thần" [ref=e272]'
+            - generic [ref=e273]:
+              - link [ref=e274] [cursor=pointer]:
+                - /url: /truyen/thon-phe-tinh-khong-tu-de-thang-ngo-tinh-bat-dau-thanh-than
+                - paragraph [ref=e275]: "Thôn Phệ Tinh Không: Từ Đề Thăng Ngộ Tính Bắt Đầu Thành Thần"
+              - generic [ref=e276]: "Ngoài ý muốn xuyên qua đến Thôn Phệ Tinh Không thế giới, lục Lăng Phi vốn cho là mình có thể một đường quật khởi, chưa từng nghĩ ngộ tính của hắn cùng thiên phú thực sự quá kém, cũng may đại nạn sắp tiến đến, hắn kim thủ chỉ cuối cùng tới. Mỗi luyện thành một môn bí pháp liền có thể đề thăng ngộ tính, hơn nữa ngộ tính của hắn đề thăng vô thượng hạn. Từ đó về sau, lục Lăng Phi bắt đầu tìm kiếm bí pháp đề thăng ngộ tính con đường, tại Nguyên Thủy Vũ Trụ, tại biển vũ trụ lưu lại rất nhiều truyền thuyết. Nhân vật: Lục Lăng Phi ( Nam chính, không có cái gì là chuyên cần khổ luyện làm không được , nếu có, vậy thì thêm điểm, thêm điểm!), La Phong ( Nam phối, La thành chủ )"
+              - generic [ref=e277]:
+                - link "Khinh Huỳnh" [ref=e278] [cursor=pointer]:
+                  - /url: /tac-gia/khinh-huynh
+                - generic [ref=e282]: 334 chương
+              - link "Sát Phạt Quả Đoán" [ref=e284] [cursor=pointer]:
+                - /url: /danh-sach/sat-phat-qua-doan
+          - generic [ref=e289]:
+            - link [ref=e290] [cursor=pointer]:
+              - /url: /truyen/nguoi-tai-dau-la-viet-nhat-ky-nhan-vat-nu-dien-cuong-duoi-nguoc
+              - img "Người Tại Đấu La Viết Nhật Ký, Nhân Vật Nữ Điên Cuồng Đuổi Ngược" [ref=e291]
+            - generic [ref=e292]:
+              - link [ref=e293] [cursor=pointer]:
+                - /url: /truyen/nguoi-tai-dau-la-viet-nhat-ky-nhan-vat-nu-dien-cuong-duoi-nguoc
+                - paragraph [ref=e294]: Người Tại Đấu La Viết Nhật Ký, Nhân Vật Nữ Điên Cuồng Đuổi Ngược
+              - generic [ref=e295]: "Tô đêm xuyên qua Đấu La Đại Lục, khóa lại nhật ký hệ thống, viết nhật ký liền có thể trở nên mạnh mẽ. Cùng thời khắc đó. Thiên Nhận Tuyết, Bỉ Bỉ Đông, Hồ Liệt Na, Chu Trúc Thanh, Ninh Vinh Vinh...... Toàn bộ đại lục đỉnh tiêm nữ hồn sư, lại đều thu đến dành riêng 【 Nhật ký phó bản 】 Khi nhìn đến tương lai mình kết cục bi thảm, chư nữ dần dần thức tỉnh, thề phải cải biến đây hết thảy. Thiên Nhận Tuyết: “Thần vị phá toái? Gia gia hiến tế? Không! Ta nhất định phải thay đổi đây hết thảy.” Bỉ Bỉ Đông: “Ngọc Tiểu Cương lừa gạt tình cảm của ta? Cũng bởi vì đệ tử của hắn muốn đẩy ta vào chỗ chết?” Hồ Liệt Na: “Ta là yêu nhau não? Thích Đường Tam? Phản bội lão sư? Cái này sao có thể? Nhân gia yêu thích rõ ràng là tô đêm tốt a.” Ninh Vinh Vinh: “Cái gì? Tông môn bị diệt, kiếm gãy xương vỡ, cũng bởi vì đầu tư Đường Tam? Đường Tam, ta với ngươi không đội trời chung!” A Ngân: “Nhi tử ta vậy mà không phải nhi tử ta? Vậy phải tái sinh một cái sao? Cùng ai sinh hảo đâu?” Theo nhật ký không ngừng đổi mới, thăng cấp, chư nữ thu được đại lượng ban thưởng, bánh răng vận mệnh triệt để đảo ngược. Làm Đường Tam tràn đầy tự tin, muốn tại phiến đại lục này thiết lập thuộc về mình Đường Môn lúc, lại phát hiện đại lục đã không hắn đất lập thân. Nhìn xem kia từng cái phối trí nghịch thiên cùng thế hệ hồn sư, càng là lâm vào trầm mặc cùng sâu đậm bản thân hoài nghi. “Ba mươi năm Hà Đông ba mươi năm Hà Tây...... Hợp lấy chỉ có một mình ta còn tại Tân Thủ thôn? Ta treo là thể nghiệm bản đúng không?” Đường Hạo càng là khóc không ra nước mắt: “Tô đêm là người tốt, hắn giúp ta sống lại A Ngân, có thể...... A Ngân tại sao cùng hắn chạy a?”"
+              - generic [ref=e296]:
+                - link "Lạt Sao Ba La Mật" [ref=e297] [cursor=pointer]:
+                  - /url: /tac-gia/lat-sao-ba-la-mat
+                - generic [ref=e301]: 190 chương
+              - link "Đấu La Đại Lục" [ref=e303] [cursor=pointer]:
+                - /url: /danh-sach/dau-la-dai-luc
+          - generic [ref=e308]:
+            - link [ref=e309] [cursor=pointer]:
+              - /url: /truyen/dau-la-hoac-vu-hao-song-xuyen-tuyet-the-long-vuong
+              - 'img "Đấu La: Hoắc Vũ Hạo Song Xuyên Tuyệt Thế Long Vương" [ref=e310]'
+            - generic [ref=e311]:
+              - link [ref=e312] [cursor=pointer]:
+                - /url: /truyen/dau-la-hoac-vu-hao-song-xuyen-tuyet-the-long-vuong
+                - paragraph [ref=e313]: "Đấu La: Hoắc Vũ Hạo Song Xuyên Tuyệt Thế Long Vương"
+              - generic [ref=e314]: "( Phản Đường Tam, đấu hai cùng đấu tam đôi xuyên văn ) Hoắc Vũ Hạo, Đấu La Đại Lục từ từ bay lên tân tinh, vạn năm qua duy nhất vận mệnh chi tử, ngoài ý muốn thu được xuyên qua thời không chi lực. Làm Hoắc Vũ Hạo từ tiểu hưởng thụ lấy Long Vương truyền thuyết thời đại đủ loại tài nguyên cùng thuốc bổ, hắn tiên thiên hồn lực còn có thể chỉ có nhất cấp sao? Làm Hoắc Vũ Hạo biết mình bạn cùng phòng vương đông là thân nữ nhi, hơn nữa chính là vợ tương lai của mình sau, hắn nên như thế nào đối mặt? Phía trước đạp Tuyệt Thế Đường Môn, song sinh Võ Hồn phong mang sơ lộ, sau dò xét Long Vương truyền thuyết, hồn linh huyền bí, đấu khải thần kỹ vào hết trong túi. Làm Đường Tam tính toán lấy Thần giới ý chí quan hệ hắn trưởng thành lúc, Hoắc Vũ Hạo lần này chỉ có cười lạnh: “Vận mệnh của ta, cần gì phải người khác an bài?!” Nhân vật: Hoắc Vũ Hạo ( Nam chính, sinh nhật: 01/04 chòm Ma Kết )"
+              - generic [ref=e315]:
+                - link "Khứ Thiên Tam Xích" [ref=e316] [cursor=pointer]:
+                  - /url: /tac-gia/khu-thien-tam-xich
+                - generic [ref=e320]: 413 chương
+              - link "Tuyệt Thế Đường Môn" [ref=e322] [cursor=pointer]:
+                - /url: /danh-sach/tuyet-the-duong-mon
+          - generic [ref=e327]:
+            - link [ref=e328] [cursor=pointer]:
+              - /url: /truyen/dong-thoi-xuyen-qua-tu-quy-bi-bat-dau-menh-do-hanh-gia
+              - 'img "Đồng Thời Xuyên Qua: Từ Quỷ Bí Bắt Đầu Mệnh Đồ Hành Giả" [ref=e329]'
+            - generic [ref=e330]:
+              - link [ref=e331] [cursor=pointer]:
+                - /url: /truyen/dong-thoi-xuyen-qua-tu-quy-bi-bat-dau-menh-do-hanh-gia
+                - paragraph [ref=e332]: "Đồng Thời Xuyên Qua: Từ Quỷ Bí Bắt Đầu Mệnh Đồ Hành Giả"
+              - generic [ref=e333]: "Chư thiên vạn giới, đồng thời xuyên qua. Thanh xuân kẻ ngu thiếu niên sẽ không mộng thấy mặt nạ kẻ ngu. Làm chủ nghĩa duy vật thiên sứ trông thấy thần thoại sinh vật. Bây giờ đăng tràng chính là sử thượng tối ven đường đối chiến hiện đại tối ven đường. Nếu như Hogwarts ngoài học viện mời Raya Lucaria giáo sư ngoại ngữ lão sư. Đón vĩnh hằng liệt dương long trọng đào vong a. Túc na, ngươi đi đánh quỷ bí chi chủ. Thiên phú cùng hưởng, năng lực cùng hưởng, thể chất cùng hưởng, tiêu cực...... Vì sao kêu ngươi đem mất thương chứng cùng hưởng cho ta?! Cô độc, phân liệt, cách nhóm tức tử. Nhưng không việc gì, chỉ có “Chúng ta ” . Ta, đều là ta. Hoàn vũ nạn châu chấu? Đại khái là vui sướng nhân tai a. Kính nhờ, một cái khác ta! ............ Đã đề cập tới thế giới: Quỷ bí chi chủ, sụp đổ · Honkai Starrail, Jujutsu Kaisen, Onepunch-Man, pháp vòng. Sắp đề cập tới thế giới ( Tạm định ): Harry Potter, long tộc, siêu thần học viện, Re0, du hí nhân sinh linh...... Nhân vật: Chớ Ryan ( Nam chính, sinh nhật: 05/11 chòm Kim Ngưu )"
+              - generic [ref=e334]:
+                - link "Tư Trai Phan Tiên Thông" [ref=e335] [cursor=pointer]:
+                  - /url: /tac-gia/tu-trai-phan-tien-thong
+                - generic [ref=e339]: 122 chương
+              - link "Não Động Lớn" [ref=e341] [cursor=pointer]:
+                - /url: /danh-sach/nao-dong-lon
+          - generic [ref=e346]:
+            - link [ref=e347] [cursor=pointer]:
+              - /url: /truyen/dong-thoi-xuyen-qua-tu-hokage-bat-dau-danh-xuyen-qua-tong-man-khu
+              - 'img "Đồng Thời Xuyên Qua: Từ Hokage Bắt Đầu Đánh Xuyên Qua Tổng Mạn Khu" [ref=e348]'
+            - generic [ref=e349]:
+              - link [ref=e350] [cursor=pointer]:
+                - /url: /truyen/dong-thoi-xuyen-qua-tu-hokage-bat-dau-danh-xuyen-qua-tong-man-khu
+                - paragraph [ref=e351]: "Đồng Thời Xuyên Qua: Từ Hokage Bắt Đầu Đánh Xuyên Qua Tổng Mạn Khu"
+              - generic [ref=e352]: "Đồng thời xuyên qua 99 thế giới series, người tiễn đưa ngoại hiệu “Thành ca ” , ngoại quải chính là chính mình. Hokage dương thành: Cái gì! Đậu đỏ là lão sư ta? Con rắn kia di chẳng phải là...... Ác ma thú dương thành: Ta chỉ muốn làm một cái hiền lành ác ma thú, nhưng mà bị tuyển triệu hài tử đầu có hố a! Hải tặc dương thành: Nami là ta nghĩa muội? Một quyền dương thành: Cái gì? Ta là xúc tu quái, cái kia không sao...... Tử thần, Hải tặc , Hokage, Digimon, Pokemon, thất nghiệp chuyển sinh, mắt cháy Shana, tóm lại rất nhiều, nghĩ cái kia viết vậy đi......"
+              - generic [ref=e353]:
+                - link "Hàm Ngư Phối Phạn" [ref=e354] [cursor=pointer]:
+                  - /url: /tac-gia/ham-ngu-phoi-phan
+                - generic [ref=e358]: 881 chương
+              - link "Chư Thiên Vô Hạn" [ref=e360] [cursor=pointer]:
+                - /url: /danh-sach/chu-thien-vo-han
+          - generic [ref=e365]:
+            - link [ref=e366] [cursor=pointer]:
+              - /url: /truyen/gia-toc-tu-tien-tu-ton-dao-qua-giup-ta-truong-sinh
+              - 'img "Gia Tộc Tu Tiên: Tử Tôn Đạo Quả Giúp Ta Trường Sinh" [ref=e367]'
+            - generic [ref=e368]:
+              - link [ref=e369] [cursor=pointer]:
+                - /url: /truyen/gia-toc-tu-tien-tu-ton-dao-qua-giup-ta-truong-sinh
+                - paragraph [ref=e370]: "Gia Tộc Tu Tiên: Tử Tôn Đạo Quả Giúp Ta Trường Sinh"
+              - generic [ref=e371]: Trần Lương sao xuyên qua tu tiên thế giới bắt đầu liền biết mình có kim thủ chỉ tại, thẳng đến mòn hết toàn bộ khí phách bắt đầu thỏa hiệp lấy vợ sinh con một khắc này mới thành công kích hoạt. Sáng tạo Trần thị gia tộc, từ một cái linh mạch cấp một bắt đầu, trải qua diệt tộc nguy cơ, từng có leo lên người khác gặp bạch nhãn, tại trong khe hẹp sinh tồn mọi việc đều thuận lợi, một lần nguy cơ đi qua giấu ở phía sau màn, mượn danh nghĩa gia tộc Linh thú danh nghĩa dẫn dắt đi tới tu tiên thế giới đỉnh tiêm Tiên Tộc liệt kê. Cùng rất nhiều Tiên Tộc tranh bá thời điểm, chúng người mới biết được, lão tổ dĩ nhiên thẳng đến đều tại! Tộc nhân người có linh căn chiếu rọi đạo nguyên Linh địa một gốc cây giống, tộc nhân chết thời điểm chính là Trần Lương sao thu hoạch thời điểm, từng có ranh giới bóng tối bồi hồi, cũng có qua không phải đã trở nên bất đắc dĩ. Mượn nhờ đạo nguyên Linh địa, bồi dưỡng tộc nhân, tối tốt lão tổ Trần Lương sao, vấn đỉnh tiên đạo chi đỉnh.
+              - generic [ref=e372]:
+                - link "Tiên Nhân Vô Sơn" [ref=e373] [cursor=pointer]:
+                  - /url: /tac-gia/tien-nhan-vo-son
+                - generic [ref=e377]: 143 chương
+              - link "Sắp Đặt Lưu" [ref=e379] [cursor=pointer]:
+                - /url: /danh-sach/sap-dat-luu
+          - generic [ref=e384]:
+            - link [ref=e385] [cursor=pointer]:
+              - /url: /truyen/vo-dong-ta-bat-dau-danh-dau-than-ky
+              - 'img "Võ Động: Ta Bắt Đầu Đánh Dấu Thần Kỹ" [ref=e386]'
+            - generic [ref=e387]:
+              - link [ref=e388] [cursor=pointer]:
+                - /url: /truyen/vo-dong-ta-bat-dau-danh-dau-than-ky
+                - paragraph [ref=e389]: "Võ Động: Ta Bắt Đầu Đánh Dấu Thần Kỹ"
+              - generic [ref=e390]: "Lạc hành xuyên qua từ Vũ Động Càn Khôn, người khác khổ luyện mười năm, không bằng hắn đánh dấu một ngày, bắt đầu vui xách “Đại Thôn Phệ Thuật ” , từ đây tu luyện như uống nước. Hắn vốn định điệu thấp phát dục, thế nhưng kịch bản không cho phép, nhìn xem tương lai Võ Tổ Lâm Động còn đang vì mấy khối dương Nguyên thạch phát sầu, Lạc hành thở dài, ném qua đi một bình đan dược: “Động tử, cầm lấy đi, đừng khách khí.” Nhìn xem thanh lãnh tiên tử Lăng Thanh Trúc vẫn là bị vận mệnh trêu cợt, Lạc hành sờ cằm một cái: “Nội dung cốt truyện này...... Tính toán, không thay đổi , bất quá, để ta tới a.” ...... Lăng Thanh Trúc: Hỗn đản này là ta mệnh trung chú định đạo lữ, cũng là duy nhất ma chướng. Ứng Hoan Hoan: Hỗn đản, trộm tâm ta, còn trộm tỷ tỷ của ta ? Thanh Đàn: Lạc hành ca ca, ngươi đã nói muốn vĩnh viễn bảo hộ ta ...... ...... Từ vương triều Đại Viêm đến Yêu vực, lại đến cái kia Luân Hồi phần cuối, Lạc hành vô địch hiện thế Làm Dị Ma Hoàng tái hiện, thiên địa khấp huyết, Lạc hành bước ra một bước: “Thế gian này độc tôn, duy ta một người!” ...... 【 Nhiều nữ chính 】【 Hệ thống 】【 Thiên tài 】【 Xuyên qua · Thai xuyên 】【 Đến đại thiên thế giới 】【 Vũ Động Càn Khôn 】【 Trí thông minh tại tuyến 】 【 Muốn nhìn đơn nữ chính có thể không cần nhìn , trong sách có chút thiết lập là chính ta làm cho 】 【 Chú: Thần kỹ cùng vĩnh sinh Tam Thiên Đại Đạo không quan hệ, đơn thuần nói hùa, thần kỹ thuần bản gốc 】 Nhân vật: Ứng Hoan Hoan ( Nữ chính, Đạo Tông thiên kim Đạo Tông thiên điện thân truyền đệ tử Băng Chủ chuyển thế ), Lâm Động ( Nam phối, Võ Tổ ), Lăng Thanh Trúc ( Nữ chính, Cửu Thiên Thái Thanh Cung thiếu cung chủ Lạc hành người yêu ), Lâm Thanh Đàn ( Nữ chính, Lạc hành người yêu Lâm Động muội muội ), Lạc hành ( Nam chính, Lạc gia thiếu chủ Thanh Trúc nam nhân Thanh Đàn người yêu )"
+              - generic [ref=e391]:
+                - link "Thâu Phủng Thì Gian Chử Tửu Hát" [ref=e392] [cursor=pointer]:
+                  - /url: /tac-gia/thau-phung-thi-gian-chu-tuu-hat
+                - generic [ref=e396]: 0 chương
+              - link "Nhẹ Nhõm" [ref=e398] [cursor=pointer]:
+                - /url: /danh-sach/nhe-nhom
+        - generic [ref=e402]:
+          - generic [ref=e412]:
+            - textbox [ref=e414]: "1"
+            - generic [ref=e415]: /261
+          - link [disabled] [ref=e417] [cursor=pointer]:
+            - /url: "?page=2"
+          - link [ref=e421] [cursor=pointer]:
+            - /url: "?page=261"
+    - contentinfo [ref=e426]:
+      - generic [ref=e427]:
+        - img "Logo" [ref=e428]
+        - generic [ref=e429]: Truyện 100đ là nền tảng mở trực tuyến, miễn phí đọc truyện chữ được đóng góp nội dung từ các tác giả viết truyện và các dịch giả convert, dịch truyện, rất nhiều truyện hay và nổi bật được cập nhật nhanh nhất với đủ các thể loại tiên hiệp, kiếm hiệp, huyền ảo
+  - alert [ref=e430]

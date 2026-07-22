@@ -120,14 +120,29 @@ class MetruyenchuBackend extends NovelBackend {
 
   // ---------------------------------------------------------------- Truyện
 
+  /// Backend có hai endpoint danh sách, **không cái nào làm được cả hai việc**:
+  ///
+  /// | Endpoint | Thứ tự | Lọc `status`/`categories` |
+  /// |----------|--------|---------------------------|
+  /// | `book/latest` | `updatedAt` giảm dần (mới cập nhật) | ❌ bỏ qua sạch |
+  /// | `book` | `createdAt` giảm dần (mới đăng) | ✅ |
+  ///
+  /// Web `metruyenchu.co/danh-sach/truyen-moi` dùng `book/latest`, nên khi
+  /// người dùng chưa bật bộ lọc nào ta cũng dùng nó để danh sách khớp web.
+  /// Bật lọc thì buộc phải quay về `book` (đổi luôn thứ tự — hạn chế của API,
+  /// mọi tham số `sort`/`order` đều bị server làm ngơ).
   @override
   Future<List<Story>> fetchStories(
       {required StoryFilter filter, int page = 1}) async {
-    final query = <String, dynamic>{'limit': _pageSize, 'page': page};
     final status = _statusValue(filter.status);
-    if (status != null) query['status'] = status;
-    if (filter.category.id.isNotEmpty) query['categories'] = filter.category.id;
-    final data = await _get('book', query);
+    final category = filter.category.id;
+    final filtered = status != null || category.isNotEmpty;
+    final data = await _get(filtered ? 'book' : 'book/latest', {
+      'limit': _pageSize,
+      'page': page,
+      'status': ?status,
+      if (category.isNotEmpty) 'categories': category,
+    });
     return _mapList(data, Story.fromJson);
   }
 

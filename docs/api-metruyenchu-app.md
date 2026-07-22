@@ -59,10 +59,29 @@ obfuscate** — còn nguyên tên class/method/file Dart). Giải nén từ
 
 | Method | Path |
 |--------|------|
-| GET | `/api/book` — list, dùng cho `getLatestUpdatesBooks`, `getNewBooks`, `getBooksInCategory` |
+| GET | `/api/book` — list **mới đăng** (`createdAt` ↓), `getNewBooks` / `getBooksInCategory` |
+| GET | `/api/book/latest` — list **mới cập nhật** (`updatedAt` ↓), `getLatestUpdatesBooks` |
 | GET | `/api/book/id/{id}` — `getBookDetail` |
 | GET | `/api/book/search/{keyword}` — search |
 | GET | `/api/book/leaderboard/{type}` — `getLeaderboard`, `getTopBooks`, `getTopBooksWeek` |
+
+#### ⚠️ Hai endpoint list không thay thế được cho nhau
+
+| | `/api/book` | `/api/book/latest` |
+|---|---|---|
+| Thứ tự | `createdAt` giảm dần (**mới đăng**) | `updatedAt` giảm dần (**mới cập nhật**) |
+| `status`, `categories` | ✅ lọc được | ❌ **bỏ qua sạch** |
+| `sort`, `order`, `sortBy`, `orderBy`, `time`, `offset` | ❌ server làm ngơ hết | ❌ |
+| Chỉ nhận | `limit`, `page` + bộ lọc | `limit`, `page` |
+
+Web `metruyenchu.co/danh-sach/truyen-moi` (Next.js SSR, gọi API phía server nên
+DevTools **không** thấy request) dùng **`/api/book/latest`** — đã đối chiếu:
+20 mục trang web trùng khít `book/latest[8..19]` đúng thứ tự (trang web là bản
+cache ISR nên trễ 8 mục).
+
+App vì thế chọn endpoint theo bộ lọc — xem
+[`MetruyenchuBackend.fetchStories`](../metruyen_moi/lib/services/backends/metruyenchu_backend.dart),
+test: [`metruyenchu_list_endpoint_test.dart`](../metruyen_moi/test/metruyenchu_list_endpoint_test.dart).
 
 ### Category — `category_api_source.dart`
 
@@ -123,10 +142,11 @@ Giá trị enum tìm thấy trong snapshot:
 | `BookSortingType` / `ChapterSortingType` | `new`, `view`, `like`, `update`, `updated`, `createdAt`, `updatedAt`, `totalViews`, `totalLikes`, `lastChapter` |
 | leaderboard `time` | `day`, `week`, `month`, `year`, `all` |
 
-> ⚠️ Chưa xác nhận được mapping chính xác enum → endpoint nào nhận param nào.
-> String pool của AOT bị xáo trộn theo hash nên không suy ra được thứ tự.
-> Muốn chắc thì phải chạy app + proxy (mitmproxy) hoặc decompile `libapp.so` bằng
-> Blutter/reFlutter.
+> ⚠️ Các enum trên moi từ string pool AOT, **không** suy ra được cái nào đi với
+> endpoint nào. Đã test thực tế trên `/api/book`: `sort`, `order`, `sortBy`,
+> `orderBy`, `time`, `offset`, `bookType` **đều bị server làm ngơ** — kết quả y
+> hệt khi không truyền. Chỉ `limit`, `page`, `status`, `categories` có tác dụng.
+> Muốn sắp theo tiêu chí khác phải đổi endpoint (xem bảng ở mục Book).
 
 ---
 
