@@ -66,9 +66,14 @@ class GlassCard extends StatelessWidget {
     // góc, nhưng không cắt mất shadow (shadow vẽ ở lớp ngoài).
     if (clip) content = ClipRRect(borderRadius: radius, child: content);
 
+    final base = isInset ? card.inset : card.base;
+
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: isInset ? card.inset : card.base,
+        // ⚠️ BoxDecoration BỎ QUA `color` khi có `gradient`. Nên hero phải trộn
+        // sẵn tint vào nền đục (xem dưới), chứ không đặt cả hai rồi tưởng nền
+        // vẫn còn — chữ sẽ nằm trên lớp wash trong suốt và mất tương phản.
+        color: style == GlassCardStyle.hero ? null : base,
         borderRadius: radius,
         border: Border.all(
           color: switch (style) {
@@ -82,12 +87,17 @@ class GlassCard extends StatelessWidget {
           GlassCardStyle.card => card.shadow,
           GlassCardStyle.inset => null,
         },
-        // Hero: wash accent chéo mờ dần để dẫn mắt, không phải để trang trí.
+        // Hero: wash accent chéo mờ dần, nhưng **trộn lên nền đục** nên mọi
+        // điểm vẫn là màu đặc -> chữ luôn đủ tương phản.
         gradient: style == GlassCardStyle.hero
             ? LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
-                colors: [card.tint18, card.tint10, Colors.transparent],
+                colors: [
+                  Color.alphaBlend(card.tint18, base),
+                  Color.alphaBlend(card.tint10, base),
+                  base,
+                ],
               )
             : null,
       ),
