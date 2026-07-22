@@ -341,7 +341,7 @@ quét `readings` (gender 1 & 2, trang 1) và khớp `book_id` để lấy chươ
 | Bảng xếp hạng | GET | `/books/ranking?gender=&type=&month=&year=` | — |
 | Chi tiết truyện | GET | `/books/{id}` | — |
 | Danh sách chương | GET | `/chapters?filter[book_id]=` | — |
-| Nội dung chương | GET | `/chapters/{id}?hash=` | — |
+| Nội dung chương | GET | `/chapters/{id}` | — |
 | Đăng nhập | POST | `/auth/login` | — |
 | Tài khoản | GET | `/account` | ✅ |
 | Danh sách đang đọc | GET | `/readings?...&user_id=` | ✅ |
