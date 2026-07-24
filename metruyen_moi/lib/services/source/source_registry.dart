@@ -1,5 +1,6 @@
 import '../sources/metruyencv/metruyencv_backend.dart';
 import '../sources/metruyenchu/metruyenchu_backend.dart';
+import '../sources/truyendichfull/truyendichfull_backend.dart';
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -10,7 +11,11 @@ import 'novel_source.dart';
 class SourceRegistry {
   SourceRegistry._();
 
-  static const List<NovelSource> all = [kMetruyenChuSource, kMetruyenCvSource];
+  static const List<NovelSource> all = [
+    kMetruyenChuSource,
+    kMetruyenCvSource,
+    kTruyenDichFullSource,
+  ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
   static const NovelSource fallback = kMetruyenChuSource;

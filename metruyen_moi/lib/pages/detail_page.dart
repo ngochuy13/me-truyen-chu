@@ -152,8 +152,7 @@ class _DetailPageState extends State<DetailPage> {
           api: widget.api,
           prefs: widget.prefs,
           chapterId: chapterId,
-          bookId: _story.id,
-          storyName: _story.name,
+          book: _story,
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/category.dart';
 import '../theme/reader/reader_settings.dart';
 import 'api_types.dart';
+import 'local_readings.dart';
 import 'reading_progress.dart';
 import 'source/novel_source.dart';
 import 'source/source_registry.dart';
@@ -97,6 +98,10 @@ class Prefs {
   // ----- Chỗ đọc dở trong chương -----
 
   late final ReadingProgressStore progress = ReadingProgressStore(_sp);
+
+  // ----- Danh sách "Đang đọc" cục bộ (nguồn không đồng bộ máy chủ) -----
+
+  late final LocalReadingsStore localReadings = LocalReadingsStore(_sp);
 
   // ----- Phiên đăng nhập (tách riêng theo từng nguồn truyện) -----
   //

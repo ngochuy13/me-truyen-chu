@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
+import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
@@ -21,16 +22,16 @@ class ReaderPage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
   final String chapterId;
-  final String bookId;
-  final String storyName;
+
+  /// Truyện đang đọc — mang cả ảnh chụp gọn để ghi vào "Đang đọc" cục bộ.
+  final Story book;
 
   const ReaderPage({
     super.key,
     required this.api,
     required this.prefs,
     required this.chapterId,
-    required this.bookId,
-    required this.storyName,
+    required this.book,
   });
 
   @override
@@ -75,7 +76,7 @@ class _ReaderPageState extends State<ReaderPage> {
       controller: _scroll,
       store: widget.prefs.progress,
       source: widget.api.source,
-      bookId: widget.bookId,
+      bookId: widget.book.id,
     );
     _loadNav();
     _load();
@@ -90,7 +91,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Future<void> _loadNav() async {
     try {
-      final nav = await widget.api.fetchChapterSelectList(widget.bookId);
+      final nav = await widget.api.fetchChapterSelectList(widget.book.id);
       if (mounted) setState(() => _nav = nav);
     } on ApiException {
       // Không sao — chỉ mất nút chuyển chương.
@@ -107,8 +108,9 @@ class _ReaderPageState extends State<ReaderPage> {
       if (!mounted) return;
       setState(() => _content = content);
       if (_scroll.hasClients) _scroll.jumpTo(0);
-      // Ghi nhận vào lịch sử đọc trên máy chủ (nếu đã đăng nhập).
-      widget.api.trackReading(widget.bookId, _chapterId, content.index);
+      // Ghi nhận "đang đọc": nguồn đồng bộ -> lên máy chủ, nguồn không đồng bộ
+      // -> lưu cục bộ. Facade tự chọn theo khả năng của nguồn.
+      widget.api.recordReading(widget.book, _chapterId, content.index);
       // Cố ý không `await`: khung hình chỉ dựng được sau khi `_load` nhả
       // luồng và `_loading` về false — chờ ở đây là kẹt cứng ở vòng quay.
       unawaited(_keeper.restore(_chapterId));
@@ -153,7 +155,7 @@ class _ReaderPageState extends State<ReaderPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.storyName,
+              widget.book.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 14, color: onBg),

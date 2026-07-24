@@ -36,12 +36,16 @@ class _ReadingPageState extends State<ReadingPage> {
   String? _error;
   bool _loadedForSession = false;
 
+  /// Nguồn không đồng bộ máy chủ -> "Đang đọc" lấy từ danh sách cục bộ, không
+  /// cần đăng nhập.
+  bool get _local => !widget.api.can.readingSync;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
     widget.auth.addListener(_onAuthChanged);
-    if (widget.auth.isLoggedIn) {
+    if (_local || widget.auth.isLoggedIn) {
       _loadedForSession = true;
       _loadMore();
     }
@@ -113,15 +117,8 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Widget _buildBody() {
-    if (!widget.api.can.readingSync) {
-      return EmptyView(
-        icon: Icons.cloud_off_outlined,
-        message:
-            'Nguồn ${widget.api.source.label} không đồng bộ\n'
-            'tiến độ đọc lên máy chủ.',
-      );
-    }
-    if (!widget.auth.isLoggedIn) {
+    // Nguồn đồng bộ máy chủ thì cần đăng nhập; nguồn cục bộ đọc được ngay.
+    if (!_local && !widget.auth.isLoggedIn) {
       return const EmptyView(
         icon: Icons.lock_outline,
         message:

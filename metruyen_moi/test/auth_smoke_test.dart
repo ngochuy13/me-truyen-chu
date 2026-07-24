@@ -25,7 +25,7 @@ void main() {
     final book = stories.firstWhere((s) => s.latestIndex > 0);
     final chapters = await api.fetchChapters(book.id);
     final chapter = chapters.first;
-    await api.trackReading(book.id, chapter.id, chapter.index);
+    await api.recordReading(book, chapter.id, chapter.index);
 
     // Phải thật sự xuất hiện trong "Đang đọc" — server chỉ ghi nhận khi body
     // POST có `currentChapter`, thiếu nó thì vẫn 200 mà danh sách rỗng.

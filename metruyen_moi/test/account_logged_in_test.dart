@@ -44,8 +44,11 @@ void main() {
 
     expect(tester.takeException(), isNull, reason: 'lỗi bố cục khi đã login');
     expect(find.text('Nguồn truyện'), findsOneWidget);
-    expect(find.text('Đăng xuất'), findsOneWidget);
     expect(find.text('Người đọc'), findsOneWidget);
+
+    // "Đăng xuất" nằm cuối danh sách nguồn (dài dần theo số nguồn) -> cuộn tới.
+    await tester.scrollUntilVisible(find.text('Đăng xuất'), 300);
+    expect(find.text('Đăng xuất'), findsOneWidget);
 
     api.dispose();
   });

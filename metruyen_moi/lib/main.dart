@@ -48,7 +48,10 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
   @override
   void initState() {
     super.initState();
-    _api = MeTruyenApi(source: widget.prefs.source);
+    _api = MeTruyenApi(
+      source: widget.prefs.source,
+      localReadings: widget.prefs.localReadings,
+    );
     _auth = AuthController(api: _api, prefs: widget.prefs);
     // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
     _api.onSourceChanged = () {

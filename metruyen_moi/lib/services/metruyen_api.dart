@@ -5,6 +5,7 @@ import '../models/chapter_content.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
 import 'api_types.dart';
+import 'local_readings.dart';
 import 'novel_backend.dart';
 import 'source/novel_source.dart';
 import 'source/source_capabilities.dart';
@@ -18,13 +19,19 @@ export 'source/source_registry.dart';
 /// Facade nguồn truyện: giữ nguồn đang chọn và chuyển tiếp mọi lời gọi tới
 /// [NovelBackend] của nó. Toàn bộ UI chỉ nói chuyện với lớp này.
 class MeTruyenApi {
-  MeTruyenApi({NovelSource? source})
-    : _source = source ?? SourceRegistry.fallback {
+  MeTruyenApi({NovelSource? source, LocalReadingsStore? localReadings})
+    : _source = source ?? SourceRegistry.fallback,
+      // ignore: prefer_initializing_formals — tên tham số public khác tên field private
+      _localReadings = localReadings {
     _impl = _build(_source);
   }
 
   NovelSource _source;
   late NovelBackend _impl;
+
+  /// Lịch sử đọc cục bộ — dùng cho nguồn không đồng bộ máy chủ. `null` trong
+  /// vài test không cần tới "Đang đọc".
+  final LocalReadingsStore? _localReadings;
 
   /// Gọi khi đổi nguồn -> lớp UI dựng lại danh sách theo nguồn mới.
   void Function()? onSourceChanged;
@@ -119,17 +126,37 @@ class MeTruyenApi {
 
   Future<AppUser> fetchAccount() => _impl.fetchAccount();
 
-  Future<void> trackReading(
-    String bookId,
-    String chapterId,
-    int chapterIndex,
-  ) => _impl.trackReading(bookId, chapterId, chapterIndex);
+  /// Ghi nhận vừa đọc một chương. Nguồn đồng bộ máy chủ -> đẩy lên server;
+  /// nguồn không đồng bộ -> lưu vào danh sách "Đang đọc" cục bộ, nhờ đó tab
+  /// "Đang đọc" của mọi nguồn hoạt động như nhau.
+  ///
+  /// Nhận cả [Story] (không chỉ id) để bản ghi cục bộ có đủ tên + ảnh bìa mà
+  /// render thẻ, khỏi gọi mạng lại.
+  Future<void> recordReading(Story book, String chapterId, int chapterIndex) {
+    if (can.readingSync) {
+      return _impl.trackReading(book.id, chapterId, chapterIndex);
+    }
+    return _localReadings?.record(
+          _source,
+          book: book,
+          chapterId: chapterId,
+          chapterIndex: chapterIndex,
+        ) ??
+        Future.value();
+  }
 
-  Future<List<Reading>> fetchReadings({int page = 1}) =>
-      _impl.fetchReadings(page: page);
+  Future<List<Reading>> fetchReadings({int page = 1}) {
+    if (can.readingSync) return _impl.fetchReadings(page: page);
+    // Cục bộ trả trọn trong một trang -> trang sau rỗng để vòng tải dừng.
+    return Future.value(
+      page <= 1 ? (_localReadings?.list(_source) ?? const []) : const [],
+    );
+  }
 
-  Future<Reading?> fetchBookProgress(String bookId) =>
-      _impl.fetchBookProgress(bookId);
+  Future<Reading?> fetchBookProgress(String bookId) {
+    if (can.readingSync) return _impl.fetchBookProgress(bookId);
+    return Future.value(_localReadings?.progress(_source, bookId));
+  }
 
   void dispose() => _impl.dispose();
 }
