@@ -1,7 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
+import '../theme/reader/reader_settings.dart';
 import 'api_types.dart';
+import 'reading_progress.dart';
 import 'source/novel_source.dart';
 import 'source/source_registry.dart';
 
@@ -16,7 +18,10 @@ class Prefs {
   static const _kCategoryId = 'filter_category_id';
   static const _kCategoryName = 'filter_category_name';
   static const _kFontSize = 'reader_font_size';
-  static const _kReaderTheme = 'reader_theme';
+  static const _kLineHeight = 'reader_line_height';
+  static const _kThemeId = 'reader_theme_id';
+  static const _kFontId = 'reader_font_id';
+  static const _kLegacyThemeIndex = 'reader_theme'; // bản cũ lưu theo chỉ số
   static const _kToken = 'auth_token';
   static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
@@ -59,13 +64,39 @@ class Prefs {
     );
   }
 
-  // ----- Cỡ chữ / nền trình đọc -----
+  // ----- Cỡ chữ / nền / font trình đọc -----
 
-  double get fontSize => _sp.getDouble(_kFontSize) ?? 19;
-  Future<void> saveFontSize(double v) => _sp.setDouble(_kFontSize, v);
+  ReaderSettings get readerSettings => ReaderSettings(
+    fontSize: (_sp.getDouble(_kFontSize) ?? 19).clamp(
+      kReaderFontMin,
+      kReaderFontMax,
+    ),
+    lineHeight: (_sp.getDouble(_kLineHeight) ?? 1.75).clamp(
+      kReaderLineHeightMin,
+      kReaderLineHeightMax,
+    ),
+    themeId: _sp.getString(_kThemeId) ?? _legacyThemeId(),
+    fontId: _sp.getString(_kFontId) ?? kDefaultReaderFont.id,
+  );
 
-  int get readerTheme => _sp.getInt(_kReaderTheme) ?? 0;
-  Future<void> saveReaderTheme(int v) => _sp.setInt(_kReaderTheme, v);
+  Future<void> saveReaderSettings(ReaderSettings s) async {
+    await _sp.setDouble(_kFontSize, s.fontSize);
+    await _sp.setDouble(_kLineHeight, s.lineHeight);
+    await _sp.setString(_kThemeId, s.themeId);
+    await _sp.setString(_kFontId, s.fontId);
+  }
+
+  /// Bản cũ lưu nền theo chỉ số của bảng 3 tông (Sáng / Vàng / Tối) — dịch
+  /// sang id để người đang đọc dở không bị đổi nền dưới chân.
+  String _legacyThemeId() {
+    const byIndex = ['light', 'sepia', 'dark'];
+    final i = _sp.getInt(_kLegacyThemeIndex) ?? 0;
+    return i >= 0 && i < byIndex.length ? byIndex[i] : byIndex.first;
+  }
+
+  // ----- Chỗ đọc dở trong chương -----
+
+  late final ReadingProgressStore progress = ReadingProgressStore(_sp);
 
   // ----- Phiên đăng nhập (tách riêng theo từng nguồn truyện) -----
   //

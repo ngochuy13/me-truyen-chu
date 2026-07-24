@@ -103,7 +103,15 @@ class _RootShellState extends State<RootShell> {
   int _index = 0;
   int _readingRefresh = 0; // đổi key để tải lại "Đang đọc" khi mở tab
 
+  /// Hai tab cuối cần đăng nhập.
+  static const _needsAuth = {2, 3};
+
   void _select(int i) {
+    // Lần khôi phục phiên lúc mở app có thể hỏng vì mạng — thử lại ở đây thay
+    // vì bắt người dùng gõ lại mật khẩu.
+    if (_needsAuth.contains(i) && widget.auth.canRetryRestore) {
+      widget.auth.restore();
+    }
     setState(() {
       // Mở lại tab "Đang đọc" -> tải mới để thấy truyện vừa đọc.
       if (i == 2 && _index != 2) _readingRefresh++;

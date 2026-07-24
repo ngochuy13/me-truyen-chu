@@ -27,8 +27,13 @@ class AuthController extends ChangeNotifier {
   bool get isLoggedIn => _user != null;
   bool get isBusy => _busy;
 
+  /// Còn token đã lưu nhưng chưa lấy được hồ sơ (mạng hỏng lúc mở app) —
+  /// gọi lại [restore] khi người dùng vào màn cần đăng nhập là xong.
+  bool get canRetryRestore =>
+      _user == null && prefs.session(api.source) != null;
+
   /// Khôi phục phiên đã lưu **của nguồn đang chọn** (gọi lúc khởi động và mỗi
-  /// lần đổi nguồn).
+  /// lần đổi nguồn). Gọi lại nhiều lần được.
   Future<void> restore() async {
     final s = prefs.session(api.source);
     if (s == null) return;
@@ -40,9 +45,16 @@ class AuthController extends ChangeNotifier {
     try {
       _user = await api.fetchAccount();
       notifyListeners();
-    } on ApiException {
-      // Token hết hạn/không hợp lệ và không làm mới được -> xoá phiên.
-      await logout();
+    } on ApiException catch (e) {
+      // CHỈ xoá phiên khi máy chủ thật sự từ chối token — lúc đó lớp HTTP đã
+      // thử làm mới token và thất bại rồi. Mất mạng, máy chủ 500 hay quá hạn
+      // chờ mà cũng xoá thì người dùng bị đăng xuất oan, phải gõ lại mật khẩu
+      // dù token vẫn còn dùng tốt.
+      if (e.statusCode == 401) {
+        await logout();
+        return;
+      }
+      notifyListeners();
     }
   }
 

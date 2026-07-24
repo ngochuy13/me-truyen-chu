@@ -13,6 +13,7 @@ cơ chế mã hoá (DRM) của họ và giải mã cục bộ.
 | [api.md](api.md) | Toàn bộ REST API metruyencv: endpoint, tham số, header, response, cơ chế giải mã chương (DRM). |
 | [app.md](app.md) | Kiến trúc app: cấu trúc thư mục, các layer (service / model / page / widget), luồng dữ liệu, cách chạy & build. |
 | [style-guide.md](style-guide.md) | Hệ thống thiết kế: bảng màu, gradient, glassmorphism, typography, responsive, quy ước code. |
+| [dieu-tra-mat-dang-nhap.md](dieu-tra-mat-dang-nhap.md) | Vì sao hay bị đăng xuất: lỗi xoá phiên khi mạng hỏng (đã sửa), `flutter install` xoá dữ liệu máy, và giới hạn token của từng nguồn. |
 
 ## Tổng quan nhanh
 
