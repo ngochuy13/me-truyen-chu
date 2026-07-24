@@ -92,6 +92,10 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
       'limit': _pageSize,
       'page': page,
       'sort': '-new_chap_at',
+      // App gốc luôn lọc truyện đã xuất bản. Thiếu nó -> danh sách lòi cả
+      // truyện nháp/ẩn nên không khớp với app chính thức (đã đối chiếu API
+      // thật: bỏ đúng mấy truyện chưa xuất bản là hai danh sách trùng khít).
+      'filter[state]': 'published',
     };
     final status = _statusValue(filter.status);
     if (status != null) query['filter[status]'] = status;
