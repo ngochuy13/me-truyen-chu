@@ -32,6 +32,12 @@ const NovelSource kTruyenDichFullSource = NovelSource(
     // server KHÔNG có API tiến độ đọc nên "Đang đọc" lưu cục bộ.
     readingSync: false,
   ),
+  // Tài khoản tạo bằng Google chỉ đăng nhập được qua luồng OAuth redirect:
+  // `/api/auth/google` -> Google -> redirect về `truyendichfull.site?token=...`.
+  googleAuth: GoogleAuthConfig(
+    authUrl: '$_kBaseUrl/api/auth/google',
+    successHost: 'truyendichfull.site',
+  ),
   build: TruyenDichFullBackend.new,
 );
 

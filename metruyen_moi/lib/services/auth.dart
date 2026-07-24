@@ -74,6 +74,26 @@ class AuthController extends ChangeNotifier {
   Future<void> register(String email, String password) =>
       _authenticate(() => api.register(email.trim(), password));
 
+  /// Đăng nhập bằng token lấy sẵn (luồng OAuth Google): nạp token vào client,
+  /// lấy hồ sơ rồi lưu phiên như đăng nhập thường. `refreshToken` rỗng vì JWT
+  /// không có refresh — hết hạn thì 401 sẽ đăng xuất.
+  Future<void> loginWithToken(String token) async {
+    _setBusy(true);
+    try {
+      api.restoreSession(token: token, refreshToken: '', userId: '');
+      final user = await api.fetchAccount();
+      api.userId = user.id;
+      _user = user;
+      await prefs.saveSession(
+        api.source,
+        Session(token: token, refreshToken: '', userId: user.id),
+      );
+      notifyListeners();
+    } finally {
+      _setBusy(false);
+    }
+  }
+
   Future<void> _authenticate(Future<void> Function() action) async {
     _setBusy(true);
     try {

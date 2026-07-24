@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/glass_card.dart';
+import 'google_login_page.dart';
 
 /// Tab "Tài khoản": chọn nguồn truyện + đăng nhập/hồ sơ.
 class AccountPage extends StatelessWidget {
@@ -45,7 +46,11 @@ class AccountPage extends StatelessWidget {
                 listenable: auth,
                 builder: (context, _) => auth.isLoggedIn
                     ? _Profile(auth: auth)
-                    : _LoginForm(auth: auth, canRegister: api.can.register),
+                    : _LoginForm(
+                        auth: auth,
+                        canRegister: api.can.register,
+                        googleAuth: api.source.googleAuth,
+                      ),
               ),
             ),
           ],
@@ -279,7 +284,12 @@ class _StatRow extends StatelessWidget {
 class _LoginForm extends StatefulWidget {
   final AuthController auth;
   final bool canRegister;
-  const _LoginForm({required this.auth, required this.canRegister});
+  final GoogleAuthConfig? googleAuth;
+  const _LoginForm({
+    required this.auth,
+    required this.canRegister,
+    this.googleAuth,
+  });
 
   @override
   State<_LoginForm> createState() => _LoginFormState();
@@ -317,6 +327,21 @@ class _LoginFormState extends State<_LoginForm> {
       setState(() => _error = e.message);
     } catch (e) {
       setState(() => _error = 'Đăng nhập thất bại: $e');
+    }
+  }
+
+  Future<void> _googleLogin() async {
+    final config = widget.googleAuth;
+    if (config == null) return;
+    setState(() => _error = null);
+    final token = await signInWithGoogle(context, config);
+    if (token == null || !mounted) return; // người dùng huỷ / lỗi OAuth
+    try {
+      await widget.auth.loginWithToken(token);
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Đăng nhập Google thất bại: $e');
     }
   }
 
@@ -419,6 +444,31 @@ class _LoginFormState extends State<_LoginForm> {
                           ? 'Đã có tài khoản? Đăng nhập'
                           : 'Chưa có tài khoản? Đăng ký',
                     ),
+                  ),
+                ],
+                if (widget.googleAuth != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'hoặc',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : _googleLogin,
+                    icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
+                    label: const Text('Đăng nhập bằng Google'),
                   ),
                 ],
               ],
