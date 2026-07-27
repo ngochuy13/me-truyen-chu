@@ -6,6 +6,7 @@ import '../services/firebase_auth_rest.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
+import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/glass_card.dart';
@@ -164,7 +165,12 @@ class _ProfileHeader extends StatelessWidget {
           CircleAvatar(
             radius: 30,
             backgroundColor: palette.accentMuted,
-            backgroundImage: hasAvatar ? NetworkImage(user.avatar!) : null,
+            backgroundImage: hasAvatar
+                ? ResizeImage(
+                    NetworkImage(user.avatar!),
+                    width: decodeWidth(context, 60),
+                  )
+                : null,
             child: hasAvatar
                 ? null
                 : const Icon(Icons.person, size: 30, color: Colors.white),

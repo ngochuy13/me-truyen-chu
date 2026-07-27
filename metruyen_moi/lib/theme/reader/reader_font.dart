@@ -14,14 +14,15 @@ class ReaderFont {
   const ReaderFont({required this.id, required this.name, required this.apply});
 }
 
-/// Font hệ thống nằm đầu bảng vì nó có sẵn trong máy: không cần tải, mở là
-/// đọc được ngay cả khi mất mạng. Các font còn lại `google_fonts` tải về rồi
-/// nhớ lại cho lần sau, và đều có dấu tiếng Việt đầy đủ.
+/// Font hệ thống + Noto Serif (mặc định) có sẵn trong máy: mở là đọc được
+/// ngay, không tải mạng, đúng font cả khi offline. Các font còn lại `google_fonts`
+/// tải về khi chọn rồi nhớ lại, và đều có dấu tiếng Việt đầy đủ.
 /// Mặc định: serif cho ra cảm giác đọc sách giấy.
 final kDefaultReaderFont = ReaderFont(
   id: 'noto-serif',
   name: 'Noto Serif',
-  apply: (base) => GoogleFonts.notoSerif(textStyle: base),
+  // Bundle sẵn trong assets (xem pubspec) -> không qua google_fonts/mạng.
+  apply: (base) => base.copyWith(fontFamily: 'NotoSerif'),
 );
 
 final kReaderFonts = <ReaderFont>[

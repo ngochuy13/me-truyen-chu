@@ -6,6 +6,7 @@ import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/formatters.dart';
+import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/pill_choice.dart';
@@ -424,6 +425,7 @@ class _HeroCard extends StatelessWidget {
               Image.network(
                 url,
                 fit: BoxFit.cover,
+                cacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width),
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             const DecoratedBox(

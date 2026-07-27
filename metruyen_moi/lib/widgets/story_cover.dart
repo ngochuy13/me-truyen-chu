@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/image_cache.dart';
+
 /// Ảnh bìa truyện với bo góc, đổ bóng nhẹ, placeholder và xử lý lỗi ảnh.
 class StoryCover extends StatelessWidget {
   final String? url;
@@ -51,6 +53,8 @@ class StoryCover extends StatelessWidget {
                 width: width,
                 height: height,
                 fit: BoxFit.cover,
+                // Giải mã đúng cỡ hiển thị -> đỡ tốn RAM/decode khi cuộn.
+                cacheWidth: decodeWidth(context, width),
                 errorBuilder: (_, _, _) => placeholder,
                 loadingBuilder: (context, child, progress) =>
                     progress == null ? child : placeholder,

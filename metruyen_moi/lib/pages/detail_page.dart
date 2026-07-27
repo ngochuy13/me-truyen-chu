@@ -8,6 +8,7 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/formatters.dart';
+import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
@@ -378,6 +379,8 @@ class _HeaderBackground extends StatelessWidget {
           Image.network(
             url,
             fit: BoxFit.cover,
+            // Ảnh nền bị làm mờ -> giải mã cỡ nhỏ là đủ.
+            cacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, cap: 360),
             errorBuilder: (_, _, _) => const SizedBox(),
           ),
         BackdropFilter(
@@ -489,6 +492,7 @@ class _LeftHeader extends StatelessWidget {
                 Image.network(
                   url,
                   fit: BoxFit.cover,
+                  cacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, cap: 360),
                   errorBuilder: (_, _, _) => const SizedBox(),
                 ),
               BackdropFilter(
