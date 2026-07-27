@@ -6,6 +6,7 @@ import 'pages/home_page.dart';
 import 'pages/ranking_page.dart';
 import 'pages/reading_page.dart';
 import 'services/auth.dart';
+import 'services/epub/epub_download_service.dart';
 import 'services/metruyen_api.dart';
 import 'services/prefs.dart';
 import 'theme/app_theme.dart';
@@ -53,8 +54,10 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       localReadings: widget.prefs.localReadings,
     );
     _auth = AuthController(api: _api, prefs: widget.prefs);
+    EpubDownloadService.instance.configure(api: _api, prefs: widget.prefs);
     // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
     _api.onSourceChanged = () {
+      EpubDownloadService.instance.cancelAll(); // bookId thuộc nguồn cũ
       _auth.reloadForSource();
       if (mounted) setState(() => _epoch++);
     };

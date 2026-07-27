@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../models/story.dart';
+import '../services/epub/epub_download_service.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
@@ -101,6 +102,8 @@ class _ReaderPageState extends State<ReaderPage> {
       bookId: widget.book.id,
     );
     _scroll.addListener(_onScroll);
+    // Bắt đầu tự tải truyện ra EPUB (nếu người dùng đã bật trong cài đặt).
+    EpubDownloadService.instance.onRead(widget.book);
     _loadNav();
     _load();
   }

@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
+import '../models/epub_settings.dart';
 import '../theme/reader/reader_settings.dart';
 import 'api_types.dart';
 import 'local_readings.dart';
@@ -27,6 +28,8 @@ class Prefs {
   static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
   static const _kSource = 'backend'; // giữ khoá cũ để không mất lựa chọn
+  static const _kEpubEnabled = 'epub_auto_download';
+  static const _kEpubPath = 'epub_download_path';
 
   static Future<Prefs> load() async {
     return Prefs._(await SharedPreferences.getInstance());
@@ -93,6 +96,18 @@ class Prefs {
     const byIndex = ['light', 'sepia', 'dark'];
     final i = _sp.getInt(_kLegacyThemeIndex) ?? 0;
     return i >= 0 && i < byIndex.length ? byIndex[i] : byIndex.first;
+  }
+
+  // ----- Tự tải truyện ra EPUB -----
+
+  EpubSettings get epubSettings => EpubSettings(
+    enabled: _sp.getBool(_kEpubEnabled) ?? EpubSettings.initial.enabled,
+    path: _sp.getString(_kEpubPath) ?? EpubSettings.defaultPath,
+  );
+
+  Future<void> saveEpubSettings(EpubSettings s) async {
+    await _sp.setBool(_kEpubEnabled, s.enabled);
+    await _sp.setString(_kEpubPath, s.path);
   }
 
   // ----- Chỗ đọc dở trong chương -----

@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/glass_card.dart';
+import 'download_settings_page.dart';
 import 'google_login_page.dart';
 
 /// Tab "Tài khoản": chọn nguồn truyện + đăng nhập/hồ sơ.
@@ -31,7 +32,20 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tài khoản')),
+      appBar: AppBar(
+        title: const Text('Tài khoản'),
+        actions: [
+          IconButton(
+            tooltip: 'Tải truyện (EPUB)',
+            icon: const Icon(Icons.download_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DownloadSettingsPage(prefs: prefs),
+              ),
+            ),
+          ),
+        ],
+      ),
       // Bộ chọn nguồn cố định ở trên; phần đăng nhập/hồ sơ tự cuộn bên dưới.
       // KHÔNG lồng scrollable trong scrollable (gây viewport unbounded height).
       body: ContentWidth(
