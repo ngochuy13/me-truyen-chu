@@ -18,7 +18,7 @@ import 'widgets/app_logo.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await Prefs.load();
-  await EpubPaths.init(); // giải thư mục lưu EPUB mặc định theo nền tảng
+  EpubPaths.init(); // giải thư mục lưu EPUB mặc định theo nền tảng
   runApp(MeTruyenApp(prefs: prefs));
 }
 
