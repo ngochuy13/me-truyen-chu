@@ -90,7 +90,10 @@ class EpubDownloadService {
   void configure({required MeTruyenApi api, required Prefs prefs}) {
     _api = api;
     _prefs = prefs;
-    _connSub ??= _connectivity.onConnectivityChanged.listen(_onConnectivity);
+    // Nếu plugin connectivity thiếu/lỗi (MissingPluginException...), coi như có
+    // mạng (_wifi = true) để không chặn tải, và nuốt lỗi cho khỏi spam.
+    _connSub ??= _connectivity.onConnectivityChanged
+        .listen(_onConnectivity, onError: (_) => _wifi = true);
     _connectivity.checkConnectivity().then(_onConnectivity).catchError((_) {});
   }
 

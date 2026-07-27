@@ -97,31 +97,57 @@ class _DownloadPageState extends State<DownloadPage> {
     } catch (_) {/* mở không được cũng thôi */}
   }
 
-  /// Mở đọc offline một truyện đã tải: dựng Story + danh sách chương từ manifest
-  /// trong epub, vào thẳng chương đã tải đầu tiên (trình đọc tự lấy từ file).
+  /// Mở đọc offline một truyện đã tải: dựng Story + danh sách chương từ manifest,
+  /// vào ĐÚNG chương đang đọc dở (không nhảy về chương 1, khỏi ghi đè tiến độ).
   Future<void> _openBook(DownloadedBook book) async {
-    final manifest = await const EpubStore().readManifest(File(book.path));
-    final firstDone =
-        manifest?.chapters.where((c) => c.downloaded).toList() ?? const [];
-    if (!mounted) return;
-    if (manifest == null || firstDone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Truyện này chưa có chương nào để đọc.')),
-      );
+    // Id chương và tiến độ gắn theo nguồn -> phải đúng nguồn mới đọc/ghi đúng.
+    if (book.source != widget.api.source.id) {
+      final label = SourceRegistry.byId(book.source).label;
+      _snack('Truyện thuộc nguồn "$label" — đổi sang nguồn đó để đọc.');
       return;
     }
+    final manifest = await const EpubStore().readManifest(File(book.path));
+    final done =
+        manifest?.chapters.where((c) => c.downloaded).toList() ?? const [];
+    if (!mounted) return;
+    if (manifest == null || done.isEmpty) {
+      _snack('Truyện này chưa có chương nào để đọc.');
+      return;
+    }
+    final startId = await _resumeChapterId(book.bookId, manifest, done.first.id);
+    if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ReaderPage(
           api: widget.api,
           prefs: widget.prefs,
-          chapterId: firstDone.first.id,
+          chapterId: startId,
           book: _storyOf(manifest),
           chapters: _chaptersOf(manifest),
         ),
       ),
     );
   }
+
+  /// Chương mở lại: ưu tiên chương đang đọc dở (nếu có trong sổ), không thì
+  /// chương [fallback]. Bọc lỗi vì tra tiến độ có thể cần mạng.
+  Future<String> _resumeChapterId(
+    String bookId,
+    EpubManifest manifest,
+    String fallback,
+  ) async {
+    try {
+      final cid = (await widget.api.fetchBookProgress(bookId))?.chapterId;
+      if (cid != null && cid.isNotEmpty &&
+          manifest.chapters.any((c) => c.id == cid)) {
+        return cid;
+      }
+    } catch (_) {/* offline / lỗi -> dùng fallback */}
+    return fallback;
+  }
+
+  void _snack(String msg) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(msg)));
 
   Story _storyOf(EpubManifest m) => Story(
     id: m.bookId,
