@@ -8,6 +8,7 @@ import 'pages/ranking_page.dart';
 import 'pages/reading_page.dart';
 import 'services/auth.dart';
 import 'services/epub/epub_download_service.dart';
+import 'services/epub/epub_paths.dart';
 import 'services/metruyen_api.dart';
 import 'services/prefs.dart';
 import 'theme/app_theme.dart';
@@ -17,6 +18,7 @@ import 'widgets/app_logo.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await Prefs.load();
+  await EpubPaths.init(); // giải thư mục lưu EPUB mặc định theo nền tảng
   runApp(MeTruyenApp(prefs: prefs));
 }
 

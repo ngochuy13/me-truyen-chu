@@ -110,8 +110,12 @@ class _ReaderPageState extends State<ReaderPage> {
       bookId: widget.book.id,
     );
     _scroll.addListener(_onScroll);
-    // Bắt đầu tự tải truyện ra EPUB (nếu người dùng đã bật trong cài đặt).
-    EpubDownloadService.instance.onRead(widget.book);
+    // Hoãn tới sau khung hình đầu: onRead cập nhật ValueNotifier mà tab "Tải
+    // xuống" đang lắng nghe; gọi thẳng trong initState (đang lúc build) sẽ gây
+    // "setState() called during build" -> vỡ khung hình (màn trắng).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => EpubDownloadService.instance.onRead(widget.book),
+    );
     _loadNav();
     _load();
   }

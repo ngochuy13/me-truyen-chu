@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -11,7 +13,10 @@ import 'epub_builder.dart';
 import 'epub_manifest.dart';
 import 'epub_store.dart';
 
-enum EpubPhase { listing, downloading, done, error }
+enum EpubPhase { listing, downloading, done, error, waitingWifi }
+
+/// Kết quả một lượt tải một truyện.
+enum _BookResult { done, error, pausedNoWifi }
 
 /// Tiến trình tải của truyện đang xử lý — cho trang cấu hình hiển thị.
 class EpubJobStatus {
@@ -76,9 +81,28 @@ class EpubDownloadService {
   bool _running = false;
   int _gen = 0; // tăng để huỷ mọi việc đang chạy (đổi nguồn / tắt tính năng)
 
+  // Chỉ tải qua WiFi/Ethernet (tránh tốn 4G). Không có -> để trong hàng đợi,
+  // tự chạy lại khi WiFi có.
+  final Connectivity _connectivity = Connectivity();
+  StreamSubscription<List<ConnectivityResult>>? _connSub;
+  bool _wifi = true; // giả định có tới khi kiểm tra xong
+
   void configure({required MeTruyenApi api, required Prefs prefs}) {
     _api = api;
     _prefs = prefs;
+    _connSub ??= _connectivity.onConnectivityChanged.listen(_onConnectivity);
+    _connectivity.checkConnectivity().then(_onConnectivity).catchError((_) {});
+  }
+
+  bool get _hasWifi => _wifi;
+
+  void _onConnectivity(List<ConnectivityResult> results) {
+    final wifi = results.contains(ConnectivityResult.wifi) ||
+        results.contains(ConnectivityResult.ethernet);
+    final regained = wifi && !_wifi;
+    _wifi = wifi;
+    // Vừa có WiFi lại -> tiếp tục hàng đợi đang chờ.
+    if (regained && _queue.isNotEmpty) _process();
   }
 
   /// Gọi khi bắt đầu đọc một truyện. Chỉ chạy nếu người dùng đã bật tính năng.
@@ -133,28 +157,58 @@ class EpubDownloadService {
   void _syncPending() =>
       pending.value = [for (final b in _queue) b.name];
 
+  void _emitWaiting() {
+    if (_queue.isEmpty) return;
+    final b = _queue.first;
+    status.value = EpubJobStatus(
+      bookId: b.id,
+      title: b.name,
+      done: 0,
+      total: 0,
+      phase: EpubPhase.waitingWifi,
+      message: 'Chờ WiFi để tải',
+    );
+  }
+
   Future<void> _process() async {
     if (_running) return;
     _running = true;
     final gen = _gen;
-    while (_queue.isNotEmpty && gen == _gen) {
-      final book = _queue.removeAt(0);
-      _syncPending();
-      try {
-        await _downloadBook(book, gen);
-      } catch (e) {
-        _emit(book, EpubPhase.error, message: '$e');
-      } finally {
-        _queued.remove(book.id);
+    try {
+      while (_queue.isNotEmpty && gen == _gen) {
+        if (!_hasWifi) {
+          _emitWaiting(); // giữ nguyên hàng đợi; listener WiFi sẽ gọi lại
+          return;
+        }
+        final book = _queue.removeAt(0);
+        _syncPending();
+        _BookResult result;
+        try {
+          result = await _downloadBook(book, gen);
+        } catch (e) {
+          _emit(book, EpubPhase.error, message: '$e');
+          result = _BookResult.error;
+        }
+        if (gen != _gen) return; // đã bị huỷ
+        if (result == _BookResult.pausedNoWifi) {
+          _queue.insert(0, book); // trả lại đầu hàng đợi, chờ WiFi
+          _syncPending();
+          _emitWaiting();
+          return;
+        }
+        _queued.remove(book.id); // done / error -> rời hàng đợi
+        _syncPending();
       }
+    } finally {
+      if (gen == _gen) _running = false;
     }
-    if (gen == _gen) _running = false;
   }
 
-  Future<void> _downloadBook(Story book, int gen) async {
+  Future<_BookResult> _downloadBook(Story book, int gen) async {
+    if (!_hasWifi) return _BookResult.pausedNoWifi;
     final api = _api!;
     final settings = _prefs!.epubSettings;
-    if (!settings.enabled) return;
+    if (!settings.enabled) return _BookResult.done;
     final sourceId = api.source.id;
     final file = _store.epubFile(Directory(settings.path), book.name, book.id);
 
@@ -175,12 +229,12 @@ class EpubDownloadService {
     } on ApiException {
       // Mất mạng lúc liệt kê -> tải tiếp theo sổ đã có (nếu có).
     }
-    if (_stale(gen, sourceId)) return;
+    if (_stale(gen, sourceId)) return _BookResult.done;
 
     if (!manifest.hasPending) {
       await _rebuild(file, manifest, bodies, cover, coverMime);
       _emit(book, EpubPhase.done, m: manifest);
-      return;
+      return _BookResult.done;
     }
 
     cover ??= await _tryFetchCover(manifest.coverUrl);
@@ -194,17 +248,20 @@ class EpubDownloadService {
       final wall = await _downloadBatch(api, batch, bodies, gen);
       await _rebuild(file, manifest, bodies, cover, coverMime);
       if (wall) {
+        // Mất WiFi -> tạm dừng, giữ trong hàng đợi để tự tải tiếp khi có WiFi.
+        if (!_hasWifi) return _BookResult.pausedNoWifi;
         _emit(
           book,
           EpubPhase.error,
           m: manifest,
           message: 'Tạm dừng ở chương ${batch.first.index} (máy chủ giới hạn '
-              'tần suất hoặc mất mạng). Bấm Tải tiếp / mở đọc lại để tải nốt.',
+              'tần suất). Bấm Tải tiếp / mở đọc lại để tải nốt.',
         );
-        return;
+        return _BookResult.error;
       }
     }
     if (!_stale(gen, sourceId)) _emit(book, EpubPhase.done, m: manifest);
+    return _BookResult.done;
   }
 
   /// Tải nội dung một loạt chương (tuần tự + nghỉ nhẹ cho đỡ bị chặn tần suất).

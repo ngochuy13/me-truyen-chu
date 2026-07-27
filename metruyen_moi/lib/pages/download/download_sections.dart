@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../models/epub_settings.dart';
@@ -61,8 +63,8 @@ class DownloadSettingsSection extends StatelessWidget {
           onChanged: onEnabledChanged,
           title: const Text('Tự tải chương khi đọc'),
           subtitle: const Text(
-            'Mỗi truyện mở đọc sẽ tạo một file .epub và tải dần các chương còn '
-            'thiếu (mỗi lượt 10 chương). Chương đã tải đọc được cả khi offline.',
+            'Chỉ tải khi có WiFi (không WiFi thì xếp hàng, có lại tự tải tiếp). '
+            'Mỗi lượt 10 chương; chương đã tải đọc được cả khi offline.',
           ),
         ),
         const SizedBox(height: 8),
@@ -152,12 +154,24 @@ class _ActiveCard extends StatelessWidget {
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
-            Text(_label(s), style: theme.textTheme.bodySmall),
-            const SizedBox(height: 10),
-            LinearProgressIndicator(value: value),
-            const SizedBox(height: 6),
-            Text('${s.done}/${s.total} chương',
-                style: theme.textTheme.bodySmall),
+            Row(
+              children: [
+                if (s.phase == EpubPhase.waitingWifi) ...[
+                  Icon(Icons.wifi_off,
+                      size: 15, color: theme.colorScheme.outline),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(child: Text(_label(s), style: theme.textTheme.bodySmall)),
+              ],
+            ),
+            // Chờ WiFi thì chưa có tiến độ để hiện.
+            if (s.phase != EpubPhase.waitingWifi) ...[
+              const SizedBox(height: 10),
+              LinearProgressIndicator(value: value),
+              const SizedBox(height: 6),
+              Text('${s.done}/${s.total} chương',
+                  style: theme.textTheme.bodySmall),
+            ],
           ],
         ),
       ),
@@ -169,6 +183,7 @@ class _ActiveCard extends StatelessWidget {
     EpubPhase.downloading => 'Đang tải chương…',
     EpubPhase.error => s.message ?? 'Có lỗi khi tải.',
     EpubPhase.done => 'Đã tải xong.',
+    EpubPhase.waitingWifi => 'Đang chờ WiFi để tải…',
   };
 }
 
@@ -207,11 +222,13 @@ class DownloadedSection extends StatelessWidget {
         Row(
           children: [
             Expanded(child: _SectionTitle('Đã tải (${books.length})')),
-            TextButton.icon(
-              onPressed: onOpenFolder,
-              icon: const Icon(Icons.folder_open, size: 18),
-              label: const Text('Mở thư mục'),
-            ),
+            // `open` chỉ có trên macOS; iOS xem file qua app Files.
+            if (Platform.isMacOS)
+              TextButton.icon(
+                onPressed: onOpenFolder,
+                icon: const Icon(Icons.folder_open, size: 18),
+                label: const Text('Mở thư mục'),
+              ),
           ],
         ),
         if (loading)
