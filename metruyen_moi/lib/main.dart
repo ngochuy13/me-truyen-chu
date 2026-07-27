@@ -111,6 +111,7 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> {
   int _index = 0;
   int _readingRefresh = 0; // đổi key để tải lại "Đang đọc" khi mở tab
+  final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
 
   /// Hai tab cuối cần đăng nhập.
   static const _needsAuth = {2, 3};
@@ -124,6 +125,7 @@ class _RootShellState extends State<RootShell> {
     setState(() {
       // Mở lại tab "Đang đọc" -> tải mới để thấy truyện vừa đọc.
       if (i == 2 && _index != 2) _readingRefresh++;
+      _built.add(i);
       _index = i;
     });
   }
@@ -148,21 +150,30 @@ class _RootShellState extends State<RootShell> {
     ),
   ];
 
+  Widget _pageAt(int i) => switch (i) {
+    0 => HomePage(api: widget.api, prefs: widget.prefs),
+    1 => RankingPage(api: widget.api, prefs: widget.prefs),
+    2 => ReadingPage(
+      key: ValueKey(_readingRefresh),
+      api: widget.api,
+      prefs: widget.prefs,
+      auth: widget.auth,
+    ),
+    3 => AccountPage(auth: widget.auth, api: widget.api, prefs: widget.prefs),
+    _ => DownloadPage(api: widget.api, prefs: widget.prefs),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomePage(api: widget.api, prefs: widget.prefs),
-      RankingPage(api: widget.api, prefs: widget.prefs),
-      ReadingPage(
-        key: ValueKey(_readingRefresh),
-        api: widget.api,
-        prefs: widget.prefs,
-        auth: widget.auth,
-      ),
-      AccountPage(auth: widget.auth, api: widget.api, prefs: widget.prefs),
-      DownloadPage(api: widget.api, prefs: widget.prefs),
-    ];
-    final content = IndexedStack(index: _index, children: pages);
+    // Dựng lười: tab chưa mở lần nào là ô rỗng -> không chạy initState/gọi API.
+    // IndexedStack giữ nguyên tab đã dựng nên chuyển qua lại không mất trạng thái.
+    final content = IndexedStack(
+      index: _index,
+      children: [
+        for (var i = 0; i < _destinations.length; i++)
+          _built.contains(i) ? _pageAt(i) : const SizedBox.shrink(),
+      ],
+    );
 
     // Desktop / tablet ngang: điều hướng dạng thanh bên (NavigationRail).
     if (Breakpoints.isWide(context)) {

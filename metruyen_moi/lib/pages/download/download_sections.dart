@@ -213,6 +213,7 @@ class DownloadedSection extends StatelessWidget {
   final bool loading;
   final VoidCallback onOpenFolder;
   final ValueChanged<DownloadedBook> onOpen;
+  final ValueChanged<DownloadedBook> onDelete;
 
   const DownloadedSection({
     super.key,
@@ -220,6 +221,7 @@ class DownloadedSection extends StatelessWidget {
     required this.loading,
     required this.onOpenFolder,
     required this.onOpen,
+    required this.onDelete,
   });
 
   @override
@@ -248,7 +250,11 @@ class DownloadedSection extends StatelessWidget {
           _Muted('Chưa có truyện nào được tải về thư mục này.')
         else
           for (final b in books)
-            _DownloadedTile(book: b, onOpen: () => onOpen(b)),
+            _DownloadedTile(
+              book: b,
+              onOpen: () => onOpen(b),
+              onDelete: () => onDelete(b),
+            ),
       ],
     );
   }
@@ -257,7 +263,12 @@ class DownloadedSection extends StatelessWidget {
 class _DownloadedTile extends StatelessWidget {
   final DownloadedBook book;
   final VoidCallback onOpen;
-  const _DownloadedTile({required this.book, required this.onOpen});
+  final VoidCallback onDelete;
+  const _DownloadedTile({
+    required this.book,
+    required this.onOpen,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -271,9 +282,22 @@ class _DownloadedTile extends StatelessWidget {
       ),
       title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text('${book.done}/${book.total} chương · ${_size(book.sizeBytes)}'),
-      trailing: book.complete
-          ? null
-          : TextButton(onPressed: () => _resume(context), child: const Text('Tải tiếp')),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!book.complete)
+            TextButton(
+              onPressed: () => _resume(context),
+              child: const Text('Tải tiếp'),
+            ),
+          IconButton(
+            tooltip: 'Xoá',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.delete_outline, color: theme.colorScheme.outline),
+            onPressed: onDelete,
+          ),
+        ],
+      ),
     );
   }
 
@@ -299,6 +323,50 @@ class _DownloadedTile extends StatelessWidget {
     if (bytes >= 1 << 20) return '${(bytes / (1 << 20)).toStringAsFixed(1)} MB';
     if (bytes >= 1 << 10) return '${(bytes / (1 << 10)).toStringAsFixed(0)} KB';
     return '$bytes B';
+  }
+}
+
+/// Khối dọn dẹp: giải phóng RAM (cache ảnh) + dung lượng (truyện đã tải).
+class CleanupSection extends StatelessWidget {
+  final VoidCallback onClearImageCache;
+  final VoidCallback? onDeleteAll; // null = không có truyện để xoá
+
+  const CleanupSection({
+    super.key,
+    required this.onClearImageCache,
+    this.onDeleteAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle('Dọn dẹp'),
+        OutlinedButton.icon(
+          onPressed: onClearImageCache,
+          icon: const Icon(Icons.image_outlined, size: 18),
+          label: const Text('Xoá cache ảnh'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: onDeleteAll,
+          icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+          label: const Text('Xoá tất cả truyện đã tải'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: theme.colorScheme.error,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Xoá cache ảnh giải phóng RAM khi app phình vì lướt nhiều bìa; '
+          'xoá truyện giải phóng dung lượng máy.',
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.outline),
+        ),
+      ],
+    );
   }
 }
 

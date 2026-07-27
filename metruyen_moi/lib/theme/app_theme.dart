@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
@@ -221,18 +220,5 @@ class AppTheme {
           labelSmall: h(12),
         )
         .apply(bodyColor: p.textPrimary, displayColor: p.textPrimary);
-  }
-
-  /// Font serif cho trình đọc (cảm giác đọc sách) — giữ nguyên.
-  static TextStyle readerFont({
-    required double fontSize,
-    required Color color,
-    double height = 1.75,
-  }) {
-    return GoogleFonts.notoSerif(
-      fontSize: fontSize,
-      color: color,
-      height: height,
-    );
   }
 }

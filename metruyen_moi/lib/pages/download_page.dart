@@ -97,6 +97,66 @@ class _DownloadPageState extends State<DownloadPage> {
     } catch (_) {/* mở không được cũng thôi */}
   }
 
+  /// Giải phóng bộ nhớ ảnh đã giải mã (đỡ phình RAM khi lướt nhiều bìa).
+  void _clearImageCache() {
+    final cache = PaintingBinding.instance.imageCache;
+    final n = cache.currentSize;
+    cache.clear();
+    cache.clearLiveImages();
+    _snack('Đã xoá cache ảnh ($n ảnh).');
+  }
+
+  Future<void> _deleteAll() async {
+    if (await _confirm('Xoá tất cả truyện đã tải?',
+            'Mọi file .epub trong thư mục sẽ bị xoá, không thể hoàn tác.') !=
+        true) {
+      return;
+    }
+    _service.cancelAll(); // dừng tải đang chạy kẻo tạo lại file
+    var count = 0;
+    final dir = Directory(_settings.path);
+    if (await dir.exists()) {
+      await for (final e in dir.list()) {
+        if (e is File && e.path.toLowerCase().endsWith('.epub')) {
+          try {
+            await e.delete();
+            count++;
+          } catch (_) {}
+        }
+      }
+    }
+    await _loadList();
+    if (mounted) _snack('Đã xoá $count truyện.');
+  }
+
+  Future<void> _deleteBook(DownloadedBook book) async {
+    if (await _confirm('Xoá "${book.title}"?', 'File .epub sẽ bị xoá.') != true) {
+      return;
+    }
+    try {
+      await File(book.path).delete();
+    } catch (_) {}
+    await _loadList();
+  }
+
+  Future<bool?> _confirm(String title, String message) => showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Huỷ'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Xoá'),
+        ),
+      ],
+    ),
+  );
+
   /// Mở đọc offline một truyện đã tải: dựng Story + danh sách chương từ manifest,
   /// vào ĐÚNG chương đang đọc dở (không nhảy về chương 1, khỏi ghi đè tiến độ).
   Future<void> _openBook(DownloadedBook book) async {
@@ -206,6 +266,12 @@ class _DownloadPageState extends State<DownloadPage> {
             loading: _loadingList,
             onOpenFolder: _openFolder,
             onOpen: _openBook,
+            onDelete: _deleteBook,
+          ),
+          const SizedBox(height: 24),
+          CleanupSection(
+            onClearImageCache: _clearImageCache,
+            onDeleteAll: _downloaded.isEmpty ? null : _deleteAll,
           ),
         ],
       ),
