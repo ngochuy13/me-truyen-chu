@@ -64,6 +64,10 @@ class _DownloadPageState extends State<DownloadPage> {
         if (m == null) continue;
         books.add(DownloadedBook(
           title: m.title,
+          author: m.author,
+          bookId: m.bookId,
+          source: m.source,
+          coverUrl: m.coverUrl,
           done: m.doneCount,
           total: m.totalCount,
           path: e.path,

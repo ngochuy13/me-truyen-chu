@@ -44,7 +44,23 @@ class EpubDownloadService {
   static const int batchSize = 10;
   static const int _pageCap = 1000;
 
+  /// Một chương lỗi mạng bao nhiêu lần trong một lượt thì bỏ qua (coi như khoá)
+  /// để khỏi kẹt cả truyện vì một chương xấu.
+  static const int _maxChapterTries = 3;
+
+  /// Lỗi mạng liên tiếp bấy nhiêu chương thì coi là "tường" (chương VIP hoặc
+  /// mất mạng) -> dừng, để dành tải tiếp lần sau.
+  static const int _wallThreshold = 8;
+
+  /// Nghỉ nhẹ giữa các chương tải thành công cho đỡ bị chặn tần suất.
+  static const Duration _throttle = Duration(milliseconds: 40);
+  static const Duration _failBackoff = Duration(seconds: 1);
+
   final EpubStore _store = const EpubStore();
+
+  // Trạng thái trong một lượt tải một truyện (chỉ 1 truyện chạy mỗi lúc).
+  int _consecFails = 0;
+  final Map<int, int> _fails = {};
 
   /// Trạng thái công việc hiện tại (null = rảnh).
   final ValueNotifier<EpubJobStatus?> status = ValueNotifier(null);
@@ -67,9 +83,38 @@ class EpubDownloadService {
 
   /// Gọi khi bắt đầu đọc một truyện. Chỉ chạy nếu người dùng đã bật tính năng.
   void onRead(Story book) {
-    final prefs = _prefs;
-    if (prefs == null || !prefs.epubSettings.enabled || book.id.isEmpty) return;
-    if (!_queued.add(book.id)) return; // đã có trong hàng đợi
+    if (!(_prefs?.epubSettings.enabled ?? false)) return;
+    _enqueue(book);
+  }
+
+  /// Tải tiếp một truyện đã tải dở (từ tab Tải xuống). Chạy bất kể bật/tắt tự
+  /// tải, nhưng phải đúng nguồn đang chọn vì id chương thuộc nguồn đó. Trả
+  /// `false` nếu sai nguồn.
+  bool resume({
+    required String bookId,
+    required String title,
+    required String author,
+    String? coverUrl,
+    required String source,
+  }) {
+    if (_api?.source.id != source) return false;
+    _enqueue(
+      Story(
+        id: bookId,
+        name: title,
+        slug: '',
+        synopsis: '',
+        author: author,
+        statusName: '',
+        latestIndex: 0,
+        poster: Poster(url: coverUrl),
+      ),
+    );
+    return true;
+  }
+
+  void _enqueue(Story book) {
+    if (book.id.isEmpty || !_queued.add(book.id)) return; // rỗng hoặc đã có
     _queue.add(book);
     _syncPending();
     _process();
@@ -139,23 +184,32 @@ class EpubDownloadService {
     }
 
     cover ??= await _tryFetchCover(manifest.coverUrl);
+    _consecFails = 0;
+    _fails.clear();
 
     while (!_stale(gen, sourceId)) {
       final batch = manifest.pending.take(batchSize).toList();
       if (batch.isEmpty) break;
       _emit(book, EpubPhase.downloading, m: manifest);
-      final ok = await _downloadBatch(api, batch, bodies, gen);
+      final wall = await _downloadBatch(api, batch, bodies, gen);
       await _rebuild(file, manifest, bodies, cover, coverMime);
-      if (!ok) {
-        _emit(book, EpubPhase.error, m: manifest, message: 'Lỗi mạng — sẽ tải tiếp khi đọc lại');
+      if (wall) {
+        _emit(
+          book,
+          EpubPhase.error,
+          m: manifest,
+          message: 'Tạm dừng ở chương ${batch.first.index} (máy chủ giới hạn '
+              'tần suất hoặc mất mạng). Bấm Tải tiếp / mở đọc lại để tải nốt.',
+        );
         return;
       }
     }
     if (!_stale(gen, sourceId)) _emit(book, EpubPhase.done, m: manifest);
   }
 
-  /// Tải nội dung một loạt chương (tuần tự cho nhẹ máy chủ). Trả `false` nếu gặp
-  /// lỗi mạng để dừng lại; chương khoá/không nội dung được đánh dấu để khỏi lặp.
+  /// Tải nội dung một loạt chương (tuần tự + nghỉ nhẹ cho đỡ bị chặn tần suất).
+  /// Một chương lỗi KHÔNG làm dừng cả truyện: lỗi vài lần thì bỏ qua chương đó;
+  /// lỗi liên tiếp quá nhiều (tường VIP/mất mạng) thì trả `true` để dừng.
   Future<bool> _downloadBatch(
     MeTruyenApi api,
     List<EpubChapterEntry> batch,
@@ -168,22 +222,35 @@ class EpubDownloadService {
         final content = await api.fetchChapterContent(ch.id);
         if (content.isLocked || content.isEmpty) {
           ch.locked = true;
+          _consecFails = 0;
           continue;
         }
-        final title = content.name.isNotEmpty
-            ? content.name
-            : (ch.name.isEmpty ? 'Chương ${ch.index}' : ch.name);
         bodies[ch.index] = EpubBuilder.chapterXhtml(
-          title: title,
+          title: content.name.isNotEmpty
+              ? content.name
+              : (ch.name.isEmpty ? 'Chương ${ch.index}' : ch.name),
           paragraphs: content.paragraphs,
         );
         if (content.name.isNotEmpty) ch.name = content.name;
         ch.downloaded = true;
+        _consecFails = 0;
+        await Future.delayed(_throttle);
       } on ApiException {
-        return false;
+        _consecFails++;
+        final tries = (_fails[ch.index] ?? 0) + 1;
+        _fails[ch.index] = tries;
+        // Chương cứ lỗi mãi -> bỏ qua để phần còn lại tải được.
+        if (tries >= _maxChapterTries) ch.locked = true;
+        if (_consecFails >= _wallThreshold) return true; // gặp tường
+        // Backoff tăng dần: cho máy chủ nghỉ nếu đang giới hạn tần suất.
+        await Future.delayed(_failBackoff * _consecFails);
+      } catch (_) {
+        // Lỗi không phải mạng (giải mã/parse) -> chương hỏng, bỏ qua hẳn.
+        ch.locked = true;
+        _consecFails = 0;
       }
     }
-    return true;
+    return false;
   }
 
   Future<List<Chapter>> _fetchAllChapters(
