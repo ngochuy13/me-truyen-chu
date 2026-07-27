@@ -160,7 +160,7 @@ class _RootShellState extends State<RootShell> {
         auth: widget.auth,
       ),
       AccountPage(auth: widget.auth, api: widget.api, prefs: widget.prefs),
-      DownloadPage(prefs: widget.prefs),
+      DownloadPage(api: widget.api, prefs: widget.prefs),
     ];
     final content = IndexedStack(index: _index, children: pages);
 

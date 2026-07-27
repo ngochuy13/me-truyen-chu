@@ -2,16 +2,22 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../models/chapter.dart';
 import '../models/epub_settings.dart';
+import '../models/story.dart';
 import '../services/epub/epub_download_service.dart';
+import '../services/epub/epub_manifest.dart';
 import '../services/epub/epub_store.dart';
+import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import 'download/download_sections.dart';
+import 'reader_page.dart';
 
 /// Tab "Tải xuống": cấu hình tự tải + truyện đang tải + truyện đã tải về máy.
 class DownloadPage extends StatefulWidget {
+  final MeTruyenApi api;
   final Prefs prefs;
-  const DownloadPage({super.key, required this.prefs});
+  const DownloadPage({super.key, required this.api, required this.prefs});
 
   @override
   State<DownloadPage> createState() => _DownloadPageState();
@@ -91,6 +97,55 @@ class _DownloadPageState extends State<DownloadPage> {
     } catch (_) {/* mở không được cũng thôi */}
   }
 
+  /// Mở đọc offline một truyện đã tải: dựng Story + danh sách chương từ manifest
+  /// trong epub, vào thẳng chương đã tải đầu tiên (trình đọc tự lấy từ file).
+  Future<void> _openBook(DownloadedBook book) async {
+    final manifest = await const EpubStore().readManifest(File(book.path));
+    final firstDone =
+        manifest?.chapters.where((c) => c.downloaded).toList() ?? const [];
+    if (!mounted) return;
+    if (manifest == null || firstDone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Truyện này chưa có chương nào để đọc.')),
+      );
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReaderPage(
+          api: widget.api,
+          prefs: widget.prefs,
+          chapterId: firstDone.first.id,
+          book: _storyOf(manifest),
+          chapters: _chaptersOf(manifest),
+        ),
+      ),
+    );
+  }
+
+  Story _storyOf(EpubManifest m) => Story(
+    id: m.bookId,
+    name: m.title,
+    slug: '',
+    synopsis: '',
+    author: m.author,
+    statusName: '',
+    latestIndex: m.totalCount,
+    poster: Poster(url: m.coverUrl),
+  );
+
+  List<Chapter> _chaptersOf(EpubManifest m) => [
+    for (final c in m.chapters)
+      Chapter(
+        id: c.id,
+        name: c.name,
+        index: c.index,
+        wordCount: 0,
+        viewCount: 0,
+        isLocked: c.locked,
+      ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -124,6 +179,7 @@ class _DownloadPageState extends State<DownloadPage> {
             books: _downloaded,
             loading: _loadingList,
             onOpenFolder: _openFolder,
+            onOpen: _openBook,
           ),
         ],
       ),

@@ -206,12 +206,14 @@ class DownloadedSection extends StatelessWidget {
   final List<DownloadedBook> books;
   final bool loading;
   final VoidCallback onOpenFolder;
+  final ValueChanged<DownloadedBook> onOpen;
 
   const DownloadedSection({
     super.key,
     required this.books,
     required this.loading,
     required this.onOpenFolder,
+    required this.onOpen,
   });
 
   @override
@@ -239,7 +241,8 @@ class DownloadedSection extends StatelessWidget {
         else if (books.isEmpty)
           _Muted('Chưa có truyện nào được tải về thư mục này.')
         else
-          for (final b in books) _DownloadedTile(book: b),
+          for (final b in books)
+            _DownloadedTile(book: b, onOpen: () => onOpen(b)),
       ],
     );
   }
@@ -247,13 +250,15 @@ class DownloadedSection extends StatelessWidget {
 
 class _DownloadedTile extends StatelessWidget {
   final DownloadedBook book;
-  const _DownloadedTile({required this.book});
+  final VoidCallback onOpen;
+  const _DownloadedTile({required this.book, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: onOpen,
       leading: Icon(
         book.complete ? Icons.check_circle : Icons.menu_book_outlined,
         color: book.complete ? Colors.green : theme.colorScheme.outline,
