@@ -72,21 +72,27 @@ class DownloadSettingsSection extends StatelessWidget {
         const SizedBox(height: 8),
         TextField(
           controller: pathController,
+          // iOS: thư mục do app quản lý (sandbox) -> chỉ đọc, không cho sửa.
+          enabled: Platform.isMacOS,
           onSubmitted: onPathSubmitted,
           decoration: InputDecoration(
             border: const OutlineInputBorder(),
             isDense: true,
             hintText: EpubSettings.defaultPath,
-            suffixIcon: IconButton(
-              tooltip: 'Về mặc định',
-              icon: const Icon(Icons.restart_alt),
-              onPressed: onResetPath,
-            ),
+            suffixIcon: Platform.isMacOS
+                ? IconButton(
+                    tooltip: 'Về mặc định',
+                    icon: const Icon(Icons.restart_alt),
+                    onPressed: onResetPath,
+                  )
+                : null,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'Nhập xong nhấn Enter để lưu. Thư mục sẽ được tạo nếu chưa có.',
+          Platform.isMacOS
+              ? 'Nhập xong nhấn Enter để lưu. Thư mục sẽ được tạo nếu chưa có.'
+              : 'Thư mục do app quản lý. Xem file trong app Files → Metruyen Moi → books.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.outline),
         ),

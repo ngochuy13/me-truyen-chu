@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
@@ -101,8 +103,12 @@ class Prefs {
   // ----- Tự tải truyện ra EPUB -----
 
   EpubSettings get epubSettings => EpubSettings(
-    enabled: _sp.getBool(_kEpubEnabled) ?? EpubSettings.initial.enabled,
-    path: _sp.getString(_kEpubPath) ?? EpubSettings.defaultPath,
+    enabled: _sp.getBool(_kEpubEnabled) ?? EpubSettings.defaultEnabled,
+    // Chỉ macOS mới cho chọn thư mục tuỳ ý; iOS luôn dùng thư mục sandbox hiện
+    // tại của app (bỏ qua path đã lưu — có thể là path Mac/container cũ đã lệch).
+    path: Platform.isMacOS
+        ? (_sp.getString(_kEpubPath) ?? EpubSettings.defaultPath)
+        : EpubSettings.defaultPath,
   );
 
   Future<void> saveEpubSettings(EpubSettings s) async {

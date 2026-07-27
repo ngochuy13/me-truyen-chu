@@ -4,10 +4,9 @@ import 'dart:io';
 /// đối kiểu máy Mac không tồn tại (và không ghi được) trên iPhone.
 ///
 /// - macOS: thư mục `books` trong dự án (máy dev, tiện xem bằng Finder).
-/// - iOS/khác: thư mục Documents trong sandbox của app (ghi được, hiện trong
-///   app Files nếu bật chia sẻ file). Lấy qua biến môi trường `HOME` — trên iOS
-///   nó trỏ tới container của app — nên KHÔNG cần plugin path_provider (plugin
-///   này đang lỗi link trên Flutter hiện tại).
+/// - iOS/khác: thư mục Documents trong sandbox của app. Lấy KHÔNG cần plugin
+///   path_provider (đang lỗi link): thư mục tạm của app là `<container>/tmp`,
+///   nên Documents là `<container>/Documents`.
 class EpubPaths {
   EpubPaths._();
 
@@ -24,10 +23,23 @@ class EpubPaths {
       _default = _macDefault;
       return;
     }
-    final home = Platform.environment['HOME'];
-    if (home != null && home.isNotEmpty) {
-      _default = '$home${Platform.pathSeparator}Documents'
-          '${Platform.pathSeparator}books';
+    final docs = _appDocumentsDir();
+    if (docs != null && docs.isNotEmpty) {
+      _default = '$docs${Platform.pathSeparator}books';
     }
+  }
+
+  /// Thư mục Documents của app (iOS) không cần path_provider.
+  static String? _appDocumentsDir() {
+    final sep = Platform.pathSeparator;
+    // `<container>/tmp` -> `<container>/Documents`.
+    try {
+      final container = Directory.systemTemp.parent.path;
+      if (container.isNotEmpty) return '$container${sep}Documents';
+    } catch (_) {}
+    // Dự phòng: biến môi trường HOME (một số nền tảng có).
+    final home = Platform.environment['HOME'];
+    if (home != null && home.isNotEmpty) return '$home${sep}Documents';
+    return null;
   }
 }
