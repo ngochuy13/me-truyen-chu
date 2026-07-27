@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/account_page.dart';
+import 'pages/download_page.dart';
 import 'pages/home_page.dart';
 import 'pages/ranking_page.dart';
 import 'pages/reading_page.dart';
@@ -138,6 +139,11 @@ class _RootShellState extends State<RootShell> {
       label: 'Đang đọc',
     ),
     (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
+    (
+      icon: Icons.download_outlined,
+      active: Icons.download,
+      label: 'Tải xuống',
+    ),
   ];
 
   @override
@@ -152,6 +158,7 @@ class _RootShellState extends State<RootShell> {
         auth: widget.auth,
       ),
       AccountPage(auth: widget.auth, api: widget.api, prefs: widget.prefs),
+      DownloadPage(prefs: widget.prefs),
     ];
     final content = IndexedStack(index: _index, children: pages);
 

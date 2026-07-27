@@ -59,6 +59,22 @@ class EpubStore {
     }
   }
 
+  /// Chỉ đọc sổ theo dõi (không giải nén nội dung chương) — nhẹ, để dựng danh
+  /// sách truyện đã tải.
+  Future<EpubManifest?> readManifest(File file) async {
+    if (!await file.exists()) return null;
+    try {
+      final archive = ZipDecoder().decodeBytes(await file.readAsBytes());
+      final mf = archive.findFile(EpubBuilder.manifestPath);
+      if (mf == null) return null;
+      return EpubManifest.fromJson(
+        jsonDecode(utf8.decode(mf.content)) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> write(File file, List<int> bytes) async {
     await file.parent.create(recursive: true);
     final tmp = File('${file.path}.tmp');

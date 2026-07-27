@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../models/story.dart';
+import '../services/epub/epub_builder.dart';
 import '../services/epub/epub_download_service.dart';
+import '../services/epub/epub_store.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
@@ -61,6 +65,10 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Tiến độ cuộn trong chương (0..1) — tách riêng để chỉ vẽ lại con số %,
   /// không rebuild cả trang mỗi khung cuộn.
   final ValueNotifier<double> _progress = ValueNotifier(0);
+
+  /// Bản epub đã tải (nếu có) — để đọc offline khỏi cần mạng. Nạp một lần.
+  LoadedEpub? _offline;
+  late final Future<void> _offlineReady = _openOffline();
 
   /// Nhớ chỗ đọc dở trong chương.
   late final ReaderScrollKeeper _keeper;
@@ -150,20 +158,84 @@ class _ReaderPageState extends State<ReaderPage> {
     ];
   }
 
+  /// Đọc offline-first: chương đã có trong epub thì lấy thẳng từ file (nhanh +
+  /// không tốn mạng), chưa có mới gọi API.
+  Future<ChapterContent> _fetchContent(String id) async {
+    await _offlineReady;
+    return _offlineChapter(id) ?? await widget.api.fetchChapterContent(id);
+  }
+
+  /// Nạp epub đã tải (nếu có) trong isolate để không giật khung hình. Manifest
+  /// trong epub cũng là danh sách chương đầy đủ -> seed điều hướng khi offline.
+  Future<void> _openOffline() async {
+    try {
+      final path = widget.prefs.epubSettings.path;
+      final file = const EpubStore().epubFile(
+        Directory(path),
+        widget.book.name,
+        widget.book.id,
+      );
+      if (!await file.exists()) return;
+      final loaded = await Isolate.run(() => const EpubStore().load(file));
+      if (!mounted || loaded == null) return;
+      _offline = loaded;
+      if (_nav.isEmpty && loaded.manifest.chapters.isNotEmpty) {
+        setState(() {
+          _nav = [
+            for (final c in loaded.manifest.chapters)
+              ChapterNavItem(
+                id: c.id,
+                number: c.index,
+                isLocked: c.locked,
+                name: c.name,
+              ),
+          ];
+        });
+      }
+    } catch (_) {
+      // Không đọc được epub cũng chẳng sao — vẫn tải mạng như thường.
+    }
+  }
+
+  /// Dựng lại [ChapterContent] từ epub cho chương [id], `null` nếu chưa tải.
+  ChapterContent? _offlineChapter(String id) {
+    final loaded = _offline;
+    if (loaded == null) return null;
+    for (final c in loaded.manifest.chapters) {
+      if (c.id != id || !c.downloaded) continue;
+      final xhtml = loaded.chapters[c.index];
+      if (xhtml == null) return null;
+      return ChapterContent(
+        id: id,
+        bookId: loaded.manifest.bookId,
+        name: c.name,
+        index: c.index,
+        paragraphs: EpubBuilder.parseParagraphs(xhtml),
+        isLocked: c.locked,
+      );
+    }
+    return null;
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final content = await widget.api.fetchChapterContent(_chapterId);
+      final content = await _fetchContent(_chapterId);
       if (!mounted) return;
       setState(() => _content = content);
       _progress.value = 0;
       if (_scroll.hasClients) _scroll.jumpTo(0);
       // Ghi nhận "đang đọc": nguồn đồng bộ -> lên máy chủ, nguồn không đồng bộ
-      // -> lưu cục bộ. Facade tự chọn theo khả năng của nguồn.
-      widget.api.recordReading(widget.book, _chapterId, content.index);
+      // -> lưu cục bộ. Facade tự chọn theo khả năng của nguồn. Bọc nuốt lỗi vì
+      // đọc offline thì lời gọi mạng này có thể hỏng — không được làm sập trang.
+      unawaited(
+        widget.api
+            .recordReading(widget.book, _chapterId, content.index)
+            .catchError((_) {}),
+      );
       // Cố ý không `await`: khung hình chỉ dựng được sau khi `_load` nhả
       // luồng và `_loading` về false — chờ ở đây là kẹt cứng ở vòng quay.
       unawaited(_keeper.restore(_chapterId));

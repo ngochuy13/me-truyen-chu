@@ -49,6 +49,9 @@ class EpubDownloadService {
   /// Trạng thái công việc hiện tại (null = rảnh).
   final ValueNotifier<EpubJobStatus?> status = ValueNotifier(null);
 
+  /// Tên các truyện đang chờ tới lượt tải (không gồm truyện đang tải).
+  final ValueNotifier<List<String>> pending = ValueNotifier(const []);
+
   MeTruyenApi? _api;
   Prefs? _prefs;
 
@@ -68,6 +71,7 @@ class EpubDownloadService {
     if (prefs == null || !prefs.epubSettings.enabled || book.id.isEmpty) return;
     if (!_queued.add(book.id)) return; // đã có trong hàng đợi
     _queue.add(book);
+    _syncPending();
     _process();
   }
 
@@ -78,7 +82,11 @@ class EpubDownloadService {
     _queued.clear();
     _running = false;
     status.value = null;
+    _syncPending();
   }
+
+  void _syncPending() =>
+      pending.value = [for (final b in _queue) b.name];
 
   Future<void> _process() async {
     if (_running) return;
@@ -86,6 +94,7 @@ class EpubDownloadService {
     final gen = _gen;
     while (_queue.isNotEmpty && gen == _gen) {
       final book = _queue.removeAt(0);
+      _syncPending();
       try {
         await _downloadBook(book, gen);
       } catch (e) {

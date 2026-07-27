@@ -48,6 +48,12 @@ void main() {
     expect(opf.contains('&lt;Kiểm&gt;'), isTrue);
   });
 
+  test('parseParagraphs là phép nghịch của chapterXhtml (đọc offline)', () {
+    const paras = ['Đoạn <một> & "hai".', "Đoạn 'ba'.", 'Đoạn bốn.'];
+    final xhtml = EpubBuilder.chapterXhtml(title: 'T & <b>', paragraphs: paras);
+    expect(EpubBuilder.parseParagraphs(xhtml), paras);
+  });
+
   test('store round-trip: ghi rồi load lại giữ đúng trạng thái đã tải', () async {
     final m = _manifest();
     m.chapters[0].downloaded = true;

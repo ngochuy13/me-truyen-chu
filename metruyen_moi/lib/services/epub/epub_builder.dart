@@ -39,6 +39,13 @@ class EpubBuilder {
         '<body>$body</body>\n</html>';
   }
 
+  /// Tách lại các đoạn văn từ xhtml chương (dùng khi đọc offline từ epub).
+  /// Là phép nghịch của [chapterXhtml] nên định dạng nằm gọn một chỗ.
+  static List<String> parseParagraphs(String xhtml) => [
+    for (final m in RegExp(r'<p>(.*?)</p>', dotAll: true).allMatches(xhtml))
+      _unesc(m.group(1)!),
+  ];
+
   /// Gói toàn bộ thành bytes epub. [chapterXhtml] khoá theo `index`, chỉ chứa
   /// chương đã tải; thứ tự lấy theo `manifest.chapters`.
   static List<int> build({
@@ -178,4 +185,11 @@ class EpubBuilder {
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&apos;');
+
+  static String _unesc(String s) => s
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&amp;', '&'); // giải mã `&amp;` cuối cùng để khỏi lặp
 }
