@@ -153,6 +153,7 @@ class _DetailPageState extends State<DetailPage> {
           prefs: widget.prefs,
           chapterId: chapterId,
           book: _story,
+          chapters: _chapters,
         ),
       ),
     );

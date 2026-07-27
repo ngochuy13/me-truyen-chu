@@ -25,9 +25,29 @@ class ChapterNavItem {
   final int number;
   final bool isLocked;
 
+  /// Tên chương (nếu nguồn có) — để hiện kèm trong danh sách; rỗng thì thôi.
+  final String name;
+
   const ChapterNavItem({
     required this.id,
     required this.number,
     required this.isLocked,
+    this.name = '',
   });
+
+  /// Rút gọn từ [Chapter] đã tải sẵn (vd danh sách ở trang chi tiết) để trình
+  /// đọc dùng lại, khỏi gọi API lần nữa.
+  factory ChapterNavItem.fromChapter(Chapter c) => ChapterNavItem(
+    id: c.id,
+    number: c.index,
+    isLocked: c.isLocked,
+    name: c.name,
+  );
+
+  ChapterNavItem withName(String value) => ChapterNavItem(
+    id: id,
+    number: number,
+    isLocked: isLocked,
+    name: value,
+  );
 }

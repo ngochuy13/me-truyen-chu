@@ -10,6 +10,7 @@ import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
 import '../utils/responsive.dart';
 import '../widgets/status_views.dart';
+import 'reader/reader_chapter_list_sheet.dart';
 import 'reader/reader_scroll_keeper.dart';
 import 'reader/reader_settings_sheet.dart';
 
@@ -26,12 +27,18 @@ class ReaderPage extends StatefulWidget {
   /// Truyện đang đọc — mang cả ảnh chụp gọn để ghi vào "Đang đọc" cục bộ.
   final Story book;
 
+  /// Danh sách chương đã tải sẵn ở nơi mở trình đọc (vd trang chi tiết) — dùng
+  /// lại để có ngay nút "danh sách chương" mà khỏi gọi API lần nữa. Nguồn nào
+  /// có sẵn select-list đầy đủ (metruyenchu) sẽ tự bổ sung khi tải xong.
+  final List<Chapter> chapters;
+
   const ReaderPage({
     super.key,
     required this.api,
     required this.prefs,
     required this.chapterId,
     required this.book,
+    this.chapters = const [],
   });
 
   @override
@@ -43,10 +50,16 @@ class _ReaderPageState extends State<ReaderPage> {
 
   late String _chapterId = widget.chapterId;
   ChapterContent? _content;
-  List<ChapterNavItem> _nav = const []; // danh sách chương để điều hướng
+  // Seed từ danh sách đã tải sẵn; select-list (nếu có) sẽ thay bằng bản đầy đủ.
+  late List<ChapterNavItem> _nav =
+      widget.chapters.map(ChapterNavItem.fromChapter).toList();
   bool _loading = true;
   String? _error;
   late ReaderSettings _settings = widget.prefs.readerSettings;
+
+  /// Tiến độ cuộn trong chương (0..1) — tách riêng để chỉ vẽ lại con số %,
+  /// không rebuild cả trang mỗi khung cuộn.
+  final ValueNotifier<double> _progress = ValueNotifier(0);
 
   /// Nhớ chỗ đọc dở trong chương.
   late final ReaderScrollKeeper _keeper;
@@ -69,6 +82,15 @@ class _ReaderPageState extends State<ReaderPage> {
     return _content?.nextId;
   }
 
+  /// Nhãn chương trên thanh tiêu đề: "Chương N · Tên". Nếu tên đã tự mang sẵn
+  /// chữ "Chương" thì dùng luôn tên cho khỏi lặp; tên rỗng thì chỉ hiện số.
+  String _chapterLabel(ChapterContent content) {
+    final name = content.name.trim();
+    if (name.isEmpty) return 'Chương ${content.index}';
+    if (name.toLowerCase().startsWith('chương')) return name;
+    return 'Chương ${content.index} · $name';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -78,24 +100,51 @@ class _ReaderPageState extends State<ReaderPage> {
       source: widget.api.source,
       bookId: widget.book.id,
     );
+    _scroll.addListener(_onScroll);
     _loadNav();
     _load();
   }
 
   @override
   void dispose() {
+    _scroll.removeListener(_onScroll);
     _keeper.dispose();
     _scroll.dispose();
+    _progress.dispose();
     super.dispose();
+  }
+
+  /// Cập nhật % đã cuộn; bỏ qua thay đổi vụn để đỡ vẽ lại liên tục.
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final max = _scroll.position.maxScrollExtent;
+    final next = max <= 0 ? 0.0 : (_scroll.offset / max).clamp(0.0, 1.0);
+    if ((next - _progress.value).abs() >= 0.005) _progress.value = next;
   }
 
   Future<void> _loadNav() async {
     try {
       final nav = await widget.api.fetchChapterSelectList(widget.book.id);
-      if (mounted) setState(() => _nav = nav);
+      // Nguồn không có select-list trả rỗng -> giữ list đã seed từ nơi mở reader.
+      if (nav.isEmpty || !mounted) return;
+      setState(() => _nav = _withSeededNames(nav));
     } on ApiException {
-      // Không sao — chỉ mất nút chuyển chương.
+      // Không sao — vẫn còn list đã seed (nếu có).
     }
+  }
+
+  /// Bản select-list thường chỉ có số chương; ghép tên từ list đã seed (theo id)
+  /// để đổi sang bản đầy đủ mà không đánh mất tên chương.
+  List<ChapterNavItem> _withSeededNames(List<ChapterNavItem> next) {
+    final names = {
+      for (final c in _nav)
+        if (c.name.isNotEmpty) c.id: c.name,
+    };
+    if (names.isEmpty) return next;
+    return [
+      for (final c in next)
+        c.name.isEmpty && names[c.id] != null ? c.withName(names[c.id]!) : c,
+    ];
   }
 
   Future<void> _load() async {
@@ -107,6 +156,7 @@ class _ReaderPageState extends State<ReaderPage> {
       final content = await widget.api.fetchChapterContent(_chapterId);
       if (!mounted) return;
       setState(() => _content = content);
+      _progress.value = 0;
       if (_scroll.hasClients) _scroll.jumpTo(0);
       // Ghi nhận "đang đọc": nguồn đồng bộ -> lên máy chủ, nguồn không đồng bộ
       // -> lưu cục bộ. Facade tự chọn theo khả năng của nguồn.
@@ -128,6 +178,36 @@ class _ReaderPageState extends State<ReaderPage> {
     _keeper.flush(); // chốt tiến độ chương hiện tại trước khi rời đi
     setState(() => _chapterId = id);
     _load();
+  }
+
+  Future<void> _openChapterList() async {
+    // Danh sách có thể chưa tải xong (hoặc lần trước lỗi) -> thử lại ngay lúc
+    // mở để nút không bị "chết", và báo rõ nếu vẫn không có.
+    if (_nav.isEmpty) {
+      try {
+        final nav = await widget.api.fetchChapterSelectList(widget.book.id);
+        if (!mounted) return;
+        setState(() => _nav = nav);
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        return;
+      }
+    }
+    if (_nav.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Truyện này chưa có danh sách chương')),
+      );
+      return;
+    }
+    final id = await showReaderChapterList(
+      context,
+      nav: _nav,
+      currentId: _chapterId,
+      theme: _t,
+    );
+    if (id != null && id != _chapterId) _goTo(id);
   }
 
   void _openSettings() => showReaderSettings(
@@ -161,13 +241,33 @@ class _ReaderPageState extends State<ReaderPage> {
               style: TextStyle(fontSize: 14, color: onBg),
             ),
             if (content != null)
-              Text(
-                'Chương ${content.index}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.normal,
-                  color: onBg.withValues(alpha: 0.6),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _chapterLabel(content),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.normal,
+                        color: onBg.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ValueListenableBuilder<double>(
+                    valueListenable: _progress,
+                    builder: (context, p, _) => Text(
+                      '${(p * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: onBg.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ),
+                ],
               ),
           ],
         ),
@@ -250,6 +350,19 @@ class _ReaderPageState extends State<ReaderPage> {
                   onPressed: prevId == null ? null : () => _goTo(prevId),
                   icon: const Icon(Icons.chevron_left),
                   label: const Text('Trước'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 52,
+                height: 44,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _t.text,
+                    padding: EdgeInsets.zero,
+                  ),
+                  onPressed: _openChapterList,
+                  child: const Icon(Icons.format_list_bulleted),
                 ),
               ),
               const SizedBox(width: 12),
