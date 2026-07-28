@@ -56,8 +56,9 @@ class _ReaderPageState extends State<ReaderPage> {
   late String _chapterId = widget.chapterId;
   ChapterContent? _content;
   // Seed từ danh sách đã tải sẵn; select-list (nếu có) sẽ thay bằng bản đầy đủ.
-  late List<ChapterNavItem> _nav =
-      widget.chapters.map(ChapterNavItem.fromChapter).toList();
+  late List<ChapterNavItem> _nav = widget.chapters
+      .map(ChapterNavItem.fromChapter)
+      .toList();
   bool _loading = true;
   String? _error;
   late ReaderSettings _settings = widget.prefs.readerSettings;
@@ -269,7 +270,9 @@ class _ReaderPageState extends State<ReaderPage> {
         setState(() => _nav = nav);
       } on ApiException catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
         return;
       }
     }
@@ -303,7 +306,9 @@ class _ReaderPageState extends State<ReaderPage> {
     final content = _content;
     final onBg = _t.text;
     // Chỗ đọc dở tính theo pixel nên chỉ đúng với đúng bố cục đang hiển thị.
-    _keeper.useLayout(_settings.layoutSignature(MediaQuery.sizeOf(context).width));
+    _keeper.useLayout(
+      _settings.layoutSignature(MediaQuery.sizeOf(context).width),
+    );
     return Scaffold(
       backgroundColor: _t.bg,
       appBar: AppBar(
@@ -449,7 +454,7 @@ class _ReaderPageState extends State<ReaderPage> {
                 child: FilledButton.icon(
                   onPressed: nextId == null ? null : () => _goTo(nextId),
                   icon: const Icon(Icons.chevron_right),
-                  label: const Text('Chương sau'),
+                  label: const Text('Sau'),
                 ),
               ),
             ],
