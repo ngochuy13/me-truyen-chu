@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
@@ -88,6 +89,27 @@ class _DownloadPageState extends State<DownloadPage> {
         _loadingList = false;
       });
     }
+  }
+
+  /// Chọn thư mục lưu bằng hộp thoại của hệ điều hành.
+  Future<void> _pickPath() async {
+    // Chỉ gợi ý thư mục hiện tại khi nó có thật, kẻo hộp thoại lỗi vì path rác.
+    final current = _settings.path;
+    final start = await Directory(current).exists() ? current : null;
+    String? picked;
+    try {
+      picked = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Chọn thư mục lưu truyện',
+        initialDirectory: start,
+        lockParentWindow: true,
+      );
+    } catch (_) {
+      if (mounted) _snack('Nền tảng này không mở được hộp thoại chọn thư mục.');
+      return;
+    }
+    if (picked == null || picked.isEmpty) return; // người dùng bấm huỷ
+    _path.text = picked;
+    await _save(_settings.copyWith(path: picked));
   }
 
   Future<void> _openFolder() async {
@@ -257,6 +279,7 @@ class _DownloadPageState extends State<DownloadPage> {
               _path.text = EpubSettings.defaultPath;
               _save(_settings.copyWith(path: EpubSettings.defaultPath));
             },
+            onPickPath: _pickPath,
           ),
           const SizedBox(height: 24),
           const DownloadingSection(),

@@ -40,6 +40,7 @@ class DownloadSettingsSection extends StatelessWidget {
   final ValueChanged<bool> onEnabledChanged;
   final ValueChanged<String> onPathSubmitted;
   final VoidCallback onResetPath;
+  final VoidCallback onPickPath;
 
   const DownloadSettingsSection({
     super.key,
@@ -48,11 +49,14 @@ class DownloadSettingsSection extends StatelessWidget {
     required this.onEnabledChanged,
     required this.onPathSubmitted,
     required this.onResetPath,
+    required this.onPickPath,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // iOS: thư mục do app quản lý (sandbox) -> chỉ đọc. Nền tảng khác cho sửa.
+    final editable = !Platform.isIOS;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -72,26 +76,36 @@ class DownloadSettingsSection extends StatelessWidget {
         const SizedBox(height: 8),
         TextField(
           controller: pathController,
-          // iOS: thư mục do app quản lý (sandbox) -> chỉ đọc, không cho sửa.
-          enabled: Platform.isMacOS,
+          enabled: editable,
           onSubmitted: onPathSubmitted,
           decoration: InputDecoration(
             border: const OutlineInputBorder(),
             isDense: true,
             hintText: EpubSettings.defaultPath,
-            suffixIcon: Platform.isMacOS
-                ? IconButton(
-                    tooltip: 'Về mặc định',
-                    icon: const Icon(Icons.restart_alt),
-                    onPressed: onResetPath,
+            suffixIcon: editable
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Chọn thư mục',
+                        icon: const Icon(Icons.folder_open),
+                        onPressed: onPickPath,
+                      ),
+                      IconButton(
+                        tooltip: 'Về mặc định',
+                        icon: const Icon(Icons.restart_alt),
+                        onPressed: onResetPath,
+                      ),
+                    ],
                   )
                 : null,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          Platform.isMacOS
-              ? 'Nhập xong nhấn Enter để lưu. Thư mục sẽ được tạo nếu chưa có.'
+          editable
+              ? 'Bấm biểu tượng thư mục để chọn, hoặc gõ đường dẫn rồi nhấn Enter. '
+                  'Thư mục sẽ được tạo nếu chưa có.'
               : 'Thư mục do app quản lý. Xem file trong app Files → Metruyen Moi → books.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.outline),
