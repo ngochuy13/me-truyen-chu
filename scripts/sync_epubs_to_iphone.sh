@@ -15,39 +15,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 
+# shellcheck source=lib/detect_iphone.sh
+source "$SCRIPT_DIR/lib/detect_iphone.sh"
+
 BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenMoi}"
 BOOKS_DIR="${2:-${BOOKS_DIR:-$REPO_DIR/books}}"
 DEST="Documents/books"
 
-# Tự dò iPhone đang kết nối (ưu tiên máy đang "connected").
-detect_device() {
-  local tmp
-  tmp="$(mktemp)"
-  if ! xcrun devicectl list devices --json-output "$tmp" >/dev/null 2>&1; then
-    rm -f "$tmp"
-    return 1
-  fi
-  python3 - "$tmp" <<'PY'
-import json, sys
-data = json.load(open(sys.argv[1]))
-devices = data.get("result", {}).get("devices", [])
-fallback = None
-for dev in devices:
-    if dev.get("hardwareProperties", {}).get("platform") != "iOS":
-        continue
-    ident = dev.get("identifier") or dev.get("hardwareProperties", {}).get("udid", "")
-    if dev.get("connectionProperties", {}).get("tunnelState") == "connected":
-        print(ident)
-        break
-    fallback = fallback or ident
-else:
-    if fallback:
-        print(fallback)
-PY
-  rm -f "$tmp"
-}
-
-DEVICE="${1:-${DEVICE:-$(detect_device || true)}}"
+DEVICE="${1:-${DEVICE:-$(detect_iphone || true)}}"
 if [[ -z "${DEVICE}" ]]; then
   echo "❌ Không tìm thấy iPhone. Cắm máy (đã mở khoá + tin tưởng) rồi thử lại," >&2
   echo "   hoặc truyền UDID: $0 <udid>" >&2

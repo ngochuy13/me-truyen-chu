@@ -1,6 +1,12 @@
 docs/1.4.4
 docs/source_app
 
+# Secrets — build/signing credentials, tokens (NEVER commit)
+docs/config_env_github_build_app.md
+**/*.env
+*.p12
+*.mobileprovision
+
 # Decompiled APK dumps (local analysis only, huge)
 docs/1.4.4/
 .claude
