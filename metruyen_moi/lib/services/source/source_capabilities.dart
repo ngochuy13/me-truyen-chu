@@ -1,3 +1,5 @@
+import '../api_types.dart';
+
 /// Những gì một nguồn truyện **làm được**, khai báo một lần thay vì rải cờ
 /// `supportsX` khắp nơi.
 ///
@@ -24,6 +26,10 @@ class SourceCapabilities {
   /// Lọc theo giới — truyện nam / truyện nữ (màn Danh sách).
   final bool genderFilter;
 
+  /// Các kiểu sắp xếp nguồn làm được (màn Danh sách), theo thứ tự hiển thị.
+  /// Một mục -> UI ẩn hẳn menu sắp xếp.
+  final List<SortOption> sorts;
+
   /// Đồng bộ tiến độ đọc lên máy chủ (màn Đang đọc).
   final bool readingSync;
 
@@ -35,8 +41,10 @@ class SourceCapabilities {
     this.categoryFilter = true,
     this.genderFilter = false,
     this.readingSync = true,
+    this.sorts = SortOption.values,
   });
 
   /// Màn Danh sách có điều khiển lọc nào để hiện không.
-  bool get hasAnyFilter => statusFilter || categoryFilter || genderFilter;
+  bool get hasAnyFilter =>
+      statusFilter || categoryFilter || genderFilter || sorts.length > 1;
 }

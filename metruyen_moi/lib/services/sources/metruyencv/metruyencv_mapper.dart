@@ -99,6 +99,31 @@ class MetruyenCvMapper extends SourceMapper {
     );
   }
 
+  /// Thể loại trong `books/options`: `filter.genres` là **map nhóm**
+  /// (`"1"` = truyện nam, `"2"` = truyện nữ), mỗi nhóm mới tới `data` dạng
+  /// `{id: tên}` — khác hẳn endpoint list nên phải bóc riêng.
+  /// Gộp cả hai nhóm thành một danh sách cho menu "Thể loại".
+  List<Category> genresFromOptions(dynamic data) {
+    final groups = _at(data, ['filter', 'genres']);
+    if (groups is! Map) return const [];
+    return [
+      for (final group in groups.values)
+        if (_at(group, ['data']) case final Map entries)
+          for (final e in entries.entries)
+            Category(id: e.key.toString(), name: Json.text(e.value), slug: ''),
+    ];
+  }
+
+  /// Lần theo chuỗi khoá trong JSON lồng nhau; gặp khoá lạ -> `null`.
+  static dynamic _at(dynamic json, List<String> path) {
+    dynamic node = json;
+    for (final key in path) {
+      if (node is! Map) return null;
+      node = node[key];
+    }
+    return node;
+  }
+
   /// `next`/`previous` có thể là **số** hoặc **object** `{id, index}`.
   /// Từng gây `CastError` -> chương trắng, nên chấp nhận cả hai.
   static String? chapterId(dynamic v) {

@@ -41,6 +41,14 @@ void main() {
     expect(calls.single.queryParameters['status'], 'COMPLETED');
   });
 
+  test('chọn "Truyện mới" -> book (createdAt) dù không lọc gì', () async {
+    await backend.fetchStories(
+        filter: const StoryFilter(sort: SortOption.newest));
+
+    expect(calls.single.path, endsWith('/book'));
+    expect(calls.single.queryParameters, {'limit': '20', 'page': '1'});
+  });
+
   test('lọc thể loại -> book kèm categories', () async {
     await backend.fetchStories(
       filter: const StoryFilter(

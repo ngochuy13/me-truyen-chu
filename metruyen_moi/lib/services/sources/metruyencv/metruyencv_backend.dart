@@ -12,7 +12,6 @@ import '../../novel_backend.dart';
 import '../../source/novel_source.dart';
 import '../../source/source_capabilities.dart';
 import '../../source/source_http.dart';
-import '../../source/source_mapper.dart';
 import 'metruyencv_mapper.dart';
 
 /// Laravel. Cùng backend với `backend.metruyencv.com` — đổi host thoải mái.
@@ -45,7 +44,7 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   @override
   String get logName => 'MeTruyenCV';
 
-  final SourceMapper _map = const MetruyenCvMapper();
+  final MetruyenCvMapper _map = const MetruyenCvMapper();
 
   static const int _pageSize = 20;
 
@@ -91,7 +90,7 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
     final query = <String, dynamic>{
       'limit': _pageSize,
       'page': page,
-      'sort': '-new_chap_at',
+      'sort': _kSorts[filter.sort]!,
       // App gốc luôn lọc truyện đã xuất bản. Thiếu nó -> danh sách lòi cả
       // truyện nháp/ẩn nên không khớp với app chính thức (đã đối chiếu API
       // thật: bỏ đúng mấy truyện chưa xuất bản là hai danh sách trùng khít).
@@ -114,14 +113,29 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
     StatusFilter.completed => 2,
   };
 
+  /// Khoá `sort` của backend (lấy từ `/books/options`, xem `docs/api.md` 1d.1).
+  static const Map<SortOption, String> _kSorts = {
+    SortOption.latest: '-new_chap_at',
+    SortOption.newest: '-published_at',
+    SortOption.mostRead: '-view_count',
+    SortOption.weeklyRead: '-meta.view_week',
+    SortOption.topRated: '-review_score',
+    SortOption.mostCommented: '-comment_count',
+  };
+
+  /// ⚠️ **Không** dùng `books/search`: endpoint đó đọc index tìm kiếm của host
+  /// cũ nên rụng gần hết kết quả (`keyword=tu tien` -> `data: []` dù
+  /// `total: 10`) và ép `limit=10`. `filter[keyword]` trên `books` trả đúng,
+  /// tôn trọng phân trang. Xem `docs/api.md` mục 1b.
   @override
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    final data = await get('books/search', {
-      'keyword': q,
+    final data = await get('books', {
       'limit': _pageSize,
       'page': page,
+      'filter[keyword]': q,
+      'filter[state]': 'published',
     });
     return _map.stories(data);
   }
@@ -156,8 +170,14 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
     return _map.story(data as JsonMap);
   }
 
+  /// Thể loại lấy động từ `books/options` — danh sách hardcode trước đây sai id
+  /// (gửi `3` tưởng "Ngôn Tình", server hiểu là "Huyền Huyễn") nên lọc ra toàn
+  /// truyện lệch thể loại. Xem `docs/api.md` mục 1d.1.
   @override
-  Future<List<Category>> fetchCategories() async => _kGenres;
+  Future<List<Category>> fetchCategories() async {
+    final data = await get('books/options', const {});
+    return _map.genresFromOptions(data);
+  }
 
   // --------------------------------------------------------------- Chương
 
@@ -296,27 +316,3 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   @override
   void dispose() => httpClient.close();
 }
-
-/// Thể loại tĩnh (`filter[genres.id]`) — nguồn không có endpoint liệt kê ổn định.
-const List<Category> _kGenres = [
-  Category(id: '1', name: 'Tiên Hiệp', slug: ''),
-  Category(id: '2', name: 'Kiếm Hiệp', slug: ''),
-  Category(id: '3', name: 'Ngôn Tình', slug: ''),
-  Category(id: '4', name: 'Đam Mỹ', slug: ''),
-  Category(id: '5', name: 'Quan Trường', slug: ''),
-  Category(id: '6', name: 'Võ Hiệp', slug: ''),
-  Category(id: '7', name: 'Tiểu Thuyết', slug: ''),
-  Category(id: '8', name: 'Đô Thị', slug: ''),
-  Category(id: '9', name: 'Khoa Huyễn', slug: ''),
-  Category(id: '10', name: 'Huyền Huyễn', slug: ''),
-  Category(id: '11', name: 'Dị Giới', slug: ''),
-  Category(id: '12', name: 'Dị Năng', slug: ''),
-  Category(id: '13', name: 'Quân Sự', slug: ''),
-  Category(id: '14', name: 'Lịch Sử', slug: ''),
-  Category(id: '15', name: 'Xuyên Không', slug: ''),
-  Category(id: '16', name: 'Trọng Sinh', slug: ''),
-  Category(id: '17', name: 'Trinh Thám', slug: ''),
-  Category(id: '18', name: 'Thám Hiểm', slug: ''),
-  Category(id: '19', name: 'Linh Dị', slug: ''),
-  Category(id: '20', name: 'Light Novel', slug: ''),
-];

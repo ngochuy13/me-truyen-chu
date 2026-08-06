@@ -27,6 +27,7 @@ const NovelSource kTruyenDichFullSource = NovelSource(
   host: 'api.truyendichfull.site',
   description: 'Truyện dịch tiếng Việt',
   capabilities: SourceCapabilities(
+    sorts: [SortOption.latest, SortOption.newest, SortOption.mostRead],
     ranking: false, // chỉ có sắp xếp theo lượt xem, không có BXH thật
     // Có đăng nhập/đăng ký (JWT) -> `register` để mặc định (true). Nhưng
     // server KHÔNG có API tiến độ đọc nên "Đang đọc" lưu cục bộ.
@@ -100,7 +101,7 @@ class TruyenDichFullBackend extends NovelBackend with SourceHttp {
     int page = 1,
   }) async {
     final query = <String, dynamic>{
-      'sortBy': 'latest', // "mới cập nhật" — khớp trang chủ truyendichfull.site
+      'sortBy': _kSorts[filter.sort]!,
       'page': page,
       'limit': _pageSize,
     };
@@ -115,6 +116,14 @@ class TruyenDichFullBackend extends NovelBackend with SourceHttp {
     StatusFilter.all => null,
     StatusFilter.updating => 'ONGOING',
     StatusFilter.completed => 'COMPLETED',
+  };
+
+  /// `sortBy` nguồn hiểu — `latest` khớp trang chủ truyendichfull.site.
+  /// Giá trị lạ bị server bỏ qua (rơi về `newest`) nên chỉ khai ba cái thật.
+  static const Map<SortOption, String> _kSorts = {
+    SortOption.latest: 'latest',
+    SortOption.newest: 'newest',
+    SortOption.mostRead: 'views',
   };
 
   @override

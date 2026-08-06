@@ -54,7 +54,11 @@ GET /api/books
 | `filter[gender]` | int | `1` = truyện nam, `2` = truyện nữ. Bỏ qua = tất cả. ⚠️ Param là `gender`, **KHÔNG** phải `sex`. |
 | `filter[genres.id]` | int | Lọc theo id thể loại (danh sách lấy từ `/books/options`). Bỏ qua = tất cả. |
 
-**Giá trị `sort`** (enum `SortOption`):
+> Còn **6 bộ lọc nữa** (`kind`, `type`, `chapter`, `date`, `tags.id`, `keyword`)
+> và **14 kiểu `sort`** — xem [mục 1d](#1d-khám-phá-explore--bộ-lọc-động).
+
+**Giá trị `sort`** — 5 mục app đang dùng (enum `SortOption`, **nhãn do app tự đặt**;
+nhãn chính chủ của server và đủ 14 mục xem [mục 1d](#1d-khám-phá-explore--bộ-lọc-động)):
 
 | `sort` | Nhãn |
 |--------|------|
@@ -83,8 +87,13 @@ GET /api/books
 > ⚠️ `review_score` có thể trả về **dạng chuỗi** — phải parse khoan dung
 > (`Story._asDouble`). `author` có thể là list hoặc object.
 
-> **Lọc số chương** (`> 100 / 300 / 500 / 1000`) API **không hỗ trợ** —
-> app lọc phía client dựa trên `chapter_count`/`latest_index`.
+> ℹ️ Ngoài `data`, response còn khối `pagination`
+> (`{ current, next, prev, last, limit, total }`) — dùng `next`/`last` để biết còn
+> trang không, khỏi đoán theo số item trả về.
+
+> ✅ **Đính chính `2026-08-06`:** lọc số chương API **có hỗ trợ** —
+> `filter[chapter]={từ},{đến}` (vd `1000,20000`). App chưa dùng (cũng chưa lọc
+> phía client), xem [mục 1d](#1d-khám-phá-explore--bộ-lọc-động).
 
 > ℹ️ Response thật còn nhiều trường hơn ví dụ trên (`kind`, `sex`, `state`,
 > `status`, `first_chapter`, `latest_chapter`, `creator`...). Đáng chú ý: trường
@@ -94,8 +103,8 @@ GET /api/books
 
 ## 1b. Tìm kiếm truyện
 
-> ⚠️ `GET /books` **bỏ qua** tham số `keyword` (vẫn trả danh sách mặc định).
-> Muốn tìm theo tên **phải** dùng endpoint riêng này.
+> ⚠️ `GET /books` **bỏ qua** tham số `keyword` **trần** (vẫn trả danh sách mặc định:
+> `total` không đổi). Bọc trong `filter[keyword]=` thì **có tìm** — xem cảnh báo cuối mục.
 
 ```http
 GET /api/books/search?keyword={từ khoá}&limit=20&page=1
@@ -107,7 +116,8 @@ GET /api/books/search?keyword={từ khoá}&limit=20&page=1
 | `limit` | | Số truyện/trang (≥ 5). |
 | `page` | | Trang, từ 1. |
 
-**Response** — khác `/books`: có thêm khối `pagination`:
+**Response** — có thêm khối `pagination` (đính chính `2026-08-06`: `/books` **cũng có**
+khối này, không phải điểm khác biệt):
 
 ```json
 {
@@ -117,6 +127,17 @@ GET /api/books/search?keyword={từ khoá}&limit=20&page=1
 ```
 
 Trong app: [`MeTruyenApi.searchStories`](../metruyen_moi/lib/services/metruyen_api.dart).
+
+> 🐞 **`/books/search` trả thiếu kết quả trên `ios.lonoapp.net`** (test `2026-08-06`):
+> `?keyword=tu tien` → `data: []` nhưng `pagination.total: 10`; `?keyword=tôi&limit=20`
+> → chỉ `1` item dù `total: 15`. Endpoint này đọc **index tìm kiếm của host cũ** rồi
+> lọc lại theo DB hiện tại nên rụng gần hết. Nó cũng **ép `limit = 10`**, bỏ qua
+> `limit` gửi lên.
+>
+> ➡️ Dùng `GET /books?filter[keyword]=tu tien` thay thế — cùng từ khoá trả **9 truyện
+> thật**, tôn trọng `limit`/`page`, và ghép được với mọi bộ lọc khác của mục 1d.
+> (`keyword=` trần trên `/books` thì vẫn bị bỏ qua như cảnh báo ở trên — bắt buộc
+> bọc trong `filter[...]`.)
 
 ---
 
@@ -149,6 +170,117 @@ Mọi tham số dưới đây **bắt buộc** (thiếu bất kỳ cái nào →
 
 > App bóc `item['book']` rồi map bằng `Story.fromJson`.
 > Trong app: [`MeTruyenApi.fetchRanking`](../metruyen_moi/lib/services/metruyen_api.dart).
+
+---
+
+## 1d. Khám phá (Explore) — bộ lọc động
+
+> Nguồn: APK **Novel Fever `1.4.4`** (`docs/1.4.4/`) — cùng codebase Flutter/backend
+> với "Mê Truyện Chữ", màn Khám phá nằm ở `package:novelfever/pages/home/explore/`
+> (`explore_v3_page.dart`, `explore_library.dart`, `explore_filter.dart`,
+> `explore_tag.dart`, `explore_library_book_list.dart`, `book_list_v3.dart`).
+> **Test thật `2026-08-06`** trên `ios.lonoapp.net` — không cần auth.
+
+Màn Khám phá chỉ gọi **2 endpoint**:
+
+| Bước | Endpoint | Dùng để |
+|------|----------|---------|
+| 1 | `GET /api/books/options` | Nạp **định nghĩa bộ lọc** (sort / kind / gender / status / type / chapter / date / genres / tags) → dựng UI sheet lọc + hàng chip nhãn. |
+| 2 | `GET /api/books?sort=&filter[...]=&include=` | Danh sách truyện theo bộ lọc — **cùng endpoint với mục 1**, chỉ khác là truyền đủ bộ tham số. |
+
+> ⚠️ **Không có endpoint `/explore*` nào.** Chuỗi `/exploreLib`, `/exploreLibV3` nằm
+> trong `libapp.so` là **tên route Navigator** (`route-generator.dart`), không phải
+> path API — gọi thẳng lên server trả `404`.
+
+### 1d.1 `GET /api/books/options`
+
+Trả về **toàn bộ metadata bộ lọc**, không tham số, không auth:
+
+```json
+{ "data": { "sort": { ... }, "include": { ... }, "filter": { ... } } }
+```
+
+**`sort`** — 14 lựa chọn, key dùng thẳng cho `?sort=` của [mục 1](#1-danh-sách-truyện),
+nhãn là **nhãn gốc server trả** (app đang đặt tên khác cho 5 mục nó dùng):
+
+| Key | Nhãn | | Key | Nhãn |
+|-----|------|-|-----|------|
+| `-new_chap_at` | Mới lên chương | | `-meta.comment_week` | Lượt bình luận tuần |
+| `-published_at` | Mới đăng | | `-bookmark_count` | Lượt đánh dấu |
+| `-view_count` | Lượt đọc | | `-review_count` | Lượt đánh giá |
+| `-meta.view_week` | Lượt đọc tuần | | `-review_score` | Điểm đánh giá |
+| `-vote_count` | Lượt đề cử | | `-latest_index` | Số chương |
+| `-meta.vote_week` | Lượt đề cử tuần | | `-unlock_count` | Lượt mở khoá |
+| `-comment_count` | Lượt bình luận | | `name` | Tên truyện (A→Z) |
+
+**`include`** — quan hệ nạp kèm, nối bằng dấu phẩy (`?include=genres,author`):
+`author`, `creator`, `genres`, `tags`, `manager`.
+Không truyền thì `genres`/`tags` trong response là **mảng rỗng**.
+
+**`filter`** — mỗi mục có `{ name, multiple, data, filter }`; `filter` là **tên param
+thật**, `data` là `{ giá trị: nhãn }`:
+
+| Param | Nhiều giá trị | Giá trị |
+|-------|:---:|---------|
+| `filter[kind]` | ✅ | `1` Chuyển ngữ · `2` Sáng tác |
+| `filter[gender]` | ✅ | `1` Truyện nam · `2` Truyện nữ |
+| `filter[status]` | ✅ | `1` Còn tiếp · `2` Hoàn thành · `3` Tạm dừng |
+| `filter[type]` | ✗ | `picked` Chọn lọc · `quality` Chất lượng cao · `free` Miễn phí · `vip` Thu phí |
+| `filter[chapter]` | ✗ | `0,301` (<300) · `300,601` · `600,1001` · `1000,20000` (>1000) — dạng `{từ},{đến}` |
+| `filter[date]` | ✗ | `7` / `30` / `90` / `365` — xuất bản trong N ngày |
+| `filter[genres.id]` | ✅ | id thể loại, **chia 2 nhóm**: `"1"` = truyện nam (12 mục), `"2"` = truyện nữ (7 mục) |
+| `filter[tags.id]` | ✅ | id nhãn, **3 nhóm**: `"1"` Tính cách nhân vật chính (10) · `"2"` Bối cảnh thế giới (52) · `"3"` Lưu phái (37) |
+
+> `genres` và `tags` trong `data` **lồng thêm một tầng nhóm** (`data.filter.genres["1"].data`),
+> khác 6 mục còn lại — parse phải tách riêng, nếu không sẽ vỡ.
+
+Ví dụ giá trị thật: thể loại `2` Tiên Hiệp, `3` Huyền Huyễn, `6` Đô Thị, `10` Hiện Đại
+Ngôn Tình; nhãn `57` Hệ Thống, `63` Xuyên Qua, `66` Trọng Sinh.
+
+### 1d.2 `GET /api/books` với bộ lọc đầy đủ
+
+```http
+GET /api/books?limit=20&page=1&sort=-view_count&include=genres,author
+  &filter[genres.id]=2,3&filter[status]=1&filter[chapter]=1000,20000&filter[keyword]=tu tien
+```
+
+- **Nhiều giá trị**: dùng `filter[genres.id]=2,3` **hoặc** `filter[genres.id][]=2&filter[genres.id][]=3`
+  — đã test, cả hai cho cùng kết quả (`total: 176`), ngữ nghĩa là **OR**.
+- **`filter[keyword]`**: tìm theo tên ngay trong `/books` (xem cảnh báo ở [mục 1b](#1b-tìm-kiếm-truyện)).
+- `limit` vẫn **tối thiểu 5**, `page` từ 1, response vẫn có khối `pagination` —
+  y hệt [mục 1](#1-danh-sách-truyện), đây **cùng một endpoint**.
+- Ghép được với `filter[state]=published` mà app đang gửi sẵn.
+
+**Đối chiếu số liệu (ios.lonoapp.net, `2026-08-06`):**
+
+| Query | `pagination.total` |
+|-------|-----:|
+| `?sort=-view_count` (không lọc) | 397 |
+| `+ filter[genres.id]=2` | 59 |
+| `+ filter[genres.id]=2,3` | 176 |
+| `+ filter[tags.id]=57` (Hệ Thống) | 77 |
+| `+ filter[chapter]=1000,20000` | 38 |
+| `+ filter[type]=picked` | 18 |
+| `+ filter[keyword]=tu tien` | 9 |
+
+### 1d.3 App đã áp dụng tới đâu
+
+✅ **Đã sửa `2026-08-06`** (tab "Truyện mới"):
+
+| Việc | Trước | Nay |
+|------|-------|-----|
+| Thể loại | Hardcode 20 mục, **sai id** (gửi `3` = "Ngôn Tình", server hiểu "Huyền Huyễn") | Nạp động từ `/books/options` → 19 mục đúng id ([`metruyencv_backend.dart`](../metruyen_moi/lib/services/sources/metruyencv/metruyencv_backend.dart)) |
+| Sắp xếp | Cứng `-new_chap_at` | `SortOption` (6 kiểu) → mỗi nguồn tự map, có menu chọn trên Home |
+| Tìm kiếm | `books/search?keyword=` (rụng kết quả) | `books?filter[keyword]=` — cùng từ khoá `tu tien`: 0 → **9 truyện** |
+
+⏳ **Chưa làm** (API có, app chưa dùng):
+
+| Việc | Endpoint/param |
+|------|----------------|
+| Lọc số chương | `filter[chapter]={từ},{đến}` |
+| Lọc nhãn (99 nhãn, 3 nhóm) | `filter[tags.id]` |
+| Lọc thuộc tính / ngày đăng | `filter[type]`, `filter[date]` |
+| Phân trang | Đọc `pagination.last`/`next` thay vì đoán theo số item trả về |
 
 ---
 
@@ -337,7 +469,8 @@ quét `readings` (gender 1 & 2, trang 1) và khớp `book_id` để lấy chươ
 | Việc | Method | Path | Auth |
 |------|--------|------|------|
 | Danh sách truyện | GET | `/books` | — |
-| Tìm kiếm truyện | GET | `/books/search?keyword=` | — |
+| **Bộ lọc màn Khám phá** | GET | `/books/options` | — |
+| Tìm kiếm truyện | GET | `/books?filter[keyword]=` (ưu tiên) hoặc `/books/search?keyword=` | — |
 | Bảng xếp hạng | GET | `/books/ranking?gender=&type=&month=&year=` | — |
 | Chi tiết truyện | GET | `/books/{id}` | — |
 | Danh sách chương | GET | `/chapters?filter[book_id]=` | — |

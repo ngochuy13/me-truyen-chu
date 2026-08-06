@@ -150,6 +150,13 @@ Khai đúng nguồn làm được gì, UI tự thích ứng — **đừng** thê
 | `categoryFilter` | `true` | Ẩn menu thể loại |
 | `genderFilter` | `false` | Ẩn menu truyện nam / nữ |
 | `readingSync` | `true` | Màn Đang đọc báo không đồng bộ |
+| `sorts` | đủ 6 `SortOption` | Khai đúng kiểu sắp xếp nguồn làm được; còn 1 mục thì ẩn hẳn menu sắp xếp |
+
+> ⚠️ `sorts` là **danh sách**, không phải cờ bật/tắt. Mặc định là "làm được
+> hết", nên nguồn nào chỉ chạy được vài kiểu **phải** khai thu hẹp lại, rồi
+> `fetchStories` map `filter.sort` sang tham số của mình (xem
+> `_kSorts` trong các file backend). Bỏ quên = UI mời người dùng chọn một kiểu
+> sắp xếp mà nguồn im lặng làm ngơ.
 
 ## Kiểm thử
 

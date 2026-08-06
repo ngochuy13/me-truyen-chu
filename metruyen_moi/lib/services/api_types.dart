@@ -45,6 +45,22 @@ enum SexFilter {
   final int? value;
 }
 
+/// Cách sắp xếp danh sách truyện.
+///
+/// Nguồn khai những kiểu nó làm được trong `SourceCapabilities.sorts` rồi tự
+/// map sang tham số của backend mình — UI chỉ hiện đúng phần nguồn làm được.
+enum SortOption {
+  latest('Mới cập nhật'),
+  newest('Truyện mới'),
+  mostRead('Đọc nhiều'),
+  weeklyRead('Đọc nhiều tuần'),
+  topRated('Đánh giá cao'),
+  mostCommented('Bình luận');
+
+  const SortOption(this.label);
+  final String label;
+}
+
 /// Tiêu chí bảng xếp hạng (mỗi backend tự map).
 enum LeaderboardType {
   overall('Nổi bật', 'view'),
@@ -57,28 +73,32 @@ enum LeaderboardType {
   final String value;
 }
 
-/// Bộ lọc cho màn hình Home (trạng thái + thể loại). Danh sách thể loại lấy
-/// động từ backend đang chọn.
+/// Bộ lọc cho màn hình Home (sắp xếp + trạng thái + thể loại). Danh sách thể
+/// loại lấy động từ backend đang chọn.
 class StoryFilter {
   final StatusFilter status;
   final Category category;
   final SexFilter sex;
+  final SortOption sort;
 
   const StoryFilter({
     this.status = StatusFilter.all,
     this.category = kAllCategories,
     this.sex = SexFilter.all,
+    this.sort = SortOption.latest,
   });
 
   StoryFilter copyWith({
     StatusFilter? status,
     Category? category,
     SexFilter? sex,
+    SortOption? sort,
   }) {
     return StoryFilter(
       status: status ?? this.status,
       category: category ?? this.category,
       sex: sex ?? this.sex,
+      sort: sort ?? this.sort,
     );
   }
 }

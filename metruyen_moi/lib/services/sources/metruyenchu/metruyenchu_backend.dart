@@ -26,7 +26,10 @@ const NovelSource kMetruyenChuSource = NovelSource(
   label: 'Mê Truyện Chữ',
   host: 'api-app.metruyenchu.co',
   description: 'Truyện tiếng Việt',
-  capabilities: SourceCapabilities(),
+  capabilities: SourceCapabilities(
+    // Chỉ có hai thứ tự, mỗi thứ tự là một endpoint riêng (xem [fetchStories]).
+    sorts: [SortOption.latest, SortOption.newest],
+  ),
   build: MetruyenChuBackend.new,
 );
 
@@ -101,10 +104,10 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   /// | `book/latest` | `updatedAt` giảm dần (mới cập nhật) | ❌ bỏ qua sạch |
   /// | `book` | `createdAt` giảm dần (mới đăng) | ✅ |
   ///
-  /// Web `metruyenchu.co/danh-sach/truyen-moi` dùng `book/latest`, nên khi
-  /// người dùng chưa bật bộ lọc nào ta cũng dùng nó để danh sách khớp web.
-  /// Bật lọc thì buộc phải quay về `book` (đổi luôn thứ tự — hạn chế của API,
-  /// mọi tham số `sort`/`order` đều bị server làm ngơ).
+  /// Nên endpoint chính là **cách sắp xếp người dùng chọn**: "Mới cập nhật" ->
+  /// `book/latest` (khớp web `metruyenchu.co/danh-sach/truyen-moi`), "Truyện
+  /// mới" -> `book`. Bật bộ lọc thì buộc phải quay về `book` dù đang chọn "Mới
+  /// cập nhật" — hạn chế của API, mọi tham số `sort`/`order` đều bị làm ngơ.
   @override
   Future<List<Story>> fetchStories({
     required StoryFilter filter,
@@ -113,7 +116,8 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
     final status = _statusValue(filter.status);
     final category = filter.category.id;
     final filtered = status != null || category.isNotEmpty;
-    final data = await get(filtered ? 'book' : 'book/latest', {
+    final byUpdate = filter.sort == SortOption.latest && !filtered;
+    final data = await get(byUpdate ? 'book/latest' : 'book', {
       'limit': _pageSize,
       'page': page,
       'status': ?status,

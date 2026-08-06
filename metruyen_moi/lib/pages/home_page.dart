@@ -33,7 +33,7 @@ class _HomePageState extends State<HomePage> {
   final List<Story> _stories = [];
   final Set<String> _ids = {}; // chống trùng khi API lặp trang
   List<Category> _categories = const [];
-  late StoryFilter _filter = widget.prefs.filter;
+  late StoryFilter _filter = _supported(widget.prefs.filter);
   int _page = 1;
   bool _loading = false;
   bool _hasMore = true;
@@ -101,6 +101,12 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Bộ lọc lưu từ nguồn trước có thể chứa kiểu sắp xếp nguồn hiện tại không
+  /// làm được -> lùi về mặc định thay vì hiện một mục ma trong menu.
+  StoryFilter _supported(StoryFilter f) => widget.api.can.sorts.contains(f.sort)
+      ? f
+      : f.copyWith(sort: SortOption.latest);
+
   void _applyFilter(StoryFilter next) {
     if (_sameFilter(next)) return;
     setState(() => _filter = next);
@@ -116,7 +122,8 @@ class _HomePageState extends State<HomePage> {
   bool _sameFilter(StoryFilter n) =>
       n.status == _filter.status &&
       n.category == _filter.category &&
-      n.sex == _filter.sex;
+      n.sex == _filter.sex &&
+      n.sort == _filter.sort;
 
   void _openDetail(Story story) {
     Navigator.of(context).push(
@@ -232,6 +239,15 @@ class _HomePageState extends State<HomePage> {
   Widget _listControls() {
     final can = widget.api.can;
     final menus = <Widget>[
+      if (can.sorts.length > 1)
+        _FilterMenu<SortOption>(
+          icon: Icons.swap_vert_rounded,
+          current: _filter.sort,
+          values: can.sorts,
+          labelOf: (v) => v.label,
+          isDefault: (v) => v == SortOption.latest,
+          onSelected: (v) => _applyFilter(_filter.copyWith(sort: v)),
+        ),
       if (can.categoryFilter)
         _FilterMenu<Category>(
           icon: Icons.category_outlined,
@@ -254,7 +270,8 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Danh sách'),
+        // Tiêu đề chạy theo kiểu sắp xếp -> nhìn là biết danh sách đang là gì.
+        SectionHeader(title: _filter.sort.label),
         if (can.statusFilter) ...[
           PillBar(
             children: [

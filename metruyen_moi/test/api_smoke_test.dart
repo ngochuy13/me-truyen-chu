@@ -43,6 +43,15 @@ void main() {
         print('[${source.label}] search "tu tien"=${found.length} categories=${cats.length}');
       });
 
+      test('mọi kiểu sắp xếp nguồn khai đều trả danh sách thật', () async {
+        for (final sort in source.capabilities.sorts) {
+          final list = await api.fetchStories(filter: StoryFilter(sort: sort));
+          expect(list, isNotEmpty, reason: 'sắp xếp "${sort.label}" rỗng');
+          // ignore: avoid_print
+          print('[${source.label}] ${sort.label}: ${list.first.name}');
+        }
+      });
+
       test('lọc giới (chỉ backend hỗ trợ)', () async {
         if (!api.can.genderFilter) return;
         final nam = await api.fetchStories(
