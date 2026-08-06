@@ -126,36 +126,52 @@ class MeTruyenApi {
 
   Future<AppUser> fetchAccount() => _impl.fetchAccount();
 
-  /// Ghi nhận vừa đọc một chương. Nguồn đồng bộ máy chủ -> đẩy lên server;
-  /// nguồn không đồng bộ -> lưu vào danh sách "Đang đọc" cục bộ, nhờ đó tab
-  /// "Đang đọc" của mọi nguồn hoạt động như nhau.
+  /// Ghi nhận vừa đọc một chương: **luôn** lưu bản cục bộ, rồi mới đẩy lên máy
+  /// chủ nếu nguồn có đồng bộ và đang có phiên đăng nhập.
+  ///
+  /// Trước đây hai đường này loại trừ nhau theo [SourceCapabilities.readingSync]
+  /// — mà thứ quyết định bản ghi có tới nơi hay không lại là [isAuthenticated]:
+  /// nguồn đồng bộ + chưa đăng nhập thì `trackReading` lặng lẽ no-op, còn nhánh
+  /// cục bộ đã bị bỏ qua, nên khách đọc bao nhiêu cũng mất sạch. Đọc offline từ
+  /// epub cũng hỏng y vậy vì lời gọi mạng không đi được.
   ///
   /// Nhận cả [Story] (không chỉ id) để bản ghi cục bộ có đủ tên + ảnh bìa mà
   /// render thẻ, khỏi gọi mạng lại.
-  Future<void> recordReading(Story book, String chapterId, int chapterIndex) {
-    if (can.readingSync) {
-      return _impl.trackReading(book.id, chapterId, chapterIndex);
-    }
-    return _localReadings?.record(
-          _source,
-          book: book,
-          chapterId: chapterId,
-          chapterIndex: chapterIndex,
-        ) ??
-        Future.value();
+  Future<void> recordReading(
+    Story book,
+    String chapterId,
+    int chapterIndex,
+  ) async {
+    await _localReadings?.record(
+      _source,
+      book: book,
+      chapterId: chapterId,
+      chapterIndex: chapterIndex,
+    );
+    if (!_syncsToServer) return;
+    await _impl.trackReading(book.id, chapterId, chapterIndex);
   }
 
+  /// Có đẩy tiến độ lên máy chủ được không — nguồn phải hỗ trợ **và** phải đang
+  /// đăng nhập. Thiếu vế nào thì bản cục bộ là nguồn sự thật duy nhất.
+  bool get _syncsToServer => can.readingSync && isAuthenticated;
+
   Future<List<Reading>> fetchReadings({int page = 1}) {
-    if (can.readingSync) return _impl.fetchReadings(page: page);
+    if (_syncsToServer) return _impl.fetchReadings(page: page);
     // Cục bộ trả trọn trong một trang -> trang sau rỗng để vòng tải dừng.
     return Future.value(
       page <= 1 ? (_localReadings?.list(_source) ?? const []) : const [],
     );
   }
 
-  Future<Reading?> fetchBookProgress(String bookId) {
-    if (can.readingSync) return _impl.fetchBookProgress(bookId);
-    return Future.value(_localReadings?.progress(_source, bookId));
+  /// Máy chủ là nguồn ưu tiên (đồng bộ giữa nhiều máy), bản cục bộ đỡ phía sau
+  /// cho lúc chưa đăng nhập hoặc chương vừa đọc chưa kịp lên server.
+  Future<Reading?> fetchBookProgress(String bookId) async {
+    if (_syncsToServer) {
+      final remote = await _impl.fetchBookProgress(bookId);
+      if (remote != null) return remote;
+    }
+    return _localReadings?.progress(_source, bookId);
   }
 
   void dispose() => _impl.dispose();

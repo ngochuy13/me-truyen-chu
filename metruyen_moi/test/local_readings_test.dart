@@ -108,7 +108,31 @@ void main() {
     });
   });
 
-  group('facade route theo readingSync', () {
+  group('facade route tiến độ đọc', () {
+    /// Nguồn có `readingSync` nhưng chưa đăng nhập thì `trackReading` của
+    /// backend lặng lẽ no-op. Bản ghi cục bộ là chỗ duy nhất giữ lịch sử —
+    /// thiếu nó là khách đọc bao nhiêu cũng mất sạch.
+    test('nguồn đồng bộ + chưa đăng nhập: vẫn giữ được lịch sử đọc', () async {
+      final api = MeTruyenApi(
+        source: kMetruyenChuSource,
+        localReadings: prefs.localReadings,
+      );
+      addTearDown(api.dispose);
+      expect(api.can.readingSync, isTrue);
+      expect(api.isAuthenticated, isFalse);
+
+      await api.recordReading(_book('b1', name: 'Vô Thượng'), 'c7', 7);
+
+      final readings = await api.fetchReadings();
+      expect(readings, hasLength(1), reason: '"Đang đọc" không được rỗng');
+      expect(readings.first.book.name, 'Vô Thượng');
+      expect(await api.fetchReadings(page: 2), isEmpty);
+
+      final progress = await api.fetchBookProgress('b1');
+      expect(progress?.chapterIndex, 7, reason: 'phải mở được "Đọc tiếp"');
+      expect(progress?.chapterId, 'c7');
+    });
+
     test('nguồn cục bộ: recordReading -> fetchReadings thấy ngay', () async {
       final api = MeTruyenApi(
         source: kTruyenDichFullSource,

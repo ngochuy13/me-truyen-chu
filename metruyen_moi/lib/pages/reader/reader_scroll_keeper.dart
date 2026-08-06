@@ -30,10 +30,18 @@ class ReaderScrollKeeper {
   /// Số nhịp nhắm lại khi chỉ còn áng chừng theo tỉ lệ.
   static const _approxPasses = 4;
 
+  /// Tỉ lệ đổi ít hơn ngần này thì không báo ra — đỡ vẽ lại số % mỗi khung cuộn.
+  static const _ratioStep = 0.005;
+
   final ScrollController controller;
   final ReadingProgressStore store;
   final NovelSource source;
   final String bookId;
+
+  /// Tỉ lệ đã cuộn trong chương (0..1), cho nơi gọi vẽ số %. Phát ở đây thay vì
+  /// gắn thêm một listener nữa vào cùng `ScrollController` để tính lại đúng
+  /// phép chia mà [_onScroll] đã làm.
+  final ValueNotifier<double> ratio = ValueNotifier(0);
 
   String? _chapterId;
   double _offset = 0;
@@ -54,16 +62,23 @@ class ReaderScrollKeeper {
   Future<void> restore(String chapterId) async {
     _chapterId = chapterId;
     _dirty = false;
+    ratio.value = 0; // chương mới -> % về 0 trước khi biết chỗ đọc dở
     // Bật ngay từ đây: lúc danh sách mới gắn vào, vị trí nhảy về 0 cũng bắn ra
     // sự kiện cuộn — ăn phải là ghi đè mất chỗ đọc dở vừa đọc lên.
     _restoring = true;
     try {
       final spot = store.spot(source, bookId: bookId, chapterId: chapterId);
-      if (spot == null) return;
 
       await WidgetsBinding.instance.endOfFrame;
       if (!_alive) return;
 
+      // Chương chưa đọc vẫn phải tự đưa về đầu: `ScrollController` nhớ lại vị
+      // trí cũ qua `PageStorage`, nên bỏ mặc thì chương mới mở ra ngay giữa
+      // bài — đúng chỗ đang đọc dở của chương vừa rời.
+      if (spot == null) {
+        controller.jumpTo(0);
+        return;
+      }
       // Cùng bố cục -> offset pixel cũ trỏ đúng đoạn văn cũ. Khác bố cục (đổi
       // cỡ chữ, xoay máy) -> chữ ngắt dòng khác đi, chỉ còn tỉ lệ để áng chừng.
       if (spot.fits(_layout)) {
@@ -73,6 +88,9 @@ class ReaderScrollKeeper {
       await _jumpApprox(spot.ratio);
     } finally {
       _restoring = false;
+      // Nhảy bằng `jumpTo` có bắn sự kiện cuộn, nhưng [_onScroll] đang bị chặn
+      // bởi `_restoring` -> tự đọc lại vị trí để số % không kẹt ở 0.
+      _publishRatio();
     }
   }
 
@@ -82,8 +100,7 @@ class ReaderScrollKeeper {
   /// đó. Nhịp thứ hai chỉ để chỉnh lại nếu chương đã ngắn đi và vị trí cũ bị
   /// kéo về cuối.
   Future<void> _jumpExact(double offset) async {
-    if (offset <= 0) return;
-    controller.jumpTo(offset);
+    controller.jumpTo(offset < 0 ? 0 : offset);
 
     await WidgetsBinding.instance.endOfFrame;
     if (!_alive) return;
@@ -97,7 +114,6 @@ class ReaderScrollKeeper {
   /// dao động quanh chỗ đúng chứ không bao giờ đứng hẳn — nhắm vài nhịp cho
   /// gần rồi dừng, đứng nhắm mãi chỉ tổ giật màn hình.
   Future<void> _jumpApprox(double ratio) async {
-    if (ratio <= 0) return;
     for (var pass = 0; pass < _approxPasses; pass++) {
       final position = controller.position;
       final target = ratio * position.maxScrollExtent;
@@ -120,6 +136,7 @@ class ReaderScrollKeeper {
     _disposed = true;
     flush();
     controller.removeListener(_onScroll);
+    ratio.dispose();
   }
 
   void _onScroll() {
@@ -129,11 +146,32 @@ class ReaderScrollKeeper {
 
     _offset = position.pixels;
     _ratio = (position.pixels / position.maxScrollExtent).clamp(0, 1);
+    _emitRatio(_ratio);
     _dirty = true;
     _saveTimer ??= Timer(_saveEvery, () {
       _saveTimer = null;
       _save();
     });
+  }
+
+  /// Đọc lại tỉ lệ từ vị trí cuộn hiện tại rồi báo ra — dùng khi vị trí đổi mà
+  /// không đi qua [_onScroll]. Chương ngắn hơn một màn hình coi như đã đọc hết.
+  void _publishRatio() {
+    if (!_alive) return;
+    final position = controller.position;
+    if (!position.hasContentDimensions) return;
+    if (position.maxScrollExtent <= 0) {
+      ratio.value = 0;
+      return;
+    }
+    _emitRatio((position.pixels / position.maxScrollExtent).clamp(0.0, 1.0));
+  }
+
+  /// Bỏ qua thay đổi vụn, nhưng hai đầu mút (0 và 1) thì luôn báo cho đúng.
+  void _emitRatio(double value) {
+    final settled = value <= 0 || value >= 1;
+    if (!settled && (value - ratio.value).abs() < _ratioStep) return;
+    ratio.value = value;
   }
 
   void _save() {

@@ -34,21 +34,18 @@ class _ReadingPageState extends State<ReadingPage> {
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
-  bool _loadedForSession = false;
 
-  /// Nguồn không đồng bộ máy chủ -> "Đang đọc" lấy từ danh sách cục bộ, không
-  /// cần đăng nhập.
-  bool get _local => !widget.api.can.readingSync;
+  /// Đếm số lượt nạp lại. Kết quả của lượt cũ về muộn thì bị bỏ, khỏi đổ lịch
+  /// sử của phiên trước vào danh sách vừa xoá.
+  int _generation = 0;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
     widget.auth.addListener(_onAuthChanged);
-    if (_local || widget.auth.isLoggedIn) {
-      _loadedForSession = true;
-      _loadMore();
-    }
+    // Luôn nạp: chưa đăng nhập thì facade trả lịch sử đọc cục bộ.
+    _loadMore();
   }
 
   @override
@@ -58,19 +55,10 @@ class _ReadingPageState extends State<ReadingPage> {
     super.dispose();
   }
 
+  /// Đăng nhập lẫn đăng xuất đều đổi nguồn của danh sách (máy chủ <-> cục bộ),
+  /// nên nạp lại cả hai chiều.
   void _onAuthChanged() {
-    if (!mounted) return;
-    if (widget.auth.isLoggedIn && !_loadedForSession) {
-      _loadedForSession = true;
-      _refresh();
-    } else if (!widget.auth.isLoggedIn) {
-      // Đăng xuất -> xoá danh sách.
-      setState(() {
-        _readings.clear();
-        _loadedForSession = false;
-        _error = null;
-      });
-    }
+    if (mounted) _refresh();
   }
 
   void _onScroll() {
@@ -80,21 +68,24 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Future<void> _refresh() async {
+    _generation++;
     setState(() {
       _readings.clear();
       _page = 1;
       _hasMore = true;
       _error = null;
+      _loading = false; // nhả chỗ cho lượt mới; lượt cũ tự bỏ kết quả
     });
     await _loadMore();
   }
 
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
+    final generation = _generation;
     setState(() => _loading = true);
     try {
       final list = await widget.api.fetchReadings(page: _page);
-      if (!mounted) return;
+      if (!_current(generation)) return;
       setState(() {
         _readings.addAll(list);
         _hasMore = list.isNotEmpty;
@@ -102,11 +93,14 @@ class _ReadingPageState extends State<ReadingPage> {
         _error = null;
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (_current(generation)) setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (_current(generation)) setState(() => _loading = false);
     }
   }
+
+  /// Lượt tải này còn là lượt đang hiển thị không.
+  bool _current(int generation) => mounted && generation == _generation;
 
   @override
   Widget build(BuildContext context) {
@@ -117,15 +111,6 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Widget _buildBody() {
-    // Nguồn đồng bộ máy chủ thì cần đăng nhập; nguồn cục bộ đọc được ngay.
-    if (!_local && !widget.auth.isLoggedIn) {
-      return const EmptyView(
-        icon: Icons.lock_outline,
-        message:
-            'Đăng nhập ở tab "Tài khoản" để xem\n'
-            'danh sách truyện đang đọc của bạn.',
-      );
-    }
     if (_readings.isEmpty && _loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -133,9 +118,16 @@ class _ReadingPageState extends State<ReadingPage> {
       return ErrorView(message: _error!, onRetry: _refresh);
     }
     if (_readings.isEmpty) {
-      return const EmptyView(
+      // Không còn chặn bằng tường đăng nhập: khách vẫn có lịch sử đọc cục bộ,
+      // đăng nhập chỉ thêm phần đồng bộ giữa các máy.
+      final canSync = widget.api.can.readingSync && !widget.auth.isLoggedIn;
+      return EmptyView(
         icon: Icons.auto_stories_outlined,
-        message: 'Bạn chưa đọc truyện nào.',
+        message: canSync
+            ? 'Bạn chưa đọc truyện nào.\n\n'
+                  'Đăng nhập ở tab "Tài khoản" để đồng bộ\n'
+                  'lịch sử đọc giữa các thiết bị.'
+            : 'Bạn chưa đọc truyện nào.',
       );
     }
     return RefreshIndicator(

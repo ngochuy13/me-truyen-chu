@@ -51,6 +51,11 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
+  /// Bề ngang tối đa của cột chữ và padding ngang của nó. Để ở đây vì chữ ký bố
+  /// cục phải tính từ đúng hai số này — lệch là mất chỗ đọc dở.
+  static const double _columnWidth = 760;
+  static const double _columnPadding = 22;
+
   final ScrollController _scroll = ScrollController();
 
   late String _chapterId = widget.chapterId;
@@ -63,16 +68,17 @@ class _ReaderPageState extends State<ReaderPage> {
   String? _error;
   late ReaderSettings _settings = widget.prefs.readerSettings;
 
-  /// Tiến độ cuộn trong chương (0..1) — tách riêng để chỉ vẽ lại con số %,
-  /// không rebuild cả trang mỗi khung cuộn.
-  final ValueNotifier<double> _progress = ValueNotifier(0);
-
   /// Bản epub đã tải (nếu có) — để đọc offline khỏi cần mạng. Nạp một lần.
   LoadedEpub? _offline;
   late final Future<void> _offlineReady = _openOffline();
 
-  /// Nhớ chỗ đọc dở trong chương.
+  /// Nhớ chỗ đọc dở trong chương; `keeper.ratio` cũng là nguồn của số % trên
+  /// thanh tiêu đề — tách riêng để chỉ vẽ lại con số đó, không rebuild cả trang.
   late final ReaderScrollKeeper _keeper;
+
+  /// Chốt chỗ đọc khi app rời tiền cảnh: vuốt về home **không** dispose trình
+  /// đọc, mà nhịp ghi 500ms đang treo thì chết theo lúc hệ điều hành treo app.
+  late final AppLifecycleListener _lifecycle;
 
   ReaderTheme get _t => _settings.theme;
 
@@ -110,7 +116,10 @@ class _ReaderPageState extends State<ReaderPage> {
       source: widget.api.source,
       bookId: widget.book.id,
     );
-    _scroll.addListener(_onScroll);
+    _lifecycle = AppLifecycleListener(
+      onInactive: _keeper.flush,
+      onDetach: _keeper.flush,
+    );
     // Hoãn tới sau khung hình đầu: onRead cập nhật ValueNotifier mà tab "Tải
     // xuống" đang lắng nghe; gọi thẳng trong initState (đang lúc build) sẽ gây
     // "setState() called during build" -> vỡ khung hình (màn trắng).
@@ -123,19 +132,20 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   void dispose() {
-    _scroll.removeListener(_onScroll);
+    _lifecycle.dispose();
     _keeper.dispose();
     _scroll.dispose();
-    _progress.dispose();
     super.dispose();
   }
 
-  /// Cập nhật % đã cuộn; bỏ qua thay đổi vụn để đỡ vẽ lại liên tục.
-  void _onScroll() {
-    if (!_scroll.hasClients) return;
-    final max = _scroll.position.maxScrollExtent;
-    final next = max <= 0 ? 0.0 : (_scroll.offset / max).clamp(0.0, 1.0);
-    if ((next - _progress.value).abs() >= 0.005) _progress.value = next;
+  /// Bề ngang thật của cột chữ. Chữ ký bố cục phải tính theo đây chứ không phải
+  /// bề ngang màn hình: cột chữ đã bị chặn ở [_columnWidth], nên trên desktop
+  /// kéo cửa sổ 1400 -> 1000 chữ vẫn ngắt dòng y hệt — ký theo màn hình là vứt
+  /// oan offset chính xác rồi tụt về nhắm áng chừng theo tỉ lệ.
+  double _textWidth(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context).width;
+    final column = screen < _columnWidth ? screen : _columnWidth;
+    return column - _columnPadding * 2;
   }
 
   Future<void> _loadNav() async {
@@ -231,11 +241,9 @@ class _ReaderPageState extends State<ReaderPage> {
       final content = await _fetchContent(_chapterId);
       if (!mounted) return;
       setState(() => _content = content);
-      _progress.value = 0;
-      if (_scroll.hasClients) _scroll.jumpTo(0);
-      // Ghi nhận "đang đọc": nguồn đồng bộ -> lên máy chủ, nguồn không đồng bộ
-      // -> lưu cục bộ. Facade tự chọn theo khả năng của nguồn. Bọc nuốt lỗi vì
-      // đọc offline thì lời gọi mạng này có thể hỏng — không được làm sập trang.
+      // Ghi nhận "đang đọc". Facade luôn lưu bản cục bộ rồi mới đẩy lên máy chủ
+      // nếu có phiên đăng nhập. Bọc nuốt lỗi vì đọc offline thì lời gọi mạng
+      // này có thể hỏng — không được làm sập trang.
       unawaited(
         widget.api
             .recordReading(widget.book, _chapterId, content.index)
@@ -306,9 +314,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final content = _content;
     final onBg = _t.text;
     // Chỗ đọc dở tính theo pixel nên chỉ đúng với đúng bố cục đang hiển thị.
-    _keeper.useLayout(
-      _settings.layoutSignature(MediaQuery.sizeOf(context).width),
-    );
+    _keeper.useLayout(_settings.layoutSignature(_textWidth(context)));
     return Scaffold(
       backgroundColor: _t.bg,
       appBar: AppBar(
@@ -341,7 +347,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   ),
                   const SizedBox(width: 8),
                   ValueListenableBuilder<double>(
-                    valueListenable: _progress,
+                    valueListenable: _keeper.ratio,
                     builder: (context, p, _) => Text(
                       '${(p * 100).round()}%',
                       style: TextStyle(
@@ -388,10 +394,15 @@ class _ReaderPageState extends State<ReaderPage> {
     return Scrollbar(
       controller: _scroll,
       child: ContentWidth(
-        maxWidth: 760,
+        maxWidth: _columnWidth,
         child: ListView.builder(
           controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 40),
+          padding: const EdgeInsets.fromLTRB(
+            _columnPadding,
+            12,
+            _columnPadding,
+            40,
+          ),
           itemCount: content.paragraphs.length + 1,
           itemBuilder: (context, i) {
             if (i == 0) {
