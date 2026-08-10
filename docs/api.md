@@ -7,7 +7,8 @@
 
 | Mục | Giá trị |
 |-----|---------|
-| **Base URL** | `https://ios.lonoapp.net/api` — host app "Mê Truyện Chữ" (iOS) gọi thật, app đang dùng. Cùng backend Laravel/DB với `worker.metruyencv.com/api` và `backend.metruyencv.com/api` — bộ endpoint **y hệt**, đổi host thoải mái. |
+| **Base URL** | `https://worker.metruyencv.com/api` — host app đang dùng. |
+| **Host dự phòng** | `https://backend.metruyencv.com/api`, `https://ios.lonoapp.net/api` (host app "Mê Truyện Chữ" iOS gọi thật). Cùng backend Laravel/DB, bộ endpoint **y hệt** — đổi host thoải mái. |
 | **Định dạng** | JSON. Response bọc trong `{ "data": ... }` — client tự lấy `data`. |
 | **Auth** | Laravel Sanctum. Header `Authorization: Bearer <token>` khi cần. |
 | **Encoding** | UTF-8. Luôn decode `res.bodyBytes` bằng UTF-8 (tránh vỡ tiếng Việt). |

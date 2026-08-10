@@ -5,6 +5,7 @@ import '../../../models/chapter_content.dart';
 import '../../../models/reading.dart';
 import '../../../models/story.dart';
 import '../../json.dart';
+import '../../source/html_text.dart';
 import '../../source/source_mapper.dart';
 
 /// Dịch JSON của `api.truyendichfull.site` (Node, camelCase, id là UUID).
@@ -87,7 +88,7 @@ class TruyenDichFullMapper extends SourceMapper {
         bookId: Json.text(json['storyId']),
         name: Json.text(json['title']),
         index: Json.integer(json['order']),
-        paragraphs: htmlToParagraphs(Json.text(json['content'])),
+        paragraphs: HtmlText.paragraphs(Json.text(json['content'])),
         isLocked: Json.flag(json['locked']),
         // API không trả chương liền kề -> điều hướng qua select-list.
       );
@@ -110,31 +111,4 @@ class TruyenDichFullMapper extends SourceMapper {
       .where((e) => e.isNotEmpty)
       .toList();
 
-  /// `<p>đoạn 1</p> <p>đoạn 2</p>` -> `['đoạn 1', 'đoạn 2']`.
-  ///
-  /// Tách theo `</p>`/`<br>`, bóc mọi thẻ còn lại, giải mã thực thể HTML rồi
-  /// bỏ dòng trống. Không dùng package parser vì nội dung chỉ là `<p>` phẳng.
-  static List<String> htmlToParagraphs(String html) {
-    if (html.isEmpty) return const [];
-    final broken = html
-        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
-    final text = _unescape(broken.replaceAll(RegExp(r'<[^>]+>'), ''));
-    return text
-        .split('\n')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-  }
-
-  /// `&amp;` giải sau cùng để không nuốt nhầm phần đuôi của thực thể khác.
-  static String _unescape(String s) => s
-      .replaceAll('&quot;', '"')
-      .replaceAll('&#34;', '"')
-      .replaceAll('&#39;', "'")
-      .replaceAll('&apos;', "'")
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&amp;', '&');
 }

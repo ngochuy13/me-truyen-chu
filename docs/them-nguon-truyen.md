@@ -88,7 +88,7 @@ class AbcBackend extends NovelBackend with SourceHttp {
   @override
   final http.Client httpClient;
   @override
-  String get baseUrl => 'https://api.abc.com';
+  List<String> get baseUrls => const ['https://api.abc.com'];
   @override
   String get logName => 'ABC';
 
@@ -115,12 +115,69 @@ class AbcBackend extends NovelBackend with SourceHttp {
 ```
 
 `SourceHttp` lo sẵn: dựng URL + query, timeout 20s, log khi debug, quy lỗi mạng
-về `ApiException` tiếng Việt, và thử lại **một lần** khi 401 nếu nguồn có cài
-`refreshExpiredToken()` (metruyenchu dùng để làm mới idToken Firebase).
+về `ApiException` tiếng Việt, tự nhảy **tên miền dự phòng** khi host chết, và
+thử lại **một lần** khi 401 nếu nguồn có cài `refreshExpiredToken()`
+(metruyenchu dùng để làm mới idToken Firebase).
+
+### Tên miền dự phòng
+
+Web truyện đổi/mất tên miền liên tục. `baseUrls` vì vậy là **danh sách**: phần
+tử đầu là host mặc định, còn lại là dự phòng.
+
+- Lỗi **kết nối** (DNS hỏng, timeout, refused) → thử host kế tiếp. Host nào trả
+  lời được sẽ thành host mặc định cho các request sau, nên chỉ tốn một lần chờ
+  timeout chứ không phải mỗi lần gọi.
+- Có response — kể cả `4xx`/`5xx` — nghĩa là host còn sống → giao thẳng cho
+  `unwrap()`, **không** nhảy host.
+- Chỉ `GET` mới nhảy host. `POST` có thể đã tới máy chủ trước khi timeout, gửi
+  lại sang host khác (chung CSDL) là nguy cơ ghi trùng — nó đi đúng host đang
+  chọn, mà một `GET` thành công trước đó đã kịp đưa sang host sống rồi.
+- Host sống chỉ nhớ trong **vòng đời client** (đổi nguồn / mở lại app là về host
+  đầu). Đủ dùng vì lần `GET` đầu tiên sẽ tự dò lại.
+
+> ⚠️ Chỉ xếp vào `baseUrls` host **đã kiểm chứng là cùng CSDL**. Nhét nhầm một
+> host của hệ thống khác thì app âm thầm đọc kho truyện khác — id chương lệch,
+> tiến độ đọc và EPUB đã tải hỏng theo. Trùng tên thương hiệu **không** đủ để
+> kết luận là cùng backend: `api.metruyenchu.vn` dùng
+> `book/get-chapter-list-version-2/{slug}/13` trả base64, khác hẳn bộ endpoint
+> của `api-app.metruyenchu.co` (tên miền này giờ đã NXDOMAIN, kiểm `2026-08-10`).
+>
+> MeTruyenCV khai ba host (`worker.metruyencv.com`, `backend.metruyencv.com`,
+> `ios.lonoapp.net`) — kiểm `2026-08-10`, cả ba trả `pagination.total` = 393 cho
+> `books?filter[state]=published`. Hai nguồn còn lại hiện chỉ có một host.
 
 > ⚠️ `id` là khoá lưu **phiên đăng nhập** và **nguồn đang chọn**. Đổi id =
 > người dùng bị đăng xuất. (Nguồn MeTruyenCV vẫn giữ `id: 'lono'` vì lý do này
 > dù tên cũ đã bỏ.)
+
+### Nguồn không có API — cào HTML
+
+Website thuần HTML vẫn dùng đúng bộ khung trên, chỉ khác ba chỗ (mẫu:
+[`truyenhoan`](../metruyen_moi/lib/services/sources/truyenhoan/), tài liệu
+[api-truyenhoan.md](api-truyenhoan.md)):
+
+1. **`unwrap` trả HTML thô** thay vì JSON — nhớ decode `bodyBytes` bằng UTF-8,
+   `res.body` đoán sai bảng mã là vỡ hết dấu tiếng Việt.
+2. **Thêm một lớp `<tên>_parser.dart`**: HTML → `JsonMap` (khoá do mình đặt).
+   Mapper phía sau vẫn chỉ là `JsonMap` → model, y hệt nguồn có API.
+3. Dùng [`HtmlText`](../metruyen_moi/lib/services/source/html_text.dart) cho
+   phần bóc chữ (`paragraphs` / `strip` / `unescape`, có giải cả thực thể số
+   kiểu `&#234;`) — đừng viết lại bộ regex thứ hai.
+
+```dart
+@override
+dynamic unwrap(http.Response res) {
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    throw ApiException('Máy chủ trả về lỗi ${res.statusCode}.',
+        statusCode: res.statusCode);
+  }
+  return utf8.decode(res.bodyBytes, allowMalformed: true);
+}
+```
+
+> ⚠️ Nhiều site trả **HTTP 200 + trang chủ** cho URL sai (soft 404). Parser phải
+> trả rỗng trong ca đó, và backend tự đổi rỗng thành `ApiException` ở chỗ nào
+> người dùng cần biết (vd trang chi tiết) — xem `TruyenHoanBackend`.
 
 ### 3. Đăng ký
 

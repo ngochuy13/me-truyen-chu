@@ -8,9 +8,10 @@ import '../api_types.dart';
 import '../novel_backend.dart';
 
 /// Đầu gọi HTTP dùng chung cho mọi nguồn: dựng URL, gắn header, timeout, log,
-/// thử lại một lần khi 401, và quy lỗi mạng về [ApiException] tiếng Việt.
+/// **tự nhảy sang tên miền dự phòng khi một tên miền chết**, thử lại một lần
+/// khi 401, và quy lỗi mạng về [ApiException] tiếng Việt.
 ///
-/// Nguồn mới chỉ khai [baseUrl] / [logName] / [httpClient], viết [headers] và
+/// Nguồn mới chỉ khai [baseUrls] / [logName] / [httpClient], viết [headers] và
 /// [unwrap] cho đúng envelope của mình — không chép lại try/catch/timeout nữa.
 ///
 /// ```dart
@@ -19,7 +20,21 @@ import '../novel_backend.dart';
 mixin SourceHttp on NovelBackend {
   static const Duration _timeout = Duration(seconds: 20);
 
-  String get baseUrl;
+  /// Host chính + các host dự phòng **của cùng một backend** (khác tên miền,
+  /// chung dữ liệu và chung bộ endpoint). Phần tử đầu là host mặc định.
+  ///
+  /// Nguồn chỉ có một tên miền thì khai đúng một phần tử — [_sendOverHosts] tự
+  /// rút về hành vi cũ, không tốn thêm request nào.
+  ///
+  /// ⚠️ Chỉ xếp vào đây host đã kiểm chứng là **cùng dữ liệu**. Host lạ nằm
+  /// trong danh sách nghĩa là app có thể âm thầm đọc kho khác.
+  List<String> get baseUrls;
+
+  /// Vị trí host đang dùng trong [baseUrls].
+  int _hostIndex = 0;
+
+  /// Host đang dùng. Đổi khi [_sendOverHosts] nhảy host.
+  String get baseUrl => baseUrls[_hostIndex];
 
   /// Nhãn hiện trong log lúc debug.
   String get logName;
@@ -39,16 +54,16 @@ mixin SourceHttp on NovelBackend {
     String path,
     Map<String, dynamic> query, {
     bool auth = false,
-  }) => _send('GET', _uri(path, query), auth: auth);
+  }) => _send('GET', path, query, auth: auth);
 
   Future<dynamic> post(
     String path,
     Map<String, dynamic> payload, {
     bool auth = false,
-  }) => _send('POST', _uri(path, const {}), auth: auth, body: payload);
+  }) => _send('POST', path, const {}, auth: auth, body: payload);
 
-  Uri _uri(String path, Map<String, dynamic> query) =>
-      Uri.parse('$baseUrl/$path').replace(
+  Uri _uri(String base, String path, Map<String, dynamic> query) =>
+      Uri.parse('$base/$path').replace(
         queryParameters: query.isEmpty
             ? null
             : query.map((k, v) => MapEntry(k, v.toString())),
@@ -56,31 +71,69 @@ mixin SourceHttp on NovelBackend {
 
   Future<dynamic> _send(
     String method,
-    Uri uri, {
+    String path,
+    Map<String, dynamic> query, {
     required bool auth,
     Map<String, dynamic>? body,
     bool retried = false,
   }) async {
-    final http.Response res;
-    try {
-      final h = headers(auth: auth, json: body != null);
-      res =
-          await (method == 'GET'
-                  ? httpClient.get(uri, headers: h)
-                  : httpClient.post(uri, headers: h, body: json.encode(body)))
-              .timeout(_timeout);
-    } catch (e) {
-      _log(method, uri, error: e);
-      throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
-    }
-    _log(method, uri, status: res.statusCode);
+    final res = await _sendOverHosts(
+      method,
+      path,
+      query,
+      auth: auth,
+      body: body,
+    );
     if (auth &&
         res.statusCode == 401 &&
         !retried &&
         await refreshExpiredToken()) {
-      return _send(method, uri, auth: auth, body: body, retried: true);
+      return _send(method, path, query, auth: auth, body: body, retried: true);
     }
     return unwrap(res);
+  }
+
+  /// Gửi request, **lỗi kết nối thì thử host dự phòng kế tiếp**. Host nào trả
+  /// lời được sẽ thành host mặc định cho các request sau (khỏi phải chờ hết
+  /// timeout của host chết mỗi lần gọi).
+  ///
+  /// Chỉ nhảy host với `GET`: gọi lại `GET` là vô hại, còn `POST` có thể đã tới
+  /// máy chủ trước khi timeout — gửi lại sang host khác (cùng CSDL) là nguy cơ
+  /// ghi trùng. `POST` vẫn đi đúng host đang chọn, nên một `GET` thành công
+  /// trước đó đã kịp đưa nó sang host sống.
+  ///
+  /// Có response — kể cả `4xx`/`5xx` — nghĩa là host còn sống: trả thẳng cho
+  /// [unwrap] xử lý, không nhảy host.
+  Future<http.Response> _sendOverHosts(
+    String method,
+    String path,
+    Map<String, dynamic> query, {
+    required bool auth,
+    Map<String, dynamic>? body,
+  }) async {
+    final hosts = baseUrls;
+    final attempts = method == 'GET' ? hosts.length : 1;
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      final index = (_hostIndex + attempt) % hosts.length;
+      final uri = _uri(hosts[index], path, query);
+      try {
+        final h = headers(auth: auth, json: body != null);
+        final res =
+            await (method == 'GET'
+                    ? httpClient.get(uri, headers: h)
+                    : httpClient.post(uri, headers: h, body: json.encode(body)))
+                .timeout(_timeout);
+        _log(method, uri, status: res.statusCode);
+        if (index != _hostIndex) {
+          _hostIndex = index;
+          _logHostSwitch(hosts[index]);
+        }
+        return res;
+      } catch (e) {
+        _log(method, uri, error: e);
+      }
+    }
+    throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
   }
 
   /// Body đã decode UTF-8 (giữ dấu tiếng Việt), `null` nếu không phải JSON.
@@ -96,5 +149,10 @@ mixin SourceHttp on NovelBackend {
     if (!kDebugMode) return;
     final result = error != null ? 'ERR $error' : 'HTTP $status';
     developer.log('$method $uri  ->  $result', name: logName);
+  }
+
+  void _logHostSwitch(String host) {
+    if (!kDebugMode) return;
+    developer.log('Chuyển sang host dự phòng: $host', name: logName);
   }
 }

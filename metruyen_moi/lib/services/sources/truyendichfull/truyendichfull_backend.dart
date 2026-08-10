@@ -18,6 +18,8 @@ import 'truyendichfull_mapper.dart';
 /// Node/REST. Response bọc theo tên tài nguyên (`{stories}`, `{story}`,
 /// `{chapters}`, `{chapter}`, `{genres}`), id là UUID, không cần đăng nhập để
 /// đọc. Nội dung chương là HTML thuần.
+///
+/// TODO(BE): chưa có tên miền dự phòng đã kiểm chứng — một host như hiện tại.
 const String _kBaseUrl = 'https://api.truyendichfull.site';
 
 /// Nguồn `truyendichfull.site` (API `api.truyendichfull.site`).
@@ -51,7 +53,7 @@ class TruyenDichFullBackend extends NovelBackend with SourceHttp {
   @override
   final http.Client httpClient;
   @override
-  String get baseUrl => _kBaseUrl;
+  List<String> get baseUrls => const [_kBaseUrl];
   @override
   String get logName => 'TruyenDichFull';
 

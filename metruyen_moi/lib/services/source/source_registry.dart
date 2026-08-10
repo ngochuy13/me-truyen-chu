@@ -1,6 +1,7 @@
 import '../sources/metruyencv/metruyencv_backend.dart';
 import '../sources/metruyenchu/metruyenchu_backend.dart';
 import '../sources/truyendichfull/truyendichfull_backend.dart';
+import '../sources/truyenhoan/truyenhoan_backend.dart';
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -15,6 +16,7 @@ class SourceRegistry {
     kMetruyenChuSource,
     kMetruyenCvSource,
     kTruyenDichFullSource,
+    kTruyenHoanSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.

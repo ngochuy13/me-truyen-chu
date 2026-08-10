@@ -14,9 +14,17 @@ import '../../source/source_capabilities.dart';
 import '../../source/source_http.dart';
 import 'metruyencv_mapper.dart';
 
-/// Laravel. Cùng backend với `backend.metruyencv.com` — đổi host thoải mái.
-/// Xem `docs/api.md`.
-const String _kBaseUrl = 'https://worker.metruyencv.com/api';
+/// Laravel. **Ba tên miền, một backend** — cùng CSDL, cùng bộ endpoint, đổi
+/// host thoải mái. Kiểm chứng `2026-08-10`: cả ba đều trả `pagination.total`
+/// = 393 cho `books?filter[state]=published`. Xem `docs/api.md`.
+///
+/// Xếp `worker` trước vì đó là host app đang chạy ổn định; hai host sau chỉ
+/// dùng khi `worker` chết.
+const List<String> _kBaseUrls = [
+  'https://worker.metruyencv.com/api',
+  'https://backend.metruyencv.com/api',
+  'https://ios.lonoapp.net/api',
+];
 
 /// Nguồn `worker.metruyencv.com` (Novel Fever / MeTruyenCV — Laravel).
 const NovelSource kMetruyenCvSource = NovelSource(
@@ -40,7 +48,7 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   @override
   final http.Client httpClient;
   @override
-  String get baseUrl => _kBaseUrl;
+  List<String> get baseUrls => _kBaseUrls;
   @override
   String get logName => 'MeTruyenCV';
 

@@ -18,6 +18,15 @@ import 'metruyenchu_mapper.dart';
 
 /// Node/MongoDB, response bọc `{statusCode, data, meta}`, khoá camelCase, id là
 /// Mongo ObjectId ở `_id`. Xem `docs/api-metruyenchu-app.md`.
+///
+/// TODO(BE): chưa tìm được tên miền dự phòng nào **đã kiểm chứng là cùng CSDL**
+/// nên nguồn này chỉ có một host — tên miền chết là mất nguồn cho tới khi phát
+/// hành bản mới.
+///
+/// Ứng viên đã loại: `api.metruyenchu.vn` — NXDOMAIN, kiểm `2026-08-10` (kể cả
+/// sống lại cũng không cắm thẳng được: nó dùng
+/// `book/get-chapter-list-version-2/{slug}/13` trả base64, khác hẳn bộ endpoint
+/// ở đây).
 const String _kBaseUrl = 'https://api-app.metruyenchu.co/api';
 
 /// Nguồn `api-app.metruyenchu.co`.
@@ -43,7 +52,7 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   @override
   final http.Client httpClient;
   @override
-  String get baseUrl => _kBaseUrl;
+  List<String> get baseUrls => const [_kBaseUrl];
   @override
   String get logName => 'MeTruyenChu';
 
