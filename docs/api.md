@@ -344,6 +344,35 @@ GET /api/books?filter[creator]={creatorId}&filter[state]=published&include=autho
 Đo thật (`2026-08-10`): `filter[author]=3167` → `total: 112`,
 `filter[creator]=1000493` → `total: 1`.
 
+#### ⚠️ `/books` chỉ index **396 truyện** — hai dải thường rỗng
+
+Đây là hạn chế lớn nhất của nguồn này, không phải lỗi client:
+
+| Gọi | Kết quả |
+|-----|---------|
+| `GET books/154731` | ✅ đủ dữ liệu (252 chương, tác giả `30643`, người đăng `1000080`) |
+| `GET books` (không lọc gì) | **396 truyện**, và **không** có `154731` |
+| `GET books?filter[author]=30643` | `total: 0` |
+| `GET books?filter[creator]=1000080` | `total: 0` |
+| `GET books?filter[keyword]=<đúng tên truyện>` | `total: 0` |
+
+**Đọc truyện đi bằng id** (`books/{id}`, `chapters?filter[book_id]=`, `readings`)
+nên phục vụ cả kho; còn mọi thứ đi qua **endpoint danh sách `books`** — lọc tác
+giả, người đăng, thể loại, tìm kiếm — chỉ thấy được 396 truyện đó. Truyện nằm
+ngoài index thì hai dải gợi ý **luôn rỗng và tự ẩn**.
+
+Đã loại trừ các khả năng khác (test `2026-08-10`, cả khi gửi Bearer token):
+
+- Sai tên tham số? Không: `filter[author]`/`filter[creator]` **có** tác dụng
+  (`=3167` → 112). Còn `author_id`, `author.id`, `authors.id`, `creator_id`,
+  `creator.id`, `user_id`, `user`, `author=`, `filter[id]=` đều bị **làm ngơ**
+  (total giữ nguyên 396).
+- Endpoint khác? `authors/{id}`, `authors/{id}/books`, `books/author/{id}`,
+  `users/{id}/books`, `books/ranks` → **404**. `books/suggests?book_id=…&user_id=…`
+  → rỗng. `users/{id}` chỉ trả hồ sơ (`id`, `name`, `avatar`, `level`, `exp`).
+- Do header/đăng nhập? Không: `x-app` đổi kiểu gì (`MeTruyenChu`, `NovelFever`,
+  bỏ hẳn) vẫn 396; gửi kèm token cũng vậy.
+
 Trong app: [`MetruyenCvBackend._relatedStories`](../metruyen_moi/lib/services/sources/metruyencv/metruyencv_backend.dart)
 → [`RelatedStories`](../metruyen_moi/lib/widgets/related_stories.dart) ("Cùng tác
 giả" / "Cùng đăng bởi ...").

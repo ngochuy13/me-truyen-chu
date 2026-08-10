@@ -32,6 +32,13 @@ class Json {
 
   static DateTime? date(dynamic v) => DateTime.tryParse(v?.toString() ?? '');
 
+  /// Một trường lúc là **object**, lúc là **list** object (vd `author` của cả
+  /// metruyencv lẫn metruyenchu) -> quy về một phần tử để đọc tiếp.
+  static dynamic first(dynamic v) {
+    if (v is! List) return v;
+    return v.isEmpty ? null : v.first;
+  }
+
   /// Chỉ nhận list các object — bỏ qua phần tử lạ thay vì ném lỗi.
   static List<JsonMap> objects(dynamic v) =>
       v is List ? v.whereType<JsonMap>().toList() : const [];

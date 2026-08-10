@@ -60,4 +60,42 @@ void main() {
     expect(calls.single.queryParameters['categories'], 'abc123');
     expect(calls.single.queryParameters.containsKey('status'), isFalse);
   });
+
+  test('dải "Cùng tác giả" -> book?author=<ObjectId>', () async {
+    await backend.fetchStoriesByAuthor('6a69d31614c2b63e9a3e2b16');
+
+    expect(calls.single.path, endsWith('/book'));
+    // `authorId` / `authorSlug` bị server làm ngơ -> phải là `author`.
+    expect(calls.single.queryParameters['author'], '6a69d31614c2b63e9a3e2b16');
+    expect(calls.single.queryParameters['limit'], '20');
+  });
+
+  test('không có id tác giả / không có người đăng -> không gọi mạng', () async {
+    expect(await backend.fetchStoriesByAuthor(''), isEmpty);
+    // Payload nguồn này không có người đăng -> giữ mặc định rỗng của lớp cha.
+    expect(await backend.fetchStoriesByUploader('bất kỳ'), isEmpty);
+    expect(calls, isEmpty);
+  });
+
+  test('map author._id thành authorId để dựng dải gợi ý', () async {
+    backend.dispose();
+    backend = MetruyenChuBackend(
+      client: MockClient((req) async {
+        calls.add(req.url);
+        return http.Response(
+          '{"data":{"_id":"b1","name":"Truyện","lastChapter":3,'
+          '"author":{"_id":"a1","name":"Dạ Hành Thư Sinh"}}}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final story = await backend.fetchStoryDetail('b1');
+
+    expect(story.authorId, 'a1');
+    expect(story.author, 'Dạ Hành Thư Sinh');
+    // Nguồn không có người đăng -> dải "Cùng đăng bởi" phải ẩn.
+    expect(story.uploader, isNull);
+  });
 }

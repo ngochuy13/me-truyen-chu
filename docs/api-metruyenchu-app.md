@@ -64,6 +64,36 @@ obfuscate** — còn nguyên tên class/method/file Dart). Giải nén từ
 | GET | `/api/book/id/{id}` — `getBookDetail` |
 | GET | `/api/book/search/{keyword}` — search |
 | GET | `/api/book/leaderboard/{type}` — `getLeaderboard`, `getTopBooks`, `getTopBooksWeek` |
+| GET | `/api/book?author={authorId}` — truyện **cùng tác giả** (xem dưới) |
+
+#### Truyện cùng tác giả — `?author={author._id}`
+
+```http
+GET /api/book?author=6a69d31614c2b63e9a3e2b16&limit=20&page=1
+```
+
+- Mọi truyện (cả list lẫn detail) đều kèm `author: { _id, slugId, name, avatar }`,
+  và **cùng một người dùng chung một `_id`** → lọc theo id là đúng
+  (test `2026-08-10`: id trên trả `totalDocs: 3`).
+- Chỉ `author` mới có tác dụng: `authorId=`, `authorSlug=` bị **làm ngơ**
+  (trả nguyên 5.882 truyện), `author=<slugId>` thì **lỗi**.
+- Kết quả **chứa cả truyện đang xem** → client phải loại ra.
+- Chạy trên **toàn kho** (5.882 truyện), khác hẳn metruyencv — bên đó endpoint
+  danh sách chỉ index 396 truyện (xem [api.md §2b](api.md#2b-truyện-cùng-tác-giả--cùng-người-đăng)).
+- **Không có "Cùng đăng bởi"**: payload truyện không có người đăng
+  (`user`/`uploader`/`createdBy`/`owner` đều `null`).
+
+Trong app: [`MetruyenChuBackend.fetchStoriesByAuthor`](../metruyen_moi/lib/services/sources/metruyenchu/metruyenchu_backend.dart).
+
+> ⚠️ **Dải này hiếm khi hiện**: kho gần như mỗi truyện một tác giả riêng. Đếm
+> trên 1.000 truyện (500 mới nhất + 500 cũ hơn): chỉ **16 truyện (1,6%)** thuộc
+> tác giả có từ 2 truyện trở lên, nhóm lớn nhất là 3 truyện. Gộp theo **tên** tác
+> giả cũng ra đúng 16 — id không bị phân mảnh, kho vốn vậy. `book/search/{tên tác
+> giả}` **không** tìm theo tác giả (trả truyện của người khác) nên không thay thế được.
+
+> ℹ️ `composeType` / `translateType` (Chuyển ngữ vs Sáng tác) có trong payload
+> nhưng **không lọc được**: `composeType=AUTHOR` bị làm ngơ, `translateType=original`
+> lỗi, và 500/500 truyện mẫu đều là `TRANSLATOR` + `convert`.
 
 #### ⚠️ Hai endpoint list không thay thế được cho nhau
 

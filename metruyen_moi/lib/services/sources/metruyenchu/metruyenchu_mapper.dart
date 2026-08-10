@@ -25,6 +25,7 @@ class MetruyenChuMapper extends SourceMapper {
         or: Json.text(json['shortDescription']),
       ),
       author: _author(json['author']),
+      authorId: _authorId(json['author']),
       statusName: _statusLabel(json['status']?.toString()),
       latestIndex: latest,
       newChapAt: Json.date(json['updatedAt']),
@@ -119,17 +120,16 @@ class MetruyenChuMapper extends SourceMapper {
   }
 
   static String _author(dynamic author) {
-    if (author is Map && author['name'] != null) {
-      return Json.text(author['name'], or: 'Đang cập nhật');
-    }
-    if (author is List && author.isNotEmpty) {
-      final first = author.first;
-      return Json.text(
-        first is Map ? first['name'] : first,
-        or: 'Đang cập nhật',
-      );
-    }
-    return Json.text(author, or: 'Đang cập nhật');
+    final first = Json.first(author);
+    if (first is Map) return Json.text(first['name'], or: 'Đang cập nhật');
+    return Json.text(first, or: 'Đang cập nhật');
+  }
+
+  /// Id tác giả cho dải "Cùng tác giả". Nguồn dùng ObjectId (`_id`) và **dùng
+  /// lại** id đó cho mọi truyện của cùng một người — nên lọc theo id là đúng.
+  static String _authorId(dynamic author) {
+    final first = Json.first(author);
+    return first is Map ? Json.text(first['_id']) : '';
   }
 
   static List<String> _genres(dynamic raw) => (raw is List ? raw : const [])

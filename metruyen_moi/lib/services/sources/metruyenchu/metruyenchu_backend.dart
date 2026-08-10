@@ -161,6 +161,24 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
     return _map.story(data as JsonMap);
   }
 
+  /// Dải "Cùng tác giả". `author` nhận **ObjectId của tác giả** (`author._id`,
+  /// nguồn dùng chung một id cho mọi truyện của một người) — `authorId`,
+  /// `authorSlug`, `author=<slug>` đều bị server làm ngơ hoặc lỗi.
+  ///
+  /// Không có "Cùng đăng bởi": payload truyện của nguồn này không có người đăng
+  /// (`user`/`uploader` luôn `null`), nên [fetchStoriesByUploader] giữ mặc định
+  /// rỗng và dải đó tự ẩn.
+  @override
+  Future<List<Story>> fetchStoriesByAuthor(String authorId) async {
+    if (authorId.isEmpty) return const [];
+    final data = await get('book', {
+      'author': authorId,
+      'limit': _pageSize,
+      'page': 1,
+    });
+    return _map.stories(data);
+  }
+
   @override
   Future<List<Category>> fetchCategories() async {
     final data = await get('category', const {});
