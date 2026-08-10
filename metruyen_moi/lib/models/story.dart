@@ -63,6 +63,33 @@ class Story {
     poster: Poster(),
   );
 
+  /// Vá những trường [other] có mà bản này thiếu.
+  ///
+  /// Trang chi tiết của vài nguồn **mỏng hơn** danh sách (vd `truyenfull.live`
+  /// không ghi tổng số chương ở trang truyện) — tải chi tiết xong mà thay thẳng
+  /// là số chương đang hiện tụt về 0. Chỉ vá chỗ trống, không đè dữ liệu mới.
+  Story fillGapsFrom(Story other) => Story(
+    id: id,
+    name: name.isEmpty ? other.name : name,
+    slug: slug.isEmpty ? other.slug : slug,
+    synopsis: synopsis.isEmpty ? other.synopsis : synopsis,
+    author: author,
+    authorId: authorId.isEmpty ? other.authorId : authorId,
+    uploader: uploader ?? other.uploader,
+    statusName: statusName.isEmpty ? other.statusName : statusName,
+    latestIndex: latestIndex == 0 ? other.latestIndex : latestIndex,
+    poster: poster.url == null ? other.poster : poster,
+    newChapAt: newChapAt ?? other.newChapAt,
+    publishedAt: publishedAt ?? other.publishedAt,
+    chapterCount: chapterCount == 0 ? other.chapterCount : chapterCount,
+    viewCount: viewCount == 0 ? other.viewCount : viewCount,
+    wordCount: wordCount == 0 ? other.wordCount : wordCount,
+    voteCount: voteCount == 0 ? other.voteCount : voteCount,
+    reviewScore: reviewScore == 0 ? other.reviewScore : reviewScore,
+    bookmarkCount: bookmarkCount == 0 ? other.bookmarkCount : bookmarkCount,
+    genres: genres.isEmpty ? other.genres : genres,
+  );
+
   /// Ngày hiển thị trên thẻ. Mặc định ngày ra chương mới; khi "Mới đăng" ưu tiên
   /// ngày đăng (fallback về newChapAt).
   DateTime? tileDate({bool published = false}) =>

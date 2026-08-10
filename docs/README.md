@@ -13,7 +13,9 @@ cơ chế mã hoá (DRM) của họ và giải mã cục bộ.
 |------|----------|
 | [api.md](api.md) | Toàn bộ REST API metruyencv: endpoint, tham số, header, response, cơ chế giải mã chương (DRM). |
 | [api-metruyenchu-app.md](api-metruyenchu-app.md) | API `api-app.metruyenchu.co` (Node/Mongo, auth Firebase, chương mã hoá AES). |
-| [api-truyenhoan.md](api-truyenhoan.md) | Nguồn `truyenhoan.com` — **không có API, cào HTML**: khuôn thẻ, phân trang, bẫy soft-404. Kèm danh sách nguồn khác đã chết (truyenfull, tangthuvien, truyencv…). |
+| [nguon-truyenfull.md](nguon-truyenfull.md) | Hai nguồn `truyenhoan.com` + `truyenfull.live` — **không có API, cào HTML**: khuôn thẻ, khác biệt đường dẫn giữa hai site, bẫy soft-404 và bẫy "N chương". Kèm danh sách nguồn khác đã chết. |
+| [nguon-vbook.md](nguon-vbook.md) | Danh bạ **74 nguồn** rút từ kho extension vBook, kèm đo tình trạng tên miền `2026-08-10` (41 nguồn truyện chữ, 18 còn sống) và các cụm nhiều tên miền dùng được cho `baseUrls`. |
+| [them-nguon-truyen.md](them-nguon-truyen.md) | Cách thêm một nguồn mới: hợp đồng `NovelBackend`, mapper, `SourceCapabilities`, tên miền dự phòng, nguồn không có API (cào HTML). |
 | [app.md](app.md) | Kiến trúc app: cấu trúc thư mục, các layer (service / model / page / widget), luồng dữ liệu, cách chạy & build. |
 | [style-guide.md](style-guide.md) | Hệ thống thiết kế: bảng màu, gradient, glassmorphism, typography, responsive, quy ước code. |
 | [dieu-tra-mat-dang-nhap.md](dieu-tra-mat-dang-nhap.md) | Vì sao hay bị đăng xuất: lỗi xoá phiên khi mạng hỏng (đã sửa), `flutter install` xoá dữ liệu máy, và giới hạn token của từng nguồn. |

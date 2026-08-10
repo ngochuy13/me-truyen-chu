@@ -153,8 +153,8 @@ tử đầu là host mặc định, còn lại là dự phòng.
 ### Nguồn không có API — cào HTML
 
 Website thuần HTML vẫn dùng đúng bộ khung trên, chỉ khác ba chỗ (mẫu:
-[`truyenhoan`](../metruyen_moi/lib/services/sources/truyenhoan/), tài liệu
-[api-truyenhoan.md](api-truyenhoan.md)):
+[`truyenfull`](../metruyen_moi/lib/services/sources/truyenfull/), tài liệu
+[nguon-truyenfull.md](nguon-truyenfull.md)):
 
 1. **`unwrap` trả HTML thô** thay vì JSON — nhớ decode `bodyBytes` bằng UTF-8,
    `res.body` đoán sai bảng mã là vỡ hết dấu tiếng Việt.
@@ -163,6 +163,12 @@ Website thuần HTML vẫn dùng đúng bộ khung trên, chỉ khác ba chỗ (
 3. Dùng [`HtmlText`](../metruyen_moi/lib/services/source/html_text.dart) cho
    phần bóc chữ (`paragraphs` / `strip` / `unescape`, có giải cả thực thể số
    kiểu `&#234;`) — đừng viết lại bộ regex thứ hai.
+
+Nhiều site chạy **cùng một mã nguồn** (dòng truyenfull: `truyenhoan.com`,
+`truyenfull.live`) — khuôn HTML y hệt, chỉ khác đường dẫn. Ca đó **đừng** chép
+parser: tách khác biệt ra một lớp cấu hình (`TruyenFullSite`) rồi khai thêm một
+`NovelSource` trỏ cùng backend. Khác `baseUrls` ở chỗ: `baseUrls` là nhiều tên
+miền của **một kho**, còn đây là **hai kho khác nhau** dùng chung code.
 
 ```dart
 @override
@@ -177,7 +183,7 @@ dynamic unwrap(http.Response res) {
 
 > ⚠️ Nhiều site trả **HTTP 200 + trang chủ** cho URL sai (soft 404). Parser phải
 > trả rỗng trong ca đó, và backend tự đổi rỗng thành `ApiException` ở chỗ nào
-> người dùng cần biết (vd trang chi tiết) — xem `TruyenHoanBackend`.
+> người dùng cần biết (vd trang chi tiết) — xem `TruyenFullBackend`.
 
 ### 3. Đăng ký
 

@@ -4,18 +4,20 @@ import 'package:http/testing.dart';
 
 import 'package:metruyen_moi/models/category.dart';
 import 'package:metruyen_moi/services/api_types.dart';
-import 'package:metruyen_moi/services/sources/truyenhoan/truyenhoan_backend.dart';
+import 'package:metruyen_moi/services/sources/truyenfull/truyenfull_backend.dart';
+import 'package:metruyen_moi/services/sources/truyenfull/truyenfull_site.dart';
 
 /// Site không nhận tham số `sort`/`page`: mỗi thứ tự là **một đường dẫn**, phân
 /// trang là **đoạn `/trang-{n}/`** (`?page=` bị làm ngơ, vẫn trả trang 1) — trừ
 /// tìm kiếm, chỗ đó lại là `paged=`. Sai một chỗ là app lặp lại trang 1 mãi.
 void main() {
   late List<Uri> calls;
-  late TruyenHoanBackend backend;
+  late TruyenFullBackend backend;
 
   setUp(() {
     calls = [];
-    backend = TruyenHoanBackend(
+    backend = TruyenFullBackend(
+      site: kTruyenHoanSite,
       client: MockClient((req) async {
         calls.add(req.url);
         return http.Response('<html></html>', 200);
@@ -95,6 +97,61 @@ void main() {
       throwsA(isA<ApiException>()),
     );
     expect(path(), '/tu-tien/chuong-1.html');
+  });
+
+  group('truyenfull.live', () {
+    late TruyenFullBackend live;
+
+    setUp(() {
+      live = TruyenFullBackend(
+        site: kTruyenFullSite,
+        client: MockClient((req) async {
+          calls.add(req.url);
+          return http.Response('<html></html>', 200);
+        }),
+      );
+    });
+
+    tearDown(() => live.dispose());
+
+    test('danh sách nằm dưới /danh-sach/, thể loại dưới /the-loai/', () async {
+      await live.fetchStories(filter: const StoryFilter(), page: 2);
+      expect(path(), '/danh-sach/truyen-moi/trang-2/');
+
+      calls.clear();
+      await live.fetchStories(
+        filter: const StoryFilter(sort: SortOption.mostRead),
+      );
+      expect(path(), '/danh-sach/truyen-hot/');
+
+      calls.clear();
+      await live.fetchStories(
+        filter: const StoryFilter(
+          category: Category(id: 'tien-hiep', name: 'Tiên Hiệp', slug: ''),
+        ),
+      );
+      expect(path(), '/the-loai/tien-hiep/');
+    });
+
+    test('chương không có đuôi .html, tìm kiếm phân trang bằng page', () async {
+      // HTML rỗng -> backend báo lỗi; ở đây chỉ quan tâm URL đã ghép đúng.
+      await expectLater(
+        live.fetchChapterContent('bao-to/chuong-1'),
+        throwsA(isA<ApiException>()),
+      );
+      expect(path(), '/bao-to/chuong-1/');
+
+      calls.clear();
+      await live.searchStories('tu tien', page: 3);
+      expect(calls.single.queryParameters, {'tukhoa': 'tu tien', 'page': '3'});
+    });
+
+    test('site này không có kiểu "Truyện mới"', () {
+      expect(
+        kTruyenFullSource.capabilities.sorts,
+        [SortOption.latest, SortOption.mostRead],
+      );
+    });
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH', () async {

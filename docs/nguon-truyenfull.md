@@ -1,13 +1,40 @@
-# truyenhoan.com — cào HTML (nguồn "Truyện Hoàn")
+# Dòng site "truyenfull" — cào HTML (2 nguồn)
 
-> Khảo sát + test thật `2026-08-10`. Nguồn này **không có API**: app cào thẳng
-> HTML. `truyenfull.tv` nay 301 sang đây, khuôn trang giữ nguyên dòng truyenfull.
+> Khảo sát + test thật `2026-08-10`. Hai site **không có API**, app cào thẳng
+> HTML: `truyenhoan.com` (kế nhiệm `truyenfull.tv`, tên miền cũ 301 sang đây) và
+> `truyenfull.live` (kho lớn nhất còn sống, xem [nguon-vbook.md](nguon-vbook.md)).
+>
+> Chúng chạy **cùng một mã nguồn**: khuôn thẻ giống tới từng `itemprop`, chỉ
+> khác chỗ đặt đường dẫn. App vì vậy dùng **một engine + một bảng cấu hình mỗi
+> site** ([`TruyenFullSite`](../metruyen_moi/lib/services/sources/truyenfull/truyenfull_site.dart)),
+> không chép parser.
+
+## Khác biệt giữa hai site
+
+| | `truyenhoan.com` | `truyenfull.live` |
+|---|---|---|
+| Mới cập nhật | `/truyen-moi-cap-nhat/` | `/danh-sach/truyen-moi/` |
+| Mới đăng | `/truyen-moi-dang/` | **không có** |
+| Đọc nhiều | `/truyen-hot/` | `/danh-sach/truyen-hot/` |
+| Thể loại | `/truyen-{x}/hoan/` (**chỉ truyện hoàn**) | `/the-loai/{x}/` (+ `/hoan/` nếu muốn bản full) |
+| Id truyện | `{slug}.{số}` | `{slug}` |
+| Nội dung chương | `/{slug}/chuong-{n}.html` | `/{slug}/chuong-{n}/` |
+| Phân trang tìm kiếm | `paged=` | `page=` |
+| Tổng số chương | ghi ở thẻ meta description | **không ghi** → app lấy số chương mới nhất từ link |
+| Điểm đánh giá | có `itemprop="ratingValue"` | không có |
+| Chương/trang | ~50 | 20–50 |
+
+> ⚠️ **Bẫy "N chương"**: ở `truyenfull.live`, chuỗi `"100 chương"` /
+> `"100 - 500 chương"` trong thân trang là **menu lọc** ở sidebar. Tin nó là tổng
+> số chương thì danh sách chương dừng ngay ở chương 100 giữa truyện dài. Chỉ đọc
+> tổng số chương từ `<meta name="description">`; không có thì để **0 = chưa
+> biết**, trang chi tiết cứ tải tới khi hết chương.
 
 ## Thông tin chung
 
 | Mục | Giá trị |
 |-----|---------|
-| **Base URL** | `https://truyenhoan.com` (HTTPS chạy tốt) |
+| **Base URL** | `https://truyenhoan.com` · `https://truyenfull.live` |
 | **Định dạng** | HTML. Phải decode `res.bodyBytes` bằng UTF-8, `res.body` là vỡ dấu. |
 | **Auth** | Không có. Đọc chay, không tài khoản, không đồng bộ tiến độ. |
 | **Header** | Cần `user-agent` kiểu trình duyệt. |
@@ -17,7 +44,7 @@
 > vào status code — parser phải chịu được "HTML hợp lệ mà không có dữ liệu mình
 > cần" và trả rỗng (đã có test cho ca này).
 
-## Bảng đường dẫn
+## Bảng đường dẫn (mẫu: `truyenhoan.com`)
 
 | Việc | URL | Ghi chú |
 |------|-----|---------|
@@ -76,10 +103,12 @@ hết chương thì `href="javascript:void(0)"`.
 **Thể loại**: không có endpoint liệt kê — cào menu "Thể loại" ở trang chủ
 (link `/truyen-{x}/hoan/` + `title="Truyện {Tên} hoàn"`), được **42 mục**.
 
-Trong app: [`TruyenHoanParser`](../metruyen_moi/lib/services/sources/truyenhoan/truyenhoan_parser.dart)
-· [`TruyenHoanBackend`](../metruyen_moi/lib/services/sources/truyenhoan/truyenhoan_backend.dart).
-Test: [`truyenhoan_parser_test.dart`](../metruyen_moi/test/truyenhoan_parser_test.dart)
-(khuôn thẻ thật) và [`truyenhoan_list_endpoint_test.dart`](../metruyen_moi/test/truyenhoan_list_endpoint_test.dart) (URL).
+Trong app: [`TruyenFullParser`](../metruyen_moi/lib/services/sources/truyenfull/truyenfull_parser.dart)
+· [`TruyenFullBackend`](../metruyen_moi/lib/services/sources/truyenfull/truyenfull_backend.dart)
+· [`TruyenFullSite`](../metruyen_moi/lib/services/sources/truyenfull/truyenfull_site.dart).
+Test: [`truyenfull_parser_test.dart`](../metruyen_moi/test/truyenfull_parser_test.dart)
+(khuôn thẻ thật của **cả hai** site) và
+[`truyenfull_endpoint_test.dart`](../metruyen_moi/test/truyenfull_endpoint_test.dart) (URL).
 
 ## Đối chiếu số liệu (`2026-08-10`)
 
@@ -102,7 +131,7 @@ Kiểm `2026-08-10`, đừng mất công thử lại:
 | Nguồn | Tình trạng |
 |-------|-----------|
 | `truyenfull.io` | Tên miền đã **bán/park**: trang trả script redirect sang `router.parklogic.com`. HTTPS treo, chỉ HTTP 200 mà không có nội dung. |
-| `truyenfull.vision` · `truyenfull.vn` · `truyenfull.com` | Không kết nối được (timeout). |
+| `truyenfull.vision` · `truyenfull.vn` · `truyenfull.com` | Không kết nối được (timeout). Riêng **`truyenfull.live` sống** và đã thành nguồn thứ hai ở trên. |
 | `truyen.tangthuvien.vn` · `tangthuvien.net` · `truyen.tangthuvien.net` | DNS ra IP nhưng **TCP/TLS treo** — chặn ngoài VN hoặc đã tắt. |
 | `truyencv.vn` · `api.metruyenchu.vn` · `metruyenchu.vn` | **Không có bản ghi DNS** — tên miền chết hẳn. |
 | `truyencv.com` | Còn sống nhưng trang chỉ còn chữ **"Tạm biệt!"** — site đã đóng. |

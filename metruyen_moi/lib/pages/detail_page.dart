@@ -109,7 +109,8 @@ class _DetailPageState extends State<DetailPage> {
   Future<void> _loadDetail() async {
     try {
       final full = await widget.api.fetchStoryDetail(widget.story.id);
-      if (mounted) setState(() => _story = full);
+      // Giữ lại số liệu danh sách đã có cho nguồn nào trang chi tiết mỏng hơn.
+      if (mounted) setState(() => _story = full.fillGapsFrom(_story));
     } on ApiException {
       // Giữ nguyên dữ liệu tóm tắt đã có.
     } finally {

@@ -7,16 +7,20 @@ import '../../../models/story.dart';
 import '../../json.dart';
 import '../../source/source_mapper.dart';
 
-/// Dịch `JsonMap` do [TruyenHoanParser] cào ra sang model của app.
+/// Dịch `JsonMap` do [TruyenFullParser] cào ra sang model của app.
 ///
 /// Nguồn cào từ HTML nên khoá là **do parser tự đặt** (không phải khoá của một
 /// API) — giữ mapper mỏng, mọi thứ khó nằm hết ở parser.
-class TruyenHoanMapper extends SourceMapper {
-  const TruyenHoanMapper();
+class TruyenFullMapper extends SourceMapper {
+  const TruyenFullMapper();
 
   @override
   Story story(JsonMap json) {
+    // `chapters` = tổng số chương, `latest` = số chương mới nhất thấy được.
+    // Site nào không ghi tổng thì tổng = 0 ("chưa biết"), và trang chi tiết sẽ
+    // tải chương tới khi hết thay vì dừng theo một con số sai.
     final chapters = Json.integer(json['chapters']);
+    final latest = Json.integer(json['latest']);
     return Story(
       // Id là đúng path trang truyện (`{slug}.{số}`) -> ghép URL khỏi đoán.
       id: Json.text(json['id']),
@@ -27,7 +31,7 @@ class TruyenHoanMapper extends SourceMapper {
       // Id tác giả là slug trang `/tac-gia/{slug}/` -> dải "Cùng tác giả".
       authorId: Json.text(json['author_id']),
       statusName: Json.text(json['status']),
-      latestIndex: chapters,
+      latestIndex: chapters > 0 ? chapters : latest,
       chapterCount: chapters,
       reviewScore: Json.decimal(json['rating']),
       poster: Poster(url: Json.httpUrl(json['cover'])),
@@ -83,11 +87,11 @@ class TruyenHoanMapper extends SourceMapper {
   /// `SourceCapabilities`) nên hai hàm này **không có đường nào gọi tới**.
   @override
   AppUser user(JsonMap json) =>
-      throw UnsupportedError('truyenhoan không có tài khoản');
+      throw UnsupportedError('nguồn này không có tài khoản');
 
   @override
   Reading reading(JsonMap json) =>
-      throw UnsupportedError('truyenhoan không đồng bộ tiến độ đọc');
+      throw UnsupportedError('nguồn này không đồng bộ tiến độ đọc');
 
   static String? _nullable(dynamic v) {
     final s = Json.text(v);

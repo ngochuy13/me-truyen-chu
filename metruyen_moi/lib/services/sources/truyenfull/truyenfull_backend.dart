@@ -13,22 +13,21 @@ import '../../novel_backend.dart';
 import '../../source/novel_source.dart';
 import '../../source/source_capabilities.dart';
 import '../../source/source_http.dart';
-import '../../source/source_mapper.dart';
-import 'truyenhoan_parser.dart';
-import 'truyenhoan_mapper.dart';
+import 'truyenfull_mapper.dart';
+import 'truyenfull_parser.dart';
+import 'truyenfull_site.dart';
 
-/// Không có API — **cào thẳng HTML** của website (xem `docs/api-truyenhoan.md`).
-/// Kế thừa `truyenfull.tv`: tên miền đó nay 301 sang đây, khuôn trang y hệt.
-const String _kBaseUrl = 'https://truyenhoan.com';
+/// Hai site **cùng mã nguồn "truyenfull"**, khác nhau đúng phần đường dẫn nên
+/// dùng chung backend + parser, mỗi site chỉ khai một [TruyenFullSite].
+/// Xem `docs/nguon-truyenfull.md`.
 
-/// Nguồn `truyenhoan.com` — truyện full tiếng Việt, đọc chay, không tài khoản.
+/// Nguồn `truyenhoan.com` — kế nhiệm `truyenfull.tv`.
 const NovelSource kTruyenHoanSource = NovelSource(
   id: 'truyenhoan', // ⚠️ KHÔNG đổi sau khi phát hành
   label: 'Truyện Hoàn',
   host: 'truyenhoan.com',
   description: 'Truyện full tiếng Việt',
   capabilities: SourceCapabilities(
-    // Ba trang danh sách của site, mỗi trang là một kiểu sắp xếp.
     sorts: [SortOption.latest, SortOption.newest, SortOption.mostRead],
     register: false,
     ranking: false, // "Truyện Hot" đã dùng làm kiểu sắp xếp, không có BXH thật
@@ -37,31 +36,49 @@ const NovelSource kTruyenHoanSource = NovelSource(
     statusFilter: false,
     readingSync: false, // không có tài khoản -> "Đang đọc" lưu cục bộ
   ),
-  build: TruyenHoanBackend.new,
+  build: _buildTruyenHoan,
 );
 
-/// Client `truyenhoan.com`. [unwrap] trả **HTML thô**, mỗi hàm tự cào phần mình
-/// cần qua [TruyenHoanParser] rồi mới đưa qua mapper.
-class TruyenHoanBackend extends NovelBackend with SourceHttp {
-  TruyenHoanBackend({http.Client? client})
-    : httpClient = client ?? http.Client();
+/// Nguồn `truyenfull.live` — kho lớn nhất còn sống của dòng truyenfull.
+const NovelSource kTruyenFullSource = NovelSource(
+  id: 'truyenfull', // ⚠️ KHÔNG đổi sau khi phát hành
+  label: 'Truyện Full',
+  host: 'truyenfull.live',
+  description: 'Truyện full tiếng Việt',
+  capabilities: SourceCapabilities(
+    // Site không có trang "mới đăng" riêng.
+    sorts: [SortOption.latest, SortOption.mostRead],
+    register: false,
+    ranking: false,
+    // Có `/the-loai/{x}/hoan/` (hoàn thành) nhưng **không** có trang "đang ra"
+    // -> bật lọc trạng thái là hứa suông một nửa.
+    statusFilter: false,
+    readingSync: false,
+  ),
+  build: _buildTruyenFull,
+);
+
+NovelBackend _buildTruyenHoan() => TruyenFullBackend(site: kTruyenHoanSite);
+NovelBackend _buildTruyenFull() => TruyenFullBackend(site: kTruyenFullSite);
+
+/// Client cho site truyenfull. [unwrap] trả **HTML thô**, mỗi hàm tự cào phần
+/// mình cần qua [TruyenFullParser] rồi mới đưa qua mapper.
+class TruyenFullBackend extends NovelBackend with SourceHttp {
+  TruyenFullBackend({required TruyenFullSite site, http.Client? client})
+    : _site = site,
+      _parse = TruyenFullParser(site),
+      httpClient = client ?? http.Client();
+
+  final TruyenFullSite _site;
+  final TruyenFullParser _parse;
+  final TruyenFullMapper _map = const TruyenFullMapper();
 
   @override
   final http.Client httpClient;
   @override
-  List<String> get baseUrls => const [_kBaseUrl];
+  List<String> get baseUrls => [_site.baseUrl];
   @override
-  String get logName => 'TruyenHoan';
-
-  final SourceMapper _map = const TruyenHoanMapper();
-
-  /// Trang danh sách theo kiểu sắp xếp. Site không nhận tham số `sort` —
-  /// mỗi thứ tự là một đường dẫn riêng.
-  static const Map<SortOption, String> _kLists = {
-    SortOption.latest: 'truyen-moi-cap-nhat',
-    SortOption.newest: 'truyen-moi-dang',
-    SortOption.mostRead: 'truyen-hot',
-  };
+  String get logName => _site.baseUrl.replaceFirst('https://', '');
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
@@ -87,9 +104,9 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
 
   // ---------------------------------------------------------------- Truyện
 
-  /// Thể loại -> `/truyen-{thể loại}/hoan/`, không thì trang danh sách theo
-  /// kiểu sắp xếp. Phân trang là **đoạn đường dẫn** `/trang-{n}/`, không phải
-  /// query — `?page=` bị làm ngơ (vẫn trả trang 1).
+  /// Chọn thể loại thì đi trang thể loại, không thì trang danh sách theo kiểu
+  /// sắp xếp. Phân trang là **đoạn đường dẫn** `/trang-{n}/`, không phải query
+  /// — `?page=` bị làm ngơ (vẫn trả trang 1).
   @override
   Future<List<Story>> fetchStories({
     required StoryFilter filter,
@@ -97,23 +114,25 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
   }) async {
     final category = filter.category.id;
     final base = category.isNotEmpty
-        ? '$category/hoan'
-        : _kLists[filter.sort] ?? _kLists[SortOption.latest]!;
+        ? _site.genrePath(category)
+        : _site.listPath(filter.sort);
     return _stories(_paged(base, page));
   }
 
-  /// Tìm kiếm phân trang bằng `paged=` (không phải `page=`).
   @override
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    return _stories('tim-kiem/', {'tukhoa': q, if (page > 1) 'paged': page});
+    return _stories('tim-kiem/', {
+      'tukhoa': q,
+      if (page > 1) _site.searchPageParam: page,
+    });
   }
 
   @override
   Future<Story> fetchStoryDetail(String id) async {
     final html = await get('$id/', const {}) as String;
-    final data = TruyenHoanParser.story(html, id: id);
+    final data = _parse.story(html, id: id);
     if (data.isEmpty) throw const ApiException('Không tìm thấy truyện này.');
     return _map.story(data);
   }
@@ -130,7 +149,7 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<Category>> fetchCategories() async {
     final html = await get('', const {}) as String;
-    return _map.categories(TruyenHoanParser.categories(html));
+    return _map.categories(_parse.categories(html));
   }
 
   Future<List<Story>> _stories(
@@ -138,7 +157,7 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
     Map<String, dynamic> query = const {},
   ]) async {
     final html = await get(path, query) as String;
-    return _map.stories(TruyenHoanParser.stories(html));
+    return _map.stories(_parse.stories(html));
   }
 
   static String _paged(String base, int page) =>
@@ -146,11 +165,12 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
 
   // --------------------------------------------------------------- Chương
 
-  /// Trang truyện liệt kê ~50 chương mỗi trang, phân trang cùng kiểu danh sách.
+  /// Trang truyện liệt kê 20–50 chương mỗi trang (tuỳ site), phân trang cùng
+  /// kiểu danh sách.
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
     final html = await get(_paged(bookId, page), const {}) as String;
-    return _map.chapters(TruyenHoanParser.chapters(html));
+    return _map.chapters(_parse.chapters(html));
   }
 
   /// Không có endpoint trả trọn danh sách chương; tải hết mọi trang chỉ để mở
@@ -161,8 +181,8 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
 
   @override
   Future<ChapterContent> fetchChapterContent(String id) async {
-    final html = await get('$id.html', const {}) as String;
-    final data = TruyenHoanParser.chapterContent(html, id: id);
+    final html = await get('$id${_site.chapterSuffix}', const {}) as String;
+    final data = _parse.chapterContent(html, id: id);
     if ((data['paragraphs'] as List).isEmpty) {
       throw const ApiException('Không đọc được nội dung chương.');
     }
@@ -175,7 +195,7 @@ class TruyenHoanBackend extends NovelBackend with SourceHttp {
   // `SourceCapabilities` đã ẩn hết mấy màn này, nên phần dưới chỉ là hợp đồng.
 
   static const _kNoAccount = ApiException(
-    'Truyện Hoàn không có tài khoản — đọc trực tiếp thôi.',
+    'Nguồn này không có tài khoản — đọc trực tiếp thôi.',
   );
 
   @override
