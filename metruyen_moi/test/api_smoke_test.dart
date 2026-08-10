@@ -52,6 +52,36 @@ void main() {
         }
       });
 
+      /// Hai dải ở trang chi tiết. Nguồn không map `authorId`/`uploader` — và
+      /// cả truyện metruyencv không gắn tác giả (`author: null`, khá nhiều) —
+      /// thì UI ẩn dải đó, nên ở đây chỉ kiểm dải nào thật sự có id.
+      test('cùng tác giả / cùng đăng bởi', () async {
+        final stories = await api.fetchStories(filter: const StoryFilter());
+        final detail = await api.fetchStoryDetail(stories.first.id);
+        final uploader = detail.uploader;
+        if (detail.authorId.isEmpty && uploader == null) {
+          // ignore: avoid_print
+          print('[${source.label}] không có id tác giả/người đăng — bỏ qua');
+          return;
+        }
+
+        // Truyện đang xem luôn nằm trong chính danh sách của nó -> dải nào có
+        // id mà không chứa nó là gọi sai tham số.
+        for (final block in [
+          if (detail.authorId.isNotEmpty)
+            ('cùng tác giả', api.fetchStoriesByAuthor(detail.authorId)),
+          if (uploader != null)
+            ('cùng đăng bởi ${uploader.name}',
+                api.fetchStoriesByUploader(uploader.id)),
+        ]) {
+          final list = await block.$2;
+          expect(list.map((s) => s.id), contains(detail.id),
+              reason: block.$1);
+          // ignore: avoid_print
+          print('[${source.label}] ${block.$1}=${list.length}');
+        }
+      });
+
       test('lọc giới (chỉ backend hỗ trợ)', () async {
         if (!api.can.genderFilter) return;
         final nam = await api.fetchStories(

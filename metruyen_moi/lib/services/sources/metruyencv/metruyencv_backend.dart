@@ -48,6 +48,12 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
 
   static const int _pageSize = 20;
 
+  /// Không nạp kèm thì `author`/`creator`/`genres` về `null` -> thẻ mất tên tác
+  /// giả và trang chi tiết mất id để dựng hai dải "Cùng tác giả" / "Cùng đăng bởi".
+  static const Map<String, String> _kIncludeRelations = {
+    'include': 'author,creator,genres',
+  };
+
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
     'accept': 'application/json, text/plain, */*',
@@ -166,8 +172,31 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
 
   @override
   Future<Story> fetchStoryDetail(String id) async {
-    final data = await get('books/$id', const {});
+    final data = await get('books/$id', _kIncludeRelations);
     return _map.story(data as JsonMap);
+  }
+
+  /// Hai dải ở trang chi tiết. Tham số là `filter[author]` / `filter[creator]`
+  /// — **không** phải `author.id` như `filter[genres.id]` (đối chiếu
+  /// `getBooksV3ByAuthor` / `getBooksV3ByCreator` trong app gốc 1.4.4).
+  @override
+  Future<List<Story>> fetchStoriesByAuthor(String authorId) =>
+      _relatedStories('author', authorId);
+
+  @override
+  Future<List<Story>> fetchStoriesByUploader(String uploaderId) =>
+      _relatedStories('creator', uploaderId);
+
+  Future<List<Story>> _relatedStories(String field, String id) async {
+    if (id.isEmpty) return const [];
+    final data = await get('books', {
+      'limit': _pageSize,
+      'page': 1,
+      'filter[$field]': id,
+      'filter[state]': 'published',
+      ..._kIncludeRelations,
+    });
+    return _map.stories(data);
   }
 
   /// Thể loại lấy động từ `books/options` — danh sách hardcode trước đây sai id

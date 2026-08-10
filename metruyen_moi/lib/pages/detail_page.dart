@@ -10,6 +10,7 @@ import '../services/prefs.dart';
 import '../utils/formatters.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
+import '../widgets/related_stories.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
 import 'reader_page.dart';
@@ -146,6 +147,39 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
+  /// Dải "Cùng tác giả" / "Cùng đăng bởi" — id tác giả và người đăng chỉ có
+  /// sau khi tải chi tiết, nên hai dải xuất hiện muộn hơn phần đầu trang.
+  List<Widget> _relatedSections() {
+    final uploader = _story.uploader;
+    return [
+      if (_story.authorId.isNotEmpty)
+        RelatedStories(
+          key: ValueKey('author-${_story.authorId}'),
+          title: 'Cùng tác giả',
+          excludeId: _story.id,
+          load: () => widget.api.fetchStoriesByAuthor(_story.authorId),
+          onTap: _openStory,
+        ),
+      if (uploader != null)
+        RelatedStories(
+          key: ValueKey('uploader-${uploader.id}'),
+          title: 'Cùng đăng bởi ${uploader.name}',
+          excludeId: _story.id,
+          load: () => widget.api.fetchStoriesByUploader(uploader.id),
+          onTap: _openStory,
+        ),
+    ];
+  }
+
+  void _openStory(Story story) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            DetailPage(api: widget.api, prefs: widget.prefs, story: story),
+      ),
+    );
+  }
+
   void _openReader(String chapterId) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -184,6 +218,8 @@ class _DetailPageState extends State<DetailPage> {
             if (_story.genres.isNotEmpty)
               SliverToBoxAdapter(child: _Genres(genres: _story.genres)),
             SliverToBoxAdapter(child: _Synopsis(story: _story)),
+            for (final section in _relatedSections())
+              SliverToBoxAdapter(child: section),
             SliverToBoxAdapter(child: _chapterHeader()),
             _buildChapterSliver(),
           ],
@@ -219,6 +255,7 @@ class _DetailPageState extends State<DetailPage> {
           _StatsRow(story: _story, loading: _loadingDetail),
           if (_story.genres.isNotEmpty) _Genres(genres: _story.genres),
           _Synopsis(story: _story),
+          ..._relatedSections(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             child: _readActions(),

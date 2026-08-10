@@ -7,6 +7,13 @@ class Story {
   final String slug;
   final String synopsis;
   final String author;
+
+  /// Id tác giả — chỉ để lấy dải "Cùng tác giả" ở trang chi tiết. Rỗng khi
+  /// nguồn không trả (dữ liệu mức danh sách thường thiếu, phải tải chi tiết).
+  final String authorId;
+
+  /// Người đăng truyện lên nguồn (khác tác giả). `null` khi nguồn không có.
+  final Uploader? uploader;
   final String statusName;
   final int latestIndex; // số chương mới nhất
   final DateTime? newChapAt; // ngày ra chương mới
@@ -31,6 +38,8 @@ class Story {
     required this.statusName,
     required this.latestIndex,
     required this.poster,
+    this.authorId = '',
+    this.uploader,
     this.newChapAt,
     this.publishedAt,
     this.chapterCount = 0,
@@ -86,6 +95,15 @@ class Story {
     reviewScore: (m['rate'] as num?)?.toDouble() ?? 0,
     poster: Poster(url: m['cover']?.toString()),
   );
+}
+
+/// Người đăng truyện lên nguồn (metruyencv gọi là `creator`) — dùng cho dải
+/// "Cùng đăng bởi ..." ở trang chi tiết.
+class Uploader {
+  final String id;
+  final String name;
+
+  const Uploader({required this.id, required this.name});
 }
 
 /// Ảnh bìa. Các nguồn trả nhiều dạng khác nhau -> mapper quy về một url.

@@ -109,6 +109,12 @@ class MeTruyenApi {
 
   Future<List<Category>> fetchCategories() => _impl.fetchCategories();
 
+  Future<List<Story>> fetchStoriesByAuthor(String authorId) =>
+      _impl.fetchStoriesByAuthor(authorId);
+
+  Future<List<Story>> fetchStoriesByUploader(String uploaderId) =>
+      _impl.fetchStoriesByUploader(uploaderId);
+
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) =>
       _impl.fetchChapters(bookId, page: page);
 

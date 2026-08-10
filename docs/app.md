@@ -44,11 +44,11 @@ Không dùng package quản lý state nặng — chỉ `ChangeNotifier` + `setSt
 | `prefs.dart` | `Prefs`: lưu bộ lọc, cỡ chữ, theme đọc, phiên đăng nhập qua `shared_preferences`. |
 | **pages/** | | |
 | `home_page.dart` | Danh sách truyện + bộ lọc + carousel nổi bật. Lưới/​danh sách theo bề rộng. |
-| `detail_page.dart` | Chi tiết truyện. **Desktop:** 2 cột (thông tin \| danh sách chương). Nút "Đọc tiếp". |
+| `detail_page.dart` | Chi tiết truyện. **Desktop:** 2 cột (thông tin \| danh sách chương). Nút "Đọc tiếp", dải "Cùng tác giả" / "Cùng đăng bởi". |
 | `reader_page.dart` | Trình đọc: cỡ chữ, 3 theme (Sáng/Vàng/Tối), điều hướng chương, `trackReading`. |
 | `reading_page.dart` | Danh sách "Đang đọc" (cần đăng nhập). |
 | `account_page.dart` | Đăng nhập / hồ sơ người dùng. |
-| **widgets/** | `glass.dart` (GlassContainer, LiquidBackground), `story_list_tile.dart` (StoryListTile + StoryPosterCard), `story_cover.dart`, `status_views.dart` (loading/empty/error), `app_logo.dart`. |
+| **widgets/** | `glass.dart` (GlassContainer, LiquidBackground), `story_list_tile.dart` (StoryListTile + StoryPosterCard), `story_cover.dart`, `status_views.dart` (loading/empty/error), `related_stories.dart` (dải truyện gợi ý ở trang chi tiết), `app_logo.dart`. |
 | **theme/** | `app_theme.dart` — hệ thống thiết kế (xem [style-guide.md](style-guide.md)). |
 | **utils/** | `responsive.dart` (Breakpoints, ContentWidth), `formatters.dart` (định dạng số lượt xem…). |
 

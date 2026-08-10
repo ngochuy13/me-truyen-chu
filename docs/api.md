@@ -222,7 +222,7 @@ thật**, `data` là `{ giá trị: nhãn }`:
 
 | Param | Nhiều giá trị | Giá trị |
 |-------|:---:|---------|
-| `filter[kind]` | ✅ | `1` Chuyển ngữ · `2` Sáng tác |
+| `filter[kind]` | ✅ | `1` Chuyển ngữ · `2` Sáng tác — ⚠️ **server làm ngơ**, xem [1d.4](#1d4-filterkind-được-khai-nhưng-không-chạy) |
 | `filter[gender]` | ✅ | `1` Truyện nam · `2` Truyện nữ |
 | `filter[status]` | ✅ | `1` Còn tiếp · `2` Hoàn thành · `3` Tạm dừng |
 | `filter[type]` | ✗ | `picked` Chọn lọc · `quality` Chất lượng cao · `free` Miễn phí · `vip` Thu phí |
@@ -282,16 +282,71 @@ GET /api/books?limit=20&page=1&sort=-view_count&include=genres,author
 | Lọc thuộc tính / ngày đăng | `filter[type]`, `filter[date]` |
 | Phân trang | Đọc `pagination.last`/`next` thay vì đoán theo số item trả về |
 
+### 1d.4 `filter[kind]` được khai nhưng **không** chạy
+
+`books/options` khai `filter[kind]` (`1` Chuyển ngữ · `2` Sáng tác) nên nhìn qua
+tưởng lọc được như bộ lọc "Chuyển ngữ / Sáng tác" của app iPhone. **Không.**
+Test `2026-08-10` trên cả ba host (`worker.metruyencv.com`, `ios.lonoapp.net`,
+`backend.metruyencv.com`):
+
+| Query | `pagination.total` | `kind` của kết quả |
+|-------|-----:|---|
+| `?filter[state]=published` | 393 | toàn `2` |
+| `+ filter[kind]=1` | 393 | toàn `2` |
+| `+ filter[kind]=2` | 393 | toàn `2` |
+| `+ filter[kind][]=1` (dạng mảng) | 393 | toàn `2` |
+| `+ filter[gender]=1` (đối chứng) | 384 | — |
+
+Hai điều cùng lúc: server **bỏ qua** tham số (kind=1 mà vẫn trả truyện kind=2),
+và **cả kho 393 truyện đã xuất bản đều là `kind: 2` (Sáng tác)** — không còn
+truyện chuyển ngữ nào. `books/ranking?...&kind=1|2` cũng cho kết quả y hệt nhau.
+
+➡️ App **không** làm nút lọc này: nó sẽ là điều khiển chết. Bật lại khi nào
+server chịu lọc **và** kho có truyện `kind: 1`.
+
 ---
 
 ## 2. Chi tiết truyện
 
 ```http
-GET /api/books/{id}
+GET /api/books/{id}?include=author,creator,genres
 ```
 
 Trả về 1 `Story` **đầy đủ**: bổ sung `chapter_count`, `view_count`, `word_count`,
 `vote_count`, `bookmark_count`, `genres[]`. Không cần auth.
+
+**`include=author,creator,genres`** để lấy hai quan hệ dựng dải gợi ý:
+
+```json
+{ "author":  { "id": 3167,    "name": "",          "object_type": "Author" },
+  "creator": { "id": 1000493, "name": "Phan Phan", "object_type": "User" } }
+```
+
+- `author` là **tác giả**, `creator` là **người đăng** — hai thực thể khác nhau.
+- `author` có thể là `null` (khá nhiều truyện không gắn tác giả) hoặc có `id`
+  nhưng `name` rỗng → app lùi về `"Đang cập nhật"` và ẩn dải "Cùng tác giả".
+
+### 2b. Truyện cùng tác giả / cùng người đăng
+
+```http
+GET /api/books?filter[author]={authorId}&filter[state]=published&include=author,creator,genres&limit=20
+GET /api/books?filter[creator]={creatorId}&filter[state]=published&include=author,creator,genres&limit=20
+```
+
+- Tham số là `author` / `creator` **trần** — **không** phải `author.id` kiểu
+  `filter[genres.id]`. Khớp `getBooksV3ByAuthor` / `getBooksV3ByCreator` moi từ
+  `libapp.so` của Novel Fever 1.4.4.
+- `limit` vẫn **tối thiểu 5** (dưới 5 → `422`).
+- **Bắt buộc `include`**: danh sách trần trả `author: null`, `creator: null`,
+  `genres: null` → thẻ truyện mất tên tác giả.
+- Kết quả **có chứa chính truyện đang xem** → client phải loại nó ra.
+
+Đo thật (`2026-08-10`): `filter[author]=3167` → `total: 112`,
+`filter[creator]=1000493` → `total: 1`.
+
+Trong app: [`MetruyenCvBackend._relatedStories`](../metruyen_moi/lib/services/sources/metruyencv/metruyencv_backend.dart)
+→ [`RelatedStories`](../metruyen_moi/lib/widgets/related_stories.dart) ("Cùng tác
+giả" / "Cùng đăng bởi ...").
 
 ---
 
@@ -472,7 +527,8 @@ quét `readings` (gender 1 & 2, trang 1) và khớp `book_id` để lấy chươ
 | **Bộ lọc màn Khám phá** | GET | `/books/options` | — |
 | Tìm kiếm truyện | GET | `/books?filter[keyword]=` (ưu tiên) hoặc `/books/search?keyword=` | — |
 | Bảng xếp hạng | GET | `/books/ranking?gender=&type=&month=&year=` | — |
-| Chi tiết truyện | GET | `/books/{id}` | — |
+| Chi tiết truyện | GET | `/books/{id}?include=author,creator,genres` | — |
+| Cùng tác giả / cùng người đăng | GET | `/books?filter[author]=` · `/books?filter[creator]=` | — |
 | Danh sách chương | GET | `/chapters?filter[book_id]=` | — |
 | Nội dung chương | GET | `/chapters/{id}` | — |
 | Đăng nhập | POST | `/auth/login` | — |

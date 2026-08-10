@@ -106,4 +106,50 @@ void main() {
     expect(q['filter[status]'], '2'); // completed
     expect(q['filter[genres.id]'], '42');
   });
+
+  test('dải "Cùng tác giả" / "Cùng đăng bởi" dùng filter[author]/[creator]',
+      () async {
+    await backend.fetchStoriesByAuthor('3167');
+    await backend.fetchStoriesByUploader('1000493');
+
+    final byAuthor = calls.first.queryParameters;
+    expect(calls.first.path, endsWith('/books'));
+    // Quan hệ này lọc bằng `author`/`creator` trần — `author.id` server bỏ qua.
+    expect(byAuthor['filter[author]'], '3167');
+    expect(byAuthor['filter[state]'], 'published');
+    // Thiếu `include` thì list trả `author: null` -> thẻ mất tên tác giả.
+    expect(byAuthor['include'], 'author,creator,genres');
+    expect(calls.last.queryParameters['filter[creator]'], '1000493');
+  });
+
+  test('không có id thì không gọi mạng', () async {
+    expect(await backend.fetchStoriesByAuthor(''), isEmpty);
+    expect(await backend.fetchStoriesByUploader(''), isEmpty);
+    expect(calls, isEmpty);
+  });
+
+  test('chi tiết truyện nạp kèm author/creator để dựng hai dải gợi ý',
+      () async {
+    backend.dispose();
+    backend = MetruyenCvBackend(
+      client: MockClient((req) async {
+        calls.add(req.url);
+        return http.Response(
+          '{"data":{"id":104789,"name":"Truyện",'
+          '"author":{"id":3167,"name":"Tác giả"},'
+          '"creator":{"id":1000493,"name":"Phan Phan"}}}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final story = await backend.fetchStoryDetail('104789');
+
+    expect(calls.single.path, endsWith('/books/104789'));
+    expect(calls.single.queryParameters['include'], 'author,creator,genres');
+    expect(story.authorId, '3167');
+    expect(story.uploader?.id, '1000493');
+    expect(story.uploader?.name, 'Phan Phan');
+  });
 }

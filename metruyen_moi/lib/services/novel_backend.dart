@@ -42,6 +42,16 @@ abstract class NovelBackend {
   Future<Story> fetchStoryDetail(String id);
   Future<List<Category>> fetchCategories();
 
+  /// Hai dải gợi ý ở trang chi tiết: truyện **cùng tác giả** và truyện **cùng
+  /// người đăng**. Id lấy từ [Story.authorId] / [Story.uploader] nên nguồn nào
+  /// không map hai trường đó thì UI cũng chẳng gọi tới đây.
+  ///
+  /// Mặc định rỗng -> nguồn không có quan hệ này khỏi phải viết gì, dải tự ẩn.
+  Future<List<Story>> fetchStoriesByAuthor(String authorId) async => const [];
+
+  Future<List<Story>> fetchStoriesByUploader(String uploaderId) async =>
+      const [];
+
   // -------- Chương --------
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1});
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId);

@@ -19,6 +19,8 @@ class MetruyenCvMapper extends SourceMapper {
     slug: Json.text(json['slug']),
     synopsis: Json.text(json['synopsis']),
     author: _author(json['author']),
+    authorId: _authorId(json['author']),
+    uploader: _uploader(json['creator']),
     statusName: Json.text(json['status_name']),
     latestIndex: Json.integer(json['latest_index']),
     newChapAt: Json.date(json['new_chap_at']),
@@ -143,15 +145,30 @@ class MetruyenCvMapper extends SourceMapper {
   }
 
   static String _author(dynamic author) {
-    if (author is List && author.isNotEmpty) {
-      final first = author.first;
-      return Json.text(
-        first is Map ? first['name'] : first,
-        or: 'Đang cập nhật',
-      );
-    }
-    if (author is Map) return Json.text(author['name'], or: 'Đang cập nhật');
-    return Json.text(author, or: 'Đang cập nhật');
+    final first = _firstOf(author);
+    if (first is Map) return Json.text(first['name'], or: 'Đang cập nhật');
+    return Json.text(first, or: 'Đang cập nhật');
+  }
+
+  /// Id tác giả cho dải "Cùng tác giả" — chỉ có khi request nạp kèm quan hệ
+  /// (`include=author,...`); danh sách trần trả `author: null`.
+  static String _authorId(dynamic author) {
+    final first = _firstOf(author);
+    return first is Map ? Json.text(first['id']) : '';
+  }
+
+  /// `creator` là người **đăng** truyện, luôn là object `{id, name, avatar}`.
+  static Uploader? _uploader(dynamic creator) {
+    if (creator is! Map) return null;
+    final id = Json.text(creator['id']);
+    if (id.isEmpty) return null;
+    return Uploader(id: id, name: Json.text(creator['name'], or: 'Ẩn danh'));
+  }
+
+  /// `author` lúc là list, lúc là object -> quy về một phần tử.
+  static dynamic _firstOf(dynamic v) {
+    if (v is! List) return v;
+    return v.isEmpty ? null : v.first;
   }
 
   static List<String> _genres(dynamic raw) => (raw is List ? raw : const [])
