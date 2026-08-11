@@ -5,9 +5,9 @@ import 'package:metruyen_moi/pages/reader/reader_settings_sheet.dart';
 import 'package:metruyen_moi/theme/reader/reader_settings.dart';
 
 const _initial = ReaderSettings(
-  fontSize: 19,
-  lineHeight: 1.75,
-  themeId: 'light',
+  fontSize: 26,
+  lineHeight: 1.3,
+  themeId: 'sepia',
   fontId: 'noto-serif',
 );
 
@@ -82,7 +82,8 @@ void main() {
   testWidgets('kéo thanh cỡ chữ thì bắn ra cỡ mới', (tester) async {
     await openSheet(tester);
 
-    await tester.drag(find.byType(Slider).first, const Offset(60, 0));
+    // Kéo dư về bên phải để chắc chắn đụng max bất kể initial ở đâu.
+    await tester.drag(find.byType(Slider).first, const Offset(1000, 0));
     await tester.pumpAndSettle();
 
     expect(changes, isNotEmpty);

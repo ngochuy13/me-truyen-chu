@@ -78,15 +78,23 @@ class Prefs {
   // ----- Cỡ chữ / nền / font trình đọc -----
 
   ReaderSettings get readerSettings => ReaderSettings(
-    fontSize: (_sp.getDouble(_kFontSize) ?? 19).clamp(
+    fontSize: (_sp.getDouble(_kFontSize) ?? 26).clamp(
       kReaderFontMin,
       kReaderFontMax,
     ),
-    lineHeight: (_sp.getDouble(_kLineHeight) ?? 1.75).clamp(
+    lineHeight: (_sp.getDouble(_kLineHeight) ?? kReaderLineHeightMin).clamp(
       kReaderLineHeightMin,
       kReaderLineHeightMax,
     ),
-    themeId: _sp.getString(_kThemeId) ?? _legacyThemeId(),
+    themeId: () {
+      final saved = _sp.getString(_kThemeId);
+      if (saved != null) return saved;
+      // Người dùng mới (không có cả khoá mới lẫn khoá cũ) -> nền sepia.
+      // Người dùng cũ vẫn dùng _legacyThemeId() để không bị đổi nền dưới chân.
+      return _sp.containsKey(_kLegacyThemeIndex)
+          ? _legacyThemeId()
+          : 'sepia';
+    }(),
     fontId: _sp.getString(_kFontId) ?? kDefaultReaderFont.id,
   );
 

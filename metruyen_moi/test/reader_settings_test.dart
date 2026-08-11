@@ -7,15 +7,16 @@ import 'package:metruyen_moi/theme/reader/reader_settings.dart';
 /// Tuỳ chọn hiển thị phải sống qua lần mở app sau, và người dùng cũ (bản lưu
 /// nền theo chỉ số) không được đổi nền dưới chân.
 void main() {
-  test('mặc định: serif, nền sáng', () async {
+  test('mặc định: serif, nền sepia, cỡ 26, giãn 1.3', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await Prefs.load();
 
     final s = prefs.readerSettings;
     expect(s.fontId, kDefaultReaderFont.id);
-    expect(s.themeId, 'light');
-    expect(s.fontSize, 19);
-    expect(s.theme.id, 'light');
+    expect(s.themeId, 'sepia');
+    expect(s.fontSize, 26);
+    expect(s.lineHeight, kReaderLineHeightMin);
+    expect(s.theme.id, 'sepia');
   });
 
   test('lưu rồi đọc lại nguyên vẹn', () async {
