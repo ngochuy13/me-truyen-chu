@@ -27,6 +27,8 @@ import '../sources/truyenfulllive/truyenfulllive_backend.dart'
 import '../sources/ztruyen/ztruyen_backend.dart' show kZtruyenSource;
 import '../sources/truyenhaynhat/truyenhaynhat_source.dart'
     show kTruyenHayNhatSource;
+import '../sources/truyenchuvip/truyenchuvip_backend.dart'
+    show kTruyenChuVipSource;
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -66,6 +68,7 @@ class SourceRegistry {
     kIdtruyenSource,
     kZtruyenSource,
     kTruyenHayNhatSource,
+    kTruyenChuVipSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
