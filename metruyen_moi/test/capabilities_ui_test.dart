@@ -52,15 +52,25 @@ void main() {
     ));
     await tester.pump();
 
-    // Danh sách nguồn dài cuộn trong ListView, nên quét dần xuống chứ không
-    // trông cậy toàn bộ tile hiện hết một lúc.
-    for (final s in SourceRegistry.all) {
-      await tester.scrollUntilVisible(
-        find.text(s.label),
-        120,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text(s.label), findsOneWidget, reason: 'thiếu ${s.id}');
+    // Danh sách nguồn dài cuộn trong ListView (dựng lazy theo viewport), nên
+    // quét dần xuống đáy, mỗi nấc nhặt các label đang hiện rồi khẳng định đã
+    // gặp đủ cả danh bạ — rắn hơn nhiều so với scrollUntilVisible từng item
+    // (vốn dễ trượt mục tiêu khi danh bạ dài ngoài 20 nguồn).
+    final seen = <String>{};
+    final list = find.byType(Scrollable).first;
+    final lastLabel = SourceRegistry.all.last.label;
+    for (var i = 0; i < 80; i++) {
+      for (final s in SourceRegistry.all) {
+        if (find.text(s.label).evaluate().isNotEmpty) seen.add(s.id);
+      }
+      if (seen.contains(SourceRegistry.all.last.id) &&
+          find.text(lastLabel).evaluate().isNotEmpty) {
+        break; // đã chạm tới nguồn cuối danh bạ — hết để cuộn.
+      }
+      await tester.drag(list, const Offset(0, -400));
+      await tester.pump();
     }
+    expect(seen, containsAll(SourceRegistry.all.map((s) => s.id)),
+        reason: 'thiếu nguồn trong danh sách');
   });
 }
