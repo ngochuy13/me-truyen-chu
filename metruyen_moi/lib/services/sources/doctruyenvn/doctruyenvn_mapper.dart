@@ -1,0 +1,85 @@
+import '../../../models/app_user.dart';
+import '../../../models/category.dart';
+import '../../../models/chapter.dart';
+import '../../../models/chapter_content.dart';
+import '../../../models/reading.dart';
+import '../../../models/story.dart';
+import '../../json.dart';
+import '../../source/source_mapper.dart';
+
+/// Dịch `JsonMap` do [DocTruyenVnParser] cào ra sang model của app.
+///
+/// Id truyện là slug; id chương là `{slug}/chuong-{n}`. Bìa site trả URL đầy
+/// đủ (`/storage/story/...`) nên giữ nguyên.
+class DocTruyenVnMapper extends SourceMapper {
+  const DocTruyenVnMapper();
+
+  @override
+  Story story(JsonMap json) => Story(
+    id: Json.text(json['id']),
+    name: Json.text(json['name']),
+    slug: Json.text(json['slug']),
+    synopsis: Json.text(json['synopsis']),
+    author: json['author'] == ''
+        ? 'Đang cập nhật'
+        : Json.text(json['author'], or: 'Đang cập nhật'),
+    authorId: Json.text(json['author_id']),
+    statusName: Json.text(json['status']),
+    latestIndex: Json.integer(json['latest']),
+    chapterCount: Json.integer(json['chapters']),
+    genres: (json['genres'] as List?)?.map(Json.text).toList() ?? const [],
+    poster: Poster(url: Json.text(json['cover'])),
+    viewCount: 0,
+  );
+
+  @override
+  Category category(JsonMap json) => Category(
+    id: Json.text(json['id']),
+    name: Json.text(json['name']),
+    slug: Json.text(json['id']),
+  );
+
+  @override
+  Chapter chapter(JsonMap json) => Chapter(
+    id: Json.text(json['id']),
+    name: Json.text(json['name']),
+    index: Json.integer(json['index']),
+    wordCount: 0,
+    viewCount: 0,
+    isLocked: false,
+  );
+
+  @override
+  ChapterNavItem chapterNav(JsonMap json) => ChapterNavItem(
+    id: Json.text(json['id']),
+    number: Json.integer(json['index']),
+    isLocked: false,
+    name: Json.text(json['name']),
+  );
+
+  @override
+  ChapterContent chapterContent(JsonMap json, {required String fallbackId}) {
+    final id = Json.text(json['id'], or: fallbackId);
+    return ChapterContent(
+      id: id,
+      // Id chương mang `{slug}/chuong-{n}` -> bookId từ phần đầu id.
+      bookId: Json.text(json['book_id']),
+      name: Json.text(json['name']),
+      index: Json.integer(json['index']),
+      paragraphs:
+          (json['paragraphs'] as List?)?.map(Json.text).toList() ?? const [],
+      isLocked: false,
+      nextId: null,
+      prevId: null,
+    );
+  }
+
+  /// Nguồn đọc chay: không tài khoản, không đồng bộ tiến độ.
+  @override
+  AppUser user(JsonMap json) =>
+      throw UnsupportedError('nguồn này không có tài khoản');
+
+  @override
+  Reading reading(JsonMap json) =>
+      throw UnsupportedError('nguồn này không đồng bộ tiến độ đọc');
+}

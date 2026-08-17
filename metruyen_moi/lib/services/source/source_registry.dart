@@ -38,6 +38,8 @@ import '../sources/metruyen/metruyen_backend.dart'
 import '../sources/truyenyy/truyenyy_backend.dart' show kTruyenYySource;
 import '../sources/truyenchutop/truyenchutop_backend.dart'
     show kTruyenChuTopSource;
+import '../sources/doctruyenvn/doctruyenvn_backend.dart'
+    show kDocTruyenVnSource;
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -84,6 +86,7 @@ class SourceRegistry {
     kMetruyenSource,
     kTruyenYySource,
     kTruyenChuTopSource,
+    kDocTruyenVnSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
