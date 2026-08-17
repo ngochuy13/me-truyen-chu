@@ -64,6 +64,10 @@ class AccountPage extends StatelessWidget {
 /// Bộ chọn nguồn truyện — liệt kê thẳng từ `SourceRegistry`, thêm nguồn mới là
 /// tự hiện ở đây.
 class _SourceSelector extends StatelessWidget {
+  /// Cao tối đa ~5 tile + tiêu đề — đủ thấy phần lớn danh sách trên màn hình
+  /// ngắn, còn dư chỗ cho bản đăng nhập; thừa thì cuộn nội bộ.
+  static const double _selectorMaxHeight = 236;
+
   final NovelSource current;
   final ValueChanged<NovelSource> onSelect;
   const _SourceSelector({required this.current, required this.onSelect});
@@ -83,17 +87,27 @@ class _SourceSelector extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          // Danh sách nguồn tự tăng — cố định (KHÔNG cuộn) để trang chỉ có
-          // đúng một scrollable (phần đăng nhập/hồ sơ bên dưới). Tile gọn 1 dòng
-          // để nhiều nguồn (>=6) vẫn khớp viewport mà không tràn.
-          for (final s in SourceRegistry.all) ...[
-            _SourceTile(
-              source: s,
-              selected: s == current,
-              onTap: () => onSelect(s),
+          // Danh sách nguồn tự tăng. Chặn chiều cao để trang vẫn có đúng một
+          // scrollable *vô hạn* (phần đăng nhập/hồ sơ bên dưới); khi nhiều nguồn
+          // (>=7) selector cuộn nội bộ trong khung này thay vì đẩy trang tràn.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: _selectorMaxHeight),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final s in SourceRegistry.all) ...[
+                    _SourceTile(
+                      source: s,
+                      selected: s == current,
+                      onTap: () => onSelect(s),
+                    ),
+                    if (s != SourceRegistry.all.last) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
             ),
-            if (s != SourceRegistry.all.last) const SizedBox(height: 8),
-          ],
+          ),
         ],
       ),
     );

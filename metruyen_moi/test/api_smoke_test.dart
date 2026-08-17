@@ -36,11 +36,17 @@ void main() {
       });
 
       test('search + categories', () async {
-        final cats = await api.fetchCategories();
-        expect(cats, isNotEmpty, reason: 'thể loại rỗng');
+        // Nguồn khai categoryFilter:false (không có thể loại SSR) thì bỏ qua
+        // phần thể loại — giống guard giới bên dưới.
+        if (source.capabilities.categoryFilter) {
+          final cats = await api.fetchCategories();
+          expect(cats, isNotEmpty, reason: 'thể loại rỗng');
+          // ignore: avoid_print
+          print('[${source.label}] categories=${cats.length}');
+        }
         final found = await api.searchStories('tu tien');
         // ignore: avoid_print
-        print('[${source.label}] search "tu tien"=${found.length} categories=${cats.length}');
+        print('[${source.label}] search "tu tien"=${found.length}');
       });
 
       test('mọi kiểu sắp xếp nguồn khai đều trả danh sách thật', () async {

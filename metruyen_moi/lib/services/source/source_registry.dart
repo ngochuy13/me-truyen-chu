@@ -3,7 +3,9 @@ import '../sources/metruyenchu/metruyenchu_backend.dart';
 import '../sources/truyendichfull/truyendichfull_backend.dart';
 import '../sources/truyenfull/truyenfull_backend.dart';
 import '../sources/hangtruyenchu/hangtruyenchu_backend.dart';
+import '../sources/truyendoc/truyendoc_backend.dart';
 import '../sources/truyendocviet/truyendocviet_backend.dart';
+import '../sources/truyenfullz/truyenfullz_backend.dart';
 import '../sources/truyentv/truyentv_backend.dart';
 import 'novel_source.dart';
 
@@ -24,6 +26,8 @@ class SourceRegistry {
     kTruyenTvSource,
     kTruyenDocVietSource,
     kHangTruyenChuSource,
+    kTruyenFullzSource,
+    kTruyenDocSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.

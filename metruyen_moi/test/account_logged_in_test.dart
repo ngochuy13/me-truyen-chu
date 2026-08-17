@@ -46,8 +46,16 @@ void main() {
     expect(find.text('Nguồn truyện'), findsOneWidget);
     expect(find.text('Người đọc'), findsOneWidget);
 
-    // "Đăng xuất" nằm cuối danh sách nguồn (dài dần theo số nguồn) -> cuộn tới.
-    await tester.scrollUntilVisible(find.text('Đăng xuất'), 300);
+    // "Đăng xuất" nằm cuối hồ sơ. Trang giờ có 2 khối cuộn riêng (selector nguồn
+    // chặn chiều cao + hồ sơ), nên chỉ rõ scrollable của hồ sơ (ListView).
+    await tester.scrollUntilVisible(
+      find.text('Đăng xuất'),
+      300,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
     expect(find.text('Đăng xuất'), findsOneWidget);
 
     api.dispose();
