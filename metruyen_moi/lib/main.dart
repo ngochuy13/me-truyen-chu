@@ -6,6 +6,7 @@ import 'pages/download_page.dart';
 import 'pages/home_page.dart';
 import 'pages/ranking_page.dart';
 import 'pages/reading_page.dart';
+import 'pages/source_page.dart';
 import 'services/auth.dart';
 import 'services/epub/epub_download_service.dart';
 import 'services/epub/epub_paths.dart';
@@ -113,7 +114,7 @@ class _RootShellState extends State<RootShell> {
   int _readingRefresh = 0; // đổi key để tải lại "Đang đọc" khi mở tab
   final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
 
-  /// Hai tab cuối cần đăng nhập.
+  /// Hai tab này cần đăng nhập (Đang đọc, Tài khoản).
   static const _needsAuth = {2, 3};
 
   void _select(int i) {
@@ -144,6 +145,11 @@ class _RootShellState extends State<RootShell> {
     ),
     (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
     (
+      icon: Icons.storage_outlined,
+      active: Icons.storage,
+      label: 'Nguồn truyện',
+    ),
+    (
       icon: Icons.download_outlined,
       active: Icons.download,
       label: 'Tải xuống',
@@ -159,7 +165,8 @@ class _RootShellState extends State<RootShell> {
       prefs: widget.prefs,
       auth: widget.auth,
     ),
-    3 => AccountPage(auth: widget.auth, api: widget.api, prefs: widget.prefs),
+    3 => AccountPage(auth: widget.auth, api: widget.api),
+    4 => SourcePage(api: widget.api, prefs: widget.prefs),
     _ => DownloadPage(api: widget.api, prefs: widget.prefs),
   };
 

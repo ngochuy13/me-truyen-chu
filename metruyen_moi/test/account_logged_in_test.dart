@@ -38,16 +38,14 @@ void main() {
     final auth = _LoggedInAuth(api: api, prefs: prefs);
 
     await tester.pumpWidget(MaterialApp(
-      home: AccountPage(auth: auth, api: api, prefs: prefs),
+      home: AccountPage(auth: auth, api: api),
     ));
     await tester.pump();
 
     expect(tester.takeException(), isNull, reason: 'lỗi bố cục khi đã login');
-    expect(find.text('Nguồn truyện'), findsOneWidget);
     expect(find.text('Người đọc'), findsOneWidget);
 
-    // "Đăng xuất" nằm cuối hồ sơ. Trang giờ có 2 khối cuộn riêng (selector nguồn
-    // chặn chiều cao + hồ sơ), nên chỉ rõ scrollable của hồ sơ (ListView).
+    // "Đăng xuất" nằm cuối hồ sơ.
     await tester.scrollUntilVisible(
       find.text('Đăng xuất'),
       300,

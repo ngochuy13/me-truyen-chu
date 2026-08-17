@@ -33,9 +33,24 @@ void main() {
 
     // Không được có exception dựng/bố cục nào.
     expect(tester.takeException(), isNull);
-    // Bộ chọn nguồn + form đăng nhập cùng hiển thị.
-    expect(find.text('Nguồn truyện'), findsOneWidget);
-    expect(find.text('Mê Truyện Chữ'), findsWidgets);
+    // Tab Tài khoản chỉ còn form đăng nhập; 'Nguồn truyện' là tab riêng.
+    expect(find.text('Đăng nhập Mê Truyện Chữ'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
+  });
+
+  // Tab Nguồn truyện là tab điều hướng riêng, hiển thị danh sách nguồn.
+  testWidgets('Tab Nguồn truyện render được', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await Prefs.load();
+
+    await tester.pumpWidget(MeTruyenApp(prefs: prefs));
+    await tester.pump();
+
+    await tester.tap(find.text('Nguồn truyện'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Nguồn truyện'), findsWidgets);
   });
 }

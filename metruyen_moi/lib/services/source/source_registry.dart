@@ -7,6 +7,9 @@ import '../sources/truyendoc/truyendoc_backend.dart';
 import '../sources/truyendocviet/truyendocviet_backend.dart';
 import '../sources/truyenfullz/truyenfullz_backend.dart';
 import '../sources/truyentv/truyentv_backend.dart';
+import '../sources/truyendichfree/truyendichfree_source.dart' show kTruyenDichFreeSource;
+import '../sources/truyenchu_net/truyenchu_net_source.dart' show kTruyenChuNetSource;
+import '../sources/truyenngontinhhay/truyenngontinhhay_source.dart' show kTruyenNgontinhHaySource;
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -28,6 +31,9 @@ class SourceRegistry {
     kHangTruyenChuSource,
     kTruyenFullzSource,
     kTruyenDocSource,
+    kTruyenDichFreeSource,
+    kTruyenChuNetSource,
+    kTruyenNgontinhHaySource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.

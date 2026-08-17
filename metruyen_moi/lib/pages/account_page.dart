@@ -4,7 +4,6 @@ import '../models/app_user.dart';
 import '../services/auth.dart';
 import '../services/firebase_auth_rest.dart';
 import '../services/metruyen_api.dart';
-import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
@@ -12,145 +11,32 @@ import '../widgets/app_logo.dart';
 import '../widgets/glass_card.dart';
 import 'google_login_page.dart';
 
-/// Tab "Tài khoản": chọn nguồn truyện + đăng nhập/hồ sơ.
+/// Tab "Tài khoản": đăng nhập/hồ sơ người dùng.
 class AccountPage extends StatelessWidget {
   final AuthController auth;
   final MeTruyenApi api;
-  final Prefs prefs;
   const AccountPage({
     super.key,
     required this.auth,
     required this.api,
-    required this.prefs,
   });
-
-  void _switchSource(NovelSource s) {
-    prefs.saveSource(s);
-    api.switchSource(s); // kích hoạt dựng lại toàn app + khôi phục phiên mới
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tài khoản')),
-      // Bộ chọn nguồn cố định ở trên; phần đăng nhập/hồ sơ tự cuộn bên dưới.
-      // KHÔNG lồng scrollable trong scrollable (gây viewport unbounded height).
       body: ContentWidth(
         maxWidth: 520,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SourceSelector(current: api.source, onSelect: _switchSource),
-            const Divider(height: 1),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: auth,
-                builder: (context, _) => auth.isLoggedIn
-                    ? _Profile(auth: auth)
-                    : _LoginForm(
-                        auth: auth,
-                        canRegister: api.can.register,
-                        googleAuth: api.source.googleAuth,
-                      ),
-              ),
-            ),
-          ],
+        child: ListenableBuilder(
+          listenable: auth,
+          builder: (context, _) => auth.isLoggedIn
+              ? _Profile(auth: auth)
+              : _LoginForm(
+                  auth: auth,
+                  canRegister: api.can.register,
+                  googleAuth: api.source.googleAuth,
+                ),
         ),
-      ),
-    );
-  }
-}
-
-/// Bộ chọn nguồn truyện — liệt kê thẳng từ `SourceRegistry`, thêm nguồn mới là
-/// tự hiện ở đây.
-class _SourceSelector extends StatelessWidget {
-  /// Cao tối đa ~5 tile + tiêu đề — đủ thấy phần lớn danh sách trên màn hình
-  /// ngắn, còn dư chỗ cho bản đăng nhập; thừa thì cuộn nội bộ.
-  static const double _selectorMaxHeight = 236;
-
-  final NovelSource current;
-  final ValueChanged<NovelSource> onSelect;
-  const _SourceSelector({required this.current, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Nguồn truyện',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Danh sách nguồn tự tăng. Chặn chiều cao để trang vẫn có đúng một
-          // scrollable *vô hạn* (phần đăng nhập/hồ sơ bên dưới); khi nhiều nguồn
-          // (>=7) selector cuộn nội bộ trong khung này thay vì đẩy trang tràn.
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: _selectorMaxHeight),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final s in SourceRegistry.all) ...[
-                    _SourceTile(
-                      source: s,
-                      selected: s == current,
-                      onTap: () => onSelect(s),
-                    ),
-                    if (s != SourceRegistry.all.last) const SizedBox(height: 8),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SourceTile extends StatelessWidget {
-  final NovelSource source;
-  final bool selected;
-  final VoidCallback onTap;
-  const _SourceTile({
-    required this.source,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final theme = Theme.of(context);
-    return GlassCard(
-      style: selected ? GlassCardStyle.hero : GlassCardStyle.card,
-      padding: AppSpace.rowPadding,
-      onTap: selected ? null : onTap,
-      child: Row(
-        children: [
-          Icon(
-            selected
-                ? Icons.radio_button_checked
-                : Icons.radio_button_unchecked,
-            color: selected ? palette.accentOnSurface : palette.textFaint,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpace.normal + 4),
-          Expanded(
-            child: Text(
-              source.label,
-              style: theme.textTheme.titleSmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
       ),
     );
   }

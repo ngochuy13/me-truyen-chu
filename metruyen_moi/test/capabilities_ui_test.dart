@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:metruyen_moi/pages/account_page.dart';
+import 'package:metruyen_moi/pages/source_page.dart';
 import 'package:metruyen_moi/services/auth.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
 import 'package:metruyen_moi/services/prefs.dart';
@@ -22,7 +23,6 @@ void main() {
       home: AccountPage(
         auth: AuthController(api: api, prefs: prefs),
         api: api,
-        prefs: prefs,
       ),
     ));
     await tester.pump();
@@ -41,10 +41,25 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
   });
 
-  testWidgets('bộ chọn nguồn liệt kê đủ danh bạ', (tester) async {
-    await pumpAccount(tester, SourceRegistry.fallback);
+  testWidgets('tab Nguồn truyện liệt kê đủ danh bạ', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await Prefs.load();
+    final api = MeTruyenApi(source: SourceRegistry.fallback);
+    addTearDown(api.dispose);
 
+    await tester.pumpWidget(MaterialApp(
+      home: SourcePage(api: api, prefs: prefs),
+    ));
+    await tester.pump();
+
+    // Danh sách nguồn dài cuộn trong ListView, nên quét dần xuống chứ không
+    // trông cậy toàn bộ tile hiện hết một lúc.
     for (final s in SourceRegistry.all) {
+      await tester.scrollUntilVisible(
+        find.text(s.label),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text(s.label), findsOneWidget, reason: 'thiếu ${s.id}');
     }
   });
