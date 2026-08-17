@@ -19,6 +19,7 @@ import '../sources/metruyenhotvn/metruyenhotvn_backend.dart' show kMetruyenHotVN
 import '../sources/yeutruyen/yeutruyen_backend.dart' show kYeuTruyenSource;
 import '../sources/sautruyen/sautruyen_backend.dart' show kSauTruyenSource;
 import '../sources/truyenmoi/truyenmoi_backend.dart' show kTruyenMoiSource;
+import '../sources/idtruyen/idtruyen_backend.dart' show kIdtruyenSource;
 import '../sources/etruyen/etruyen_backend.dart' show kEtruyenSource;
 import '../sources/truyenhot/truyenhot_backend.dart' show kTruyenHotSource;
 import '../sources/truyenfulllive/truyenfulllive_backend.dart'
@@ -59,6 +60,7 @@ class SourceRegistry {
     kYeuTruyenSource,
     kSauTruyenSource,
     kTruyenMoiSource,
+    kIdtruyenSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
