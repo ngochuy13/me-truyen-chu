@@ -88,3 +88,15 @@ const MadaraSite kTruyenNgontinhHaySite = MadaraSite(
   genreBase: 'the-loai',
   authorBase: 'tac-gia',
 );
+
+/// `truyenhaynhat.com` — WordPress Madara, prefix `/truyen/`. Đường thể loại
+/// là `/theloai/{slug}/` (không gạch nối) và tác giả là `/tacgia/{slug}/` —
+/// khác khuôn '/the-loai/' + '/tac-gia/' thường gặp, parser đã mở rộng chấp cả
+/// hai. Tìm kiếm cần `&post_type=wp-manga` để ra truyện (không phải bài blog).
+const MadaraSite kTruyenHayNhatSite = MadaraSite(
+  baseUrl: 'https://truyenhaynhat.com',
+  slugPrefix: 'truyen',
+  genreBase: 'theloai',
+  authorBase: 'tacgia',
+  searchNeedsPostType: true,
+);

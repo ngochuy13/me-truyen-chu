@@ -192,7 +192,7 @@ class MadaraParser {
   // ------------------------------------------------------------ Thể loại
 
   static final RegExp _navGenre = RegExp(
-    r'<a[^>]*href="[^"]*/(?:the-loai|manga-genre)/([^"/]+)/"[^>]*>(.*?)</a>',
+    r'<a[^>]*href="[^"]*/(?:the-loai|theloai|manga-genre)/([^"/]+)/"[^>]*>(.*?)</a>',
     dotAll: true,
   );
 
@@ -238,7 +238,7 @@ class MadaraParser {
   }
 
   static String _authorSlug(String html) {
-    final m = RegExp(r'(?:manga-author|tac-gia)/([^"/]+)/').firstMatch(html);
+    final m = RegExp(r'(?:manga-author|tac-gia|tacgia)/([^"/]+)/').firstMatch(html);
     return m?.group(1) ?? '';
   }
 }
