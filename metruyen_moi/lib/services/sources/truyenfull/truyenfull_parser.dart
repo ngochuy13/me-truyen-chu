@@ -18,12 +18,12 @@ class TruyenFullParser {
 
   TruyenFullParser(this.site)
     : _listItem = RegExp(
-        '<h3 class="truyen-title"[^>]*>\\s*<a href="${site.baseUrl}'
+        '<h3 class="truyen-title"[^>]*>\\s*<a[^>]*href="${site.baseUrl}'
         r'/([a-z0-9-]+(?:\.\d+)?)/"[^>]*>(.*?)</a>',
         dotAll: true,
       ),
       _chapterLink = RegExp(
-        '<a href="${site.baseUrl}'
+        '<a[^>]*href="${site.baseUrl}'
         r'/([a-z0-9-]+)/chuong-(\d+)'
         '${_escape(site.chapterSuffix)}"[^>]*title="([^"]*)"',
       ),
@@ -33,7 +33,7 @@ class TruyenFullParser {
         '${_escape(site.chapterSuffix)}\$',
       ),
       _authorLink = RegExp(
-        '<a itemprop="author" href="${site.baseUrl}/tac-gia/([a-z0-9-]+)/"',
+        '<a[^>]*itemprop="author"[^>]*href="${site.baseUrl}/tac-gia/([a-z0-9-]+)/"',
       ),
       _categoryLink = RegExp(
         'href="${site.baseUrl}/${site.genrePrefix}([a-z0-9-]+)${site.genreSuffix}/"'
@@ -117,11 +117,16 @@ class TruyenFullParser {
 
   /// Trang chi tiết truyện. [id] là path truyện app đang giữ.
   JsonMap story(String html, {required String id}) {
-    // Tên nằm trong `<h1>`, có site bọc thêm `<a>` bên trong -> bóc thẻ.
-    final name = RegExp(
-      r'<h1[^>]*class="title"[^>]*>(.*?)</h1>|<h1[^>]*>(.*?)</h1>',
-      dotAll: true,
-    ).firstMatch(html);
+    // Tên nằm trong tiêu đề có `class="title"` (`.hoan`/`.live`: `<h1>`,
+    // `.win`: `<h3>`). Chỉ khi hết tìm thấy mới rơi về `<h1>` chung chung — vì
+    // `.win` có `<h1><a class="header-logo">` ở đầu trang, quét `<h1>` trước là
+    // dính logo thay vì tên truyện.
+    final name =
+        RegExp(
+          r'<h[13][^>]*class="title"[^>]*>(.*?)</h[13]>',
+          dotAll: true,
+        ).firstMatch(html) ??
+        RegExp(r'<h1[^>]*>(.*?)</h1>', dotAll: true).firstMatch(html);
     if (name == null) return const {}; // soft 404 -> coi như không có truyện
     // Thể loại/trạng thái phải lấy trong khối `.info` của truyện: cả trang còn
     // có menu + sidebar cũng gắn `itemprop="genre"`, quét cả trang là dính cả
@@ -235,7 +240,7 @@ class TruyenFullParser {
                 ),
               ),
               name,
-            ),
+            ).where((p) => !_isPromoLine(p)).toList(),
     };
   }
 
@@ -301,6 +306,11 @@ class TruyenFullParser {
     final raw = m.group(1) ?? '';
     return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
   }
+
+  /// Dòng quảng cáo "đọc truyện miễn phí tại {site}" đầu bài của một số clone
+  /// (`.win`) — thường đứng riêng trong cặp `[...]`, gạch cho sạch.
+  static bool _isPromoLine(String p) =>
+      p.startsWith('[') && p.contains('truyện miễn phí tại');
 
   /// "2.043" / "2,043" đều là 2043; "0.0" (điểm) giữ nguyên phần thập phân.
   static num _number(String? raw) {

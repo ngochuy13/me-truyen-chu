@@ -65,3 +65,16 @@ const TruyenFullSite kTruyenFullSite = TruyenFullSite(
   chapterSuffix: '/',
   searchPageParam: 'page',
 );
+
+/// `truyenfull.win` — clone cùng mã nguồn truyenfull, SSR thuần, mục lục đầy
+/// đủ một trang; tới chương mới nhất ngay từ card danh sách.
+const TruyenFullSite kTruyenFullWinSite = TruyenFullSite(
+  baseUrl: 'https://truyenfull.win',
+  lists: {
+    SortOption.latest: 'danh-sach/truyen-moi',
+    SortOption.mostRead: 'danh-sach/truyen-hot',
+  },
+  genrePrefix: 'the-loai/',
+  chapterSuffix: '/',
+  searchPageParam: 'page',
+);

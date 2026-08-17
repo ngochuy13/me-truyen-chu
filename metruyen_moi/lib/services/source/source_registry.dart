@@ -77,6 +77,7 @@ class SourceRegistry {
     kTruyenChuVipSource,
     kRungTruyenSource,
     kTruyenKimDungSource,
+    kTruyenFullWinSource,
     kMetruyenSource,
   ];
 

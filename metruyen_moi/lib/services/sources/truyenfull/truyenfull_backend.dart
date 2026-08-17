@@ -58,8 +58,25 @@ const NovelSource kTruyenFullSource = NovelSource(
   build: _buildTruyenFull,
 );
 
+/// Nguồn `truyenfull.win` — clone cùng mã nguồn truyenfull.
+const NovelSource kTruyenFullWinSource = NovelSource(
+  id: 'truyenfullwin', // ⚠️ KHÔNG đổi sau khi phát hành
+  label: 'Truyện Full Win',
+  host: 'truyenfull.win',
+  description: 'Truyện full tiếng Việt',
+  capabilities: SourceCapabilities(
+    sorts: [SortOption.latest, SortOption.mostRead],
+    register: false,
+    ranking: false,
+    statusFilter: false,
+    readingSync: false,
+  ),
+  build: _buildTruyenFullWin,
+);
+
 NovelBackend _buildTruyenHoan() => TruyenFullBackend(site: kTruyenHoanSite);
 NovelBackend _buildTruyenFull() => TruyenFullBackend(site: kTruyenFullSite);
+NovelBackend _buildTruyenFullWin() => TruyenFullBackend(site: kTruyenFullWinSite);
 
 /// Client cho site truyenfull. [unwrap] trả **HTML thô**, mỗi hàm tự cào phần
 /// mình cần qua [TruyenFullParser] rồi mới đưa qua mapper.
