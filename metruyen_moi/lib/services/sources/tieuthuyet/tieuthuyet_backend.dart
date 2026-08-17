@@ -91,7 +91,7 @@ class TieuthuyetBackend extends NovelBackend with SourceHttp {
   }) async {
     final category = filter.category.id;
     final base = category.isNotEmpty
-        ? site.bookPath(category) // thể loại: `/the-loai/{slug}`
+        ? site.categoryPath(category)
         : site.listPath(filter.sort);
     final html = await get(base, {'page': page}) as String;
     return _map.stories(_parse.stories(html));

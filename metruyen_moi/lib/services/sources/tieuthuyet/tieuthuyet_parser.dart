@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../json.dart';
 import '../../source/html_text.dart';
 
@@ -128,12 +130,13 @@ class TieuthuyetParser {
 
   // ------------------------------------------------------ Nội dung chương
 
-  static final RegExp _contentBox = RegExp(
-    r'<div class="chapter-content" id="dynamic-content">(.*?)'
-    r'(?=<div class="[^"]*chapter-nav</div>|</div>)',
+  /// Nội dung chương nằm trong biến JS `var contentData = {"content":"..."}`
+  /// (unescape `\uXXXX`, ngắt đoạn bằng `\r\n`) — div `#dynamic-content` rỗng,
+  /// text được bơm vào bằng JS render phía client.
+  static final RegExp _contentData = RegExp(
+    r'var contentData\s*=\s*(\{.*?\});',
     dotAll: true,
   );
-  static final RegExp _paragraph = RegExp(r'<p[^>]*>(.*?)</p>', dotAll: true);
   static final RegExp _navButton = RegExp(
     r'<a[^>]*'
     r'(?:id="(prev_chap|next_chap)"[^>]*href="([^"]+)"|'
@@ -143,13 +146,7 @@ class TieuthuyetParser {
 
   /// Nội dung chương từ trang `/{slug}/chuong-{n}`.
   JsonMap chapterContent(String html, {required String storyId}) {
-    final box = _contentBox.firstMatch(html);
-    final paragraphs = box == null
-        ? const <String>[]
-        : [
-            for (final p in _paragraph.allMatches(box.group(1)!))
-              _clean(p.group(1)!),
-          ].where((s) => s.isNotEmpty).toList();
+    final paragraphs = _paragraphs(html);
     final nav = {
       for (final m in _navButton.allMatches(html))
         (m.group(1) ?? m.group(4))!:
@@ -221,6 +218,25 @@ class TieuthuyetParser {
   }
 
   static String _clean(String raw) => HtmlText.strip(raw);
+
+  /// Giải mã nội dung chương từ `contentData['content']` rồi cắt theo `\r\n`
+  /// thành từng đoạn. Không bóc được thì trả danh sách rỗng (trang lạ).
+  static List<String> _paragraphs(String html) {
+    final m = _contentData.firstMatch(html);
+    if (m == null) return const [];
+    final Map<String, dynamic>? json;
+    try {
+      json = jsonDecode(m.group(1)!) as Map<String, dynamic>?;
+    } catch (_) {
+      return const [];
+    }
+    final raw = json?['content']?.toString() ?? '';
+    if (raw.isEmpty) return const [];
+    return [
+      for (final p in raw.split(RegExp(r'\r?\n')))
+        _clean(p),
+    ].where((s) => s.isNotEmpty).toList();
+  }
 
   static int _number(String? s) {
     if (s == null) return 0;

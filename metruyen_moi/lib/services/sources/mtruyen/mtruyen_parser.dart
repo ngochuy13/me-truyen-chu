@@ -92,8 +92,9 @@ class MtruyenParser {
     r'<svg.*?</svg>\s*(\d+)\s*<!-- -->\s*chương</span>',
     dotAll: true,
   );
-  /// Số `storyId` nằm trong RSC payload dạng `"storyId":8718`.
-  static final RegExp _storyId = RegExp(r'"storyId":(\d+)');
+  /// Số `storyId` nằm trong RSC payload dạng `"storyId":8718` hoặc dạng
+  /// escaped JSON `\"storyId\":3709` (trong self-serializing payload Next.js).
+  static final RegExp _storyId = RegExp(r'\\?"storyId\\?":(\d+)');
   static final RegExp _ldJson = RegExp(
     r'<script type="application/ld\+json">(.*?)</script>',
     dotAll: true,

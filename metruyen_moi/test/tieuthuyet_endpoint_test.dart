@@ -53,10 +53,10 @@ void main() {
 
   const chapterPage = '''
 <title>Ba Năm Sau Khi Rơi Xuống Vách Núi - Chương 1: Chính là tại hạ | Tiểu Thuyết VN</title>
-<div class="chapter-content" id="dynamic-content">
-<p>Đoạn một của chương.</p>
-<p>Đoạn hai của chương.</p>
-</div>
+<script>
+var contentData = {"content":"\\u0110o\\u1ea1n m\\u1ed9t c\\u1ee7a ch\\u01b0\\u01a1ng.\\r\\n\\r\\n\\u0110o\\u1ea1n hai c\\u1ee7a ch\\u01b0\\u01a1ng."};
+</script>
+<div class="chapter-content" id="dynamic-content"><!-- text injected by JS --></div>
 <div class="chapter-nav">
 <a class="btn btn-success disabled" href="javascript:void(0)" id="prev_chap"></a>
 <a class="btn btn-success" href="https://tieuthuyet.vn/ba-nam-sau-khi-roi-xuong-vach-nui/chuong-2" title="Chương 2" id="next_chap"></a>
@@ -75,9 +75,9 @@ void main() {
               headers: {'content-type': 'text/html; charset=utf-8'},
             );
         final path = req.url.path;
-        if (path.endsWith('/chuong-1')) return html(chapterPage);
         if (path.contains('/chuong-')) return html(chapterPage);
-        if (path == '/ba-nam-sau-khi-roi-xuong-vach-nui') {
+        if (path == '/ba-nam-sau-khi-roi-xuong-vach-nui' ||
+            path == '/ba-nam-sau-khi-roi-xuong-vach-nui/') {
           return html(detailPage);
         }
         return html(listPage);
@@ -108,7 +108,7 @@ void main() {
   test('searchStories: GET /search?q=', () async {
     final stories = await backend.searchStories('vach');
     expect(stories, hasLength(2));
-    expect(calls.last.url.path, '/search/');
+    expect(calls.last.url.path, '/search');
     expect(calls.last.url.queryParameters, {'q': 'vach', 'page': '1'});
   });
 
@@ -120,7 +120,7 @@ void main() {
     expect(story.statusName, 'Hoàn thành');
     expect(story.genres, containsAll(['Tiên Hiệp', 'Huyền Huyễn']));
     expect(story.synopsis, contains('Một câu chuyện về vách núi'));
-    expect(calls.last.url.path, '/ba-nam-sau-khi-roi-xuong-vach-nui/');
+    expect(calls.last.url.path, '/ba-nam-sau-khi-roi-xuong-vach-nui');
   });
 
   test('fetchChapters: GET ?page_chapter=N, sắp tăng dần', () async {
@@ -141,7 +141,7 @@ void main() {
     expect(cc.paragraphs, ['Đoạn một của chương.', 'Đoạn hai của chương.']);
     expect(cc.prevId, isNull);
     expect(cc.nextId, 'ba-nam-sau-khi-roi-xuong-vach-nui/chuong-2');
-    expect(calls.last.url.path, '/ba-nam-sau-khi-roi-xuong-vach-nui/chuong-1/');
+    expect(calls.last.url.path, '/ba-nam-sau-khi-roi-xuong-vach-nui/chuong-1');
   });
 
   test('fetchCategories: bóc thể loại từ trang chủ', () async {

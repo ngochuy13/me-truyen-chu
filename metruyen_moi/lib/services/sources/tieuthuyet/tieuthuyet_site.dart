@@ -19,6 +19,9 @@ class TieuthuyetSite {
 
   String listPath(SortOption sort) => lists[sort] ?? lists[SortOption.latest]!;
 
+  /// Trang thể loại (category id là slug): `GET /the-loai/{slug}`.
+  String categoryPath(String slug) => 'the-loai/$slug';
+
   /// Trang chi tiết truyện — id là slug: `GET /{slug}`.
   String bookPath(String slug) => slug;
 
