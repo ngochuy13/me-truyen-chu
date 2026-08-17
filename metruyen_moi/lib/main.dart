@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'pages/account_page.dart';
 import 'pages/download_page.dart';
 import 'pages/home_page.dart';
-import 'pages/ranking_page.dart';
 import 'pages/reading_page.dart';
 import 'pages/source_page.dart';
 import 'services/auth.dart';
@@ -115,7 +114,7 @@ class _RootShellState extends State<RootShell> {
   final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
 
   /// Hai tab này cần đăng nhập (Đang đọc, Tài khoản).
-  static const _needsAuth = {2, 3};
+  static const _needsAuth = {1, 2};
 
   void _select(int i) {
     // Lần khôi phục phiên lúc mở app có thể hỏng vì mạng — thử lại ở đây thay
@@ -125,7 +124,7 @@ class _RootShellState extends State<RootShell> {
     }
     setState(() {
       // Mở lại tab "Đang đọc" -> tải mới để thấy truyện vừa đọc.
-      if (i == 2 && _index != 2) _readingRefresh++;
+      if (i == 1 && _index != 1) _readingRefresh++;
       _built.add(i);
       _index = i;
     });
@@ -133,11 +132,6 @@ class _RootShellState extends State<RootShell> {
 
   static const _destinations = [
     (icon: Icons.home_outlined, active: Icons.home, label: 'Truyện mới'),
-    (
-      icon: Icons.leaderboard_outlined,
-      active: Icons.leaderboard,
-      label: 'Xếp hạng',
-    ),
     (
       icon: Icons.auto_stories_outlined,
       active: Icons.auto_stories,
@@ -158,15 +152,14 @@ class _RootShellState extends State<RootShell> {
 
   Widget _pageAt(int i) => switch (i) {
     0 => HomePage(api: widget.api, prefs: widget.prefs),
-    1 => RankingPage(api: widget.api, prefs: widget.prefs),
-    2 => ReadingPage(
+    1 => ReadingPage(
       key: ValueKey(_readingRefresh),
       api: widget.api,
       prefs: widget.prefs,
       auth: widget.auth,
     ),
-    3 => AccountPage(auth: widget.auth, api: widget.api),
-    4 => SourcePage(api: widget.api, prefs: widget.prefs),
+    2 => AccountPage(auth: widget.auth, api: widget.api),
+    3 => SourcePage(api: widget.api, prefs: widget.prefs),
     _ => DownloadPage(api: widget.api, prefs: widget.prefs),
   };
 

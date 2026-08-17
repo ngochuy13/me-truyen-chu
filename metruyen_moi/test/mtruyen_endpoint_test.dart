@@ -39,7 +39,7 @@ void main() {
   const detailPage = '''
 <html><head><title>Tiếng Gọi Thần Thoại | MTruyen</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Book","description":"Một câu chuyện về thần thoại."}]}</script>
-<script>self.__next_f.push([1,"{\\"storyId\\":8718}"])</script>
+<script>self.__next_f.push([1,{"storyId":8718}])</script>
 </head><body>
 <h1>Tiếng Gọi Thần Thoại</h1>
 <span>Tác giả:</span> <span class="font-medium text-gray-900">Tác Giả A</span>
