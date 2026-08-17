@@ -38,6 +38,8 @@ import '../sources/metruyen/metruyen_backend.dart'
 import '../sources/truyenyy/truyenyy_backend.dart' show kTruyenYySource;
 import '../sources/truyenchutop/truyenchutop_backend.dart'
     show kTruyenChuTopSource;
+import '../sources/truyendocmoi/truyendocmoi_backend.dart'
+    show kTruyenDocMoiSource;
 import '../sources/doctruyenvn/doctruyenvn_backend.dart'
     show kDocTruyenVnSource;
 import 'novel_source.dart';
@@ -87,6 +89,7 @@ class SourceRegistry {
     kTruyenYySource,
     kTruyenChuTopSource,
     kDocTruyenVnSource,
+    kTruyenDocMoiSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
