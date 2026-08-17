@@ -83,6 +83,9 @@ class _SourceSelector extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          // Danh sách nguồn tự tăng — cố định (KHÔNG cuộn) để trang chỉ có
+          // đúng một scrollable (phần đăng nhập/hồ sơ bên dưới). Tile gọn 1 dòng
+          // để nhiều nguồn (>=6) vẫn khớp viewport mà không tràn.
           for (final s in SourceRegistry.all) ...[
             _SourceTile(
               source: s,
@@ -126,18 +129,11 @@ class _SourceTile extends StatelessWidget {
           ),
           const SizedBox(width: AppSpace.normal + 4),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(source.label, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 2),
-                Text(
-                  '${source.description} · ${source.host}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.textFaint,
-                  ),
-                ),
-              ],
+            child: Text(
+              source.label,
+              style: theme.textTheme.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
