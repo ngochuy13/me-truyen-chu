@@ -17,6 +17,7 @@ import '../sources/truyenmoiaz/truyenmoiaz_backend.dart' show kTruyenMoaZSource;
 import '../sources/truyenfullmoi/truyenfullmoi_backend.dart' show kTruyenFullMoiSource;
 import '../sources/metruyenhotvn/metruyenhotvn_backend.dart' show kMetruyenHotVNSource;
 import '../sources/yeutruyen/yeutruyen_backend.dart' show kYeuTruyenSource;
+import '../sources/etruyen/etruyen_backend.dart' show kEtruyenSource;
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -43,6 +44,7 @@ class SourceRegistry {
     kTruyenNgontinhHaySource,
     kMtruyenSource,
     kTieuthuyetSource,
+    kEtruyenSource,
     kTruyenChuFunSource,
     kTruyenMoaZSource,
     kTruyenFullMoiSource,
