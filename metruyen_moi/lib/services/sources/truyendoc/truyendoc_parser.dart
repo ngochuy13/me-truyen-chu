@@ -1,4 +1,5 @@
 import '../../json.dart';
+import '../../source/html_text.dart';
 
 /// Cào HTML của **Truyện Đọc** (`truyendoc.vn`) ra `JsonMap`.
 ///
@@ -104,24 +105,20 @@ class TruyenDocParser {
     r'<div class="post__detail__cnt[^"]*"[^>]*>(.*?)</div>',
     dotAll: true,
   );
-  static final RegExp _paragraph = RegExp(r'<p[^>]*>(.*?)</p>', dotAll: true);
   static final RegExp _prev = RegExp(r'<a[^>]*href="([^"]+)"[^>]*rel="prev"');
   static final RegExp _next = RegExp(r'<a[^>]*href="([^"]+)"[^>]*rel="next"');
 
   /// Nội dung chương từ trang `/xem/{slug}/{chapter}/`.
+  ///
+  /// Nội dung thật ngắt dòng bằng `<br>&nbsp;<br>` (không có `<p>`), nên đọc
+  /// cả khối rồi để [HtmlText.paragraphs] tách — cũng giải mã mọi thực thể số.
   JsonMap chapterContent(String html, {required String storyId}) {
     final box = _contentBox.firstMatch(html);
-    final paragraphs = box == null
-        ? const <String>[]
-        : [
-            for (final p in _paragraph.allMatches(box.group(1)!))
-              _unescape(_clean(p.group(1)!)),
-          ];
     return {
       'id': '',
       'name': _chapterTitle(html),
       'index': 0,
-      'paragraphs': paragraphs,
+      'paragraphs': box == null ? const <String>[] : HtmlText.paragraphs(box.group(1)!),
       'isLocked': false,
       'prev_id': _navId(_prev.firstMatch(html)?.group(1)),
       'next_id': _navId(_next.firstMatch(html)?.group(1)),
@@ -171,14 +168,4 @@ class TruyenDocParser {
 
   static String _clean(String raw) =>
       raw.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-
-  /// Giải mã HTML entities phổ biến (WordPress dùng `&#8211;`...).
-  static String _unescape(String s) => s
-      .replaceAll('&#8211;', '–')
-      .replaceAll('&#8212;', '—')
-      .replaceAll('&#8220;', '“')
-      .replaceAll('&#8221;', '”')
-      .replaceAll('&#8216;', '‘')
-      .replaceAll('&#8217;', '’')
-      .replaceAll('&#8230;', '…');
 }
