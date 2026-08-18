@@ -42,6 +42,7 @@ import '../sources/truyendocmoi/truyendocmoi_backend.dart'
     show kTruyenDocMoiSource;
 import '../sources/doctruyenvn/doctruyenvn_backend.dart'
     show kDocTruyenVnSource;
+import '../sources/truyenhub/truyenhub_backend.dart' show kTruyenHubSource;
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -90,6 +91,7 @@ class SourceRegistry {
     kTruyenChuTopSource,
     kDocTruyenVnSource,
     kTruyenDocMoiSource,
+    kTruyenHubSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
