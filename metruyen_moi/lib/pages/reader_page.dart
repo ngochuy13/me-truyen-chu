@@ -14,7 +14,6 @@ import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
 import '../utils/responsive.dart';
-import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_chapter_list_sheet.dart';
 import 'reader/reader_scroll_keeper.dart';
@@ -377,9 +376,8 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Widget _buildBody(ChapterContent? content) {
     if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(color: _t.text.withValues(alpha: 0.5)),
-      );
+      // Khung xương tông theo nền trình đọc (không theo theme app).
+      return _ReaderSkeleton(onBg: _t.text.withValues(alpha: 0.18));
     }
     if (_error != null) return ErrorView(message: _error!, onRetry: _load);
     if (content == null || content.isEmpty) {
@@ -471,6 +469,82 @@ class _ReaderPageState extends State<ReaderPage> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Khung xương cho nội dung chương lúc đang tải — vài dòng văn giả theo độ rộng
+/// khác nhau, tông theo nền trình đọc ([onBg] = màu chữ bị làm trong suốt) để
+/// không lệch với nền văn bản sáng/tối của người dùng.
+class _ReaderSkeleton extends StatelessWidget {
+  final Color onBg;
+  const _ReaderSkeleton({required this.onBg});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 40),
+      children: [
+        _ReaderPara(opacity: onBg, width: 180, height: 22),
+        const SizedBox(height: 28),
+        for (final w in const [
+          290.0, 380.0, 340.0, 300.0, 370.0, 320.0, 350.0, 280.0,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _ReaderPara(opacity: onBg, width: w, height: 14),
+          ),
+      ],
+    );
+  }
+}
+
+/// Một dòng văn giả cho [_ReaderSkeleton], tự nhấp nháy bằng opacity.
+class _ReaderPara extends StatefulWidget {
+  final Color opacity;
+  final double width;
+  final double height;
+
+  const _ReaderPara({
+    required this.opacity,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  State<_ReaderPara> createState() => _ReaderParaState();
+}
+
+class _ReaderParaState extends State<_ReaderPara>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    lowerBound: 0.35,
+    upperBound: 0.75,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) =>
+          Opacity(opacity: _ctrl.value, child: child),
+      child: Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: widget.opacity,
+          borderRadius: BorderRadius.circular(6),
         ),
       ),
     );
