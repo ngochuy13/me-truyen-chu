@@ -3,15 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:metruyen_moi/main.dart';
-import 'package:metruyen_moi/services/prefs.dart';
 
 void main() {
   testWidgets('App shows navigation tabs', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await Prefs.load();
-
-    await tester.pumpWidget(MeTruyenApp(prefs: prefs));
-    await tester.pump();
+    await tester.pumpWidget(const MeTruyenApp());
+    // Chờ prefs load nền xong rồi dựng RootShell.
+    await tester.pumpAndSettle();
 
     expect(find.text('Truyện mới'), findsWidgets);
     expect(find.text('Tài khoản'), findsOneWidget);
@@ -22,10 +20,8 @@ void main() {
   testWidgets('Tab Tài khoản render được, không lỗi bố cục',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await Prefs.load();
-
-    await tester.pumpWidget(MeTruyenApp(prefs: prefs));
-    await tester.pump();
+    await tester.pumpWidget(const MeTruyenApp());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Tài khoản'));
     await tester.pump();
@@ -41,10 +37,8 @@ void main() {
   // Tab Nguồn truyện là tab điều hướng riêng, hiển thị danh sách nguồn.
   testWidgets('Tab Nguồn truyện render được', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await Prefs.load();
-
-    await tester.pumpWidget(MeTruyenApp(prefs: prefs));
-    await tester.pump();
+    await tester.pumpWidget(const MeTruyenApp());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Nguồn truyện'));
     await tester.pump();

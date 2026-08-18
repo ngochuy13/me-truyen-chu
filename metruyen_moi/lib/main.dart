@@ -17,9 +17,10 @@ import 'widgets/app_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final prefs = await Prefs.load();
-  EpubPaths.init(); // giải thư mục lưu EPUB mặc định theo nền tảng
-  runApp(MeTruyenApp(prefs: prefs));
+  EpubPaths.init(); // giải thư mục lưu EPUB mặc định theo nền tảng (đồng bộ, rẻ)
+  // Không `await Prefs.load()` trước frame đầu — prefs (I/O nền tảng) đọc
+  // sau frame đầu để app vẽ splash ngay, tránh màn hình trắng chờ.
+  runApp(const MeTruyenApp());
 }
 
 /// Cho phép kéo cuộn bằng chuột & trackpad (mặc định desktop chỉ cho touch),
@@ -37,14 +38,15 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 }
 
 class MeTruyenApp extends StatefulWidget {
-  final Prefs prefs;
-  const MeTruyenApp({super.key, required this.prefs});
+  const MeTruyenApp({super.key});
 
   @override
   State<MeTruyenApp> createState() => _MeTruyenAppState();
 }
 
 class _MeTruyenAppState extends State<MeTruyenApp> {
+  Prefs? _prefs;
+  bool _ready = false;
   late final MeTruyenApi _api;
   late final AuthController _auth;
   int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển nguồn
@@ -52,41 +54,89 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
   @override
   void initState() {
     super.initState();
-    _api = MeTruyenApi(
-      source: widget.prefs.source,
-      localReadings: widget.prefs.localReadings,
-    );
-    _auth = AuthController(api: _api, prefs: widget.prefs);
-    EpubDownloadService.instance.configure(api: _api, prefs: widget.prefs);
-    // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
-    _api.onSourceChanged = () {
-      EpubDownloadService.instance.cancelAll(); // bookId thuộc nguồn cũ
-      _auth.reloadForSource();
-      if (mounted) setState(() => _epoch++);
-    };
-    _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu
+    _bootstrap();
+  }
+
+  /// Tải prefs nền rồi dựng khung ứng dụng — không chặn frame đầu.
+  Future<void> _bootstrap() async {
+    final prefs = await Prefs.load();
+    if (!mounted) return;
+    setState(() {
+      _prefs = prefs;
+      _ready = true;
+      _api = MeTruyenApi(
+        source: prefs.source,
+        localReadings: prefs.localReadings,
+      );
+      _auth = AuthController(api: _api, prefs: prefs);
+      EpubDownloadService.instance.configure(api: _api, prefs: prefs);
+      // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
+      _api.onSourceChanged = () {
+        EpubDownloadService.instance.cancelAll(); // bookId thuộc nguồn cũ
+        _auth.reloadForSource();
+        if (mounted) setState(() => _epoch++);
+      };
+      _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu
+    });
   }
 
   @override
   void dispose() {
-    _auth.dispose();
-    _api.dispose();
+    // Chỉ dispose nếu bootstrap đã khởi tạo xong api/auth.
+    if (_ready) {
+      _auth.dispose();
+      _api.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final prefs = _prefs;
+    // Prefs chưa sẵn sàng (vài chục ms đầu) -> splash nhẹ, không trắng hình.
+    final home = prefs == null
+        ? const _PrefSplash()
+        : RootShell(
+            key: ValueKey(_epoch),
+            api: _api,
+            prefs: prefs,
+            auth: _auth,
+          );
     return MaterialApp(
       title: 'Mê Truyện Chữ',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       scrollBehavior: const AppScrollBehavior(),
-      home: RootShell(
-        key: ValueKey(_epoch),
-        api: _api,
-        prefs: widget.prefs,
-        auth: _auth,
+      home: home,
+    );
+  }
+}
+
+/// Màn chờ nhẹ trong vài chục ms khi đang đọc prefs — tránh màn hình đen/trắng.
+class _PrefSplash extends StatelessWidget {
+  const _PrefSplash();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppLogo(size: 72),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: scheme.primary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
