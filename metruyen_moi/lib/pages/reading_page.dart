@@ -5,6 +5,7 @@ import '../services/auth.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/responsive.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
@@ -112,7 +113,7 @@ class _ReadingPageState extends State<ReadingPage> {
 
   Widget _buildBody() {
     if (_readings.isEmpty && _loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const _ReadingSkeletonList();
     }
     if (_readings.isEmpty && _error != null) {
       return ErrorView(message: _error!, onRetry: _refresh);
@@ -166,6 +167,28 @@ class _ReadingPageState extends State<ReadingPage> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Khung xương cho danh sách "Đang đọc" lúc tải lần đầu.
+class _ReadingSkeletonList extends StatelessWidget {
+  const _ReadingSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      children: const [
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+      ],
     );
   }
 }

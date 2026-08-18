@@ -11,6 +11,7 @@ import '../utils/formatters.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_cover.dart';
 import '../widgets/related_stories.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
 import 'reader_page.dart';
@@ -349,8 +350,8 @@ class _DetailPageState extends State<DetailPage> {
     if (_chapters.isEmpty && _loadingChapters) {
       return const SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Center(child: CircularProgressIndicator()),
+          padding: EdgeInsets.fromLTRB(14, 8, 14, 24),
+          child: _ChapterListSkeleton(),
         ),
       );
     }
@@ -800,6 +801,30 @@ class _ChapterTile extends StatelessWidget {
         size: 18,
         color: theme.colorScheme.outline,
       ),
+    );
+  }
+}
+
+/// Khung xương cho khối danh sách chương lúc tải trang đầu.
+class _ChapterListSkeleton extends StatelessWidget {
+  const _ChapterListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: const [
+        SkeletonBox(width: 110, height: 16),
+        SizedBox(height: 14),
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 12),
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 12),
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 12),
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 12),
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+      ],
     );
   }
 }

@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+
+import '../theme/tokens.dart';
+
+/// Bộ khung tải (skeleton/shimmer) thay cho vòng quay đặc cả màn hình lúc lần
+/// đầu chưa có dữ liệu. Vẽ các khối nền phẳng theo tông [AppPalette.cardBg]
+/// (cùng system "Grid"), nhấp nháy nhẹ bằng opacity để gợi "đang tải" mà không
+/// cần thêm dependency shimmer. Giữ dáng y hệt card/danh sách thật để khi dữ
+/// liệu về không bị nhảy layout.
+
+/// Một khối xương: hình chữ nhật bo góc, màu nền card, opacity nhấp nháy.
+class SkeletonBox extends StatefulWidget {
+  final double width;
+  final double height;
+  final BorderRadius? borderRadius;
+
+  const SkeletonBox({
+    super.key,
+    this.width = double.infinity,
+    this.height = 14,
+    this.borderRadius,
+  });
+
+  @override
+  State<SkeletonBox> createState() => _SkeletonBoxState();
+}
+
+class _SkeletonBoxState extends State<SkeletonBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    lowerBound: 0.35,
+    upperBound: 0.75,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = context.palette.cardBg;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) => Opacity(opacity: _ctrl.value, child: child),
+      child: Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: base,
+          borderRadius:
+              widget.borderRadius ?? BorderRadius.circular(AppControl.radius),
+        ),
+      ),
+    );
+  }
+}
+
+/// Khối xương cho ảnh bìa (tỉ lệ 3:4) — giữ nguyên mã màu placeholder bìa để
+/// khi đổi từ skeleton sang ảnh thật không đổi tông.
+class CoverSkeleton extends StatelessWidget {
+  final double? width;
+  final double? height;
+  final double radius;
+
+  const CoverSkeleton({
+    super.key,
+    this.width,
+    this.height,
+    this.radius = AppControl.radius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: const CoverSkeletonBody(),
+      ),
+    );
+  }
+}
+
+/// Phần nền bìa của [CoverSkeleton] — tách để dùng độc lập khi cần AspectRatio
+/// do cha quyết định (lưới).
+class CoverSkeletonBody extends StatelessWidget {
+  const CoverSkeletonBody({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.surfaceContainerHighest, scheme.surfaceContainerHigh],
+        ),
+      ),
+      child: Icon(Icons.menu_book_rounded, color: scheme.outline, size: 24),
+    );
+  }
+}
+
+/// Khung cho một dòng [StoryListTile] khi chưa có dữ liệu.
+class StoryListTileSkeleton extends StatelessWidget {
+  const StoryListTileSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      // Tông nền card, bo góc — dáng như GlassCard nhưng không cần hành vi chạm.
+      decoration: BoxDecoration(
+        color: context.palette.cardBg.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppControl.cardRadius),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CoverSkeleton(width: 66, height: 92, radius: AppControl.radius),
+          SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(width: 200, height: 16),
+                SizedBox(height: 8),
+                SkeletonBox(width: 120, height: 12),
+                SizedBox(height: 14),
+                SkeletonBox(width: 90, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Khung cho một ô lưới [StoryPosterCard] (desktop).
+class StoryGridSkeleton extends StatelessWidget {
+  const StoryGridSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppControl.cardRadius),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Bìa chiếm phần trên, giữ cùng tỉ lệ 3:4 như card thật.
+          const AspectRatio(aspectRatio: 3 / 4, child: CoverSkeletonBody()),
+          const SizedBox(height: 8),
+          const SkeletonBox(width: double.infinity, height: 15),
+          const SizedBox(height: 7),
+          const SkeletonBox(width: 90, height: 12),
+          const Spacer(),
+          const SkeletonBox(width: double.infinity, height: 12),
+        ],
+      ),
+    );
+  }
+}
+
+/// Khung cho toàn trang chủ (hero + vài dòng danh sách) lúc lần đầu.
+///
+/// [columns] 1 -> dòng thẻ ngang; nhiều -> lưới thẻ dọc (khớp [StoryPosterCard]).
+class HomeSkeleton extends StatelessWidget {
+  final int columns;
+  const HomeSkeleton({super.key, this.columns = 1});
+
+  @override
+  Widget build(BuildContext context) {
+    if (columns > 1) {
+      return GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(14),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          childAspectRatio: 0.52,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+        ),
+        itemCount: columns * 3,
+        itemBuilder: (_, _) => const StoryGridSkeleton(),
+      );
+    }
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(14),
+      children: const [
+        // Hero carousel — khối lớn bo góc như _HeroCard.
+        SkeletonBox(
+          height: 176,
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+        SizedBox(height: 18),
+        SkeletonBox(width: 120, height: 16),
+        SizedBox(height: 12),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+      ],
+    );
+  }
+}
+
+/// Khung cho trang chi tiết truyện (header + danh sách chương).
+class DetailSkeleton extends StatelessWidget {
+  const DetailSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(20),
+      children: const [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CoverSkeleton(width: 130, height: 180),
+            SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(width: double.infinity, height: 20),
+                  SizedBox(height: 10),
+                  SkeletonBox(width: 150, height: 14),
+                  SizedBox(height: 26),
+                  SkeletonBox(width: 100, height: 40, borderRadius: BorderRadius.all(Radius.circular(8))),
+                ],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 24),
+        SkeletonBox(width: 110, height: 16),
+        SizedBox(height: 12),
+        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 14),
+        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 14),
+        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 14),
+        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+      ],
+    );
+  }
+}

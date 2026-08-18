@@ -6,6 +6,7 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/responsive.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
@@ -146,7 +147,7 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
     if (_results.isEmpty && _loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const _SearchSkeletonList();
     }
     if (_results.isEmpty && _error != null) {
       return ErrorView(message: _error!, onRetry: _loadMore);
@@ -178,6 +179,28 @@ class _SearchPageState extends State<SearchPage> {
           return StoryListTile(story: story, onTap: () => _openDetail(story));
         },
       ),
+    );
+  }
+}
+
+/// Khung xương cho kết quả tìm kiếm lúc đợi kết quả đầu tiên.
+class _SearchSkeletonList extends StatelessWidget {
+  const _SearchSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      children: const [
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+        SizedBox(height: 10),
+        StoryListTileSkeleton(),
+      ],
     );
   }
 }

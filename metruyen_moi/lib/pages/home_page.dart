@@ -10,6 +10,7 @@ import '../utils/responsive.dart';
 import '../widgets/app_cover.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/pill_choice.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import '../widgets/story_section.dart';
@@ -162,8 +163,9 @@ class _HomePageState extends State<HomePage> {
             slivers: [
               _appBar(),
               if (_stories.isEmpty && _loading)
-                const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator()),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: HomeSkeleton(columns: columns),
                 )
               else if (_stories.isEmpty)
                 SliverFillRemaining(child: _listEmpty())

@@ -14,6 +14,7 @@ import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
 import '../utils/responsive.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_chapter_list_sheet.dart';
 import 'reader/reader_scroll_keeper.dart';
