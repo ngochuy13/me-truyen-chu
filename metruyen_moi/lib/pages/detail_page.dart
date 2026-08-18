@@ -614,6 +614,12 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Mỗi chỉ số hiện ngay nếu dữ liệu đã có sẵn (danh sách đem sang), chỉ hiện
+    // vòng quay khi giá trị thực sự còn thiếu và vẫn đang tải chi tiết.
+    final viewsKnown = story.viewCount > 0 || !loading;
+    final scoreKnown = story.reviewScore > 0 || !loading;
+    final chaptersKnown = story.chapterCount > 0 || !loading;
+    final bookmarksKnown = story.bookmarkCount > 0 || !loading;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
@@ -623,6 +629,7 @@ class _StatsRow extends StatelessWidget {
             compactNumber(story.viewCount),
             'Lượt xem',
             Icons.visibility_rounded,
+            known: viewsKnown,
           ),
           _divider(context),
           _stat(
@@ -630,6 +637,7 @@ class _StatsRow extends StatelessWidget {
             story.reviewScore.toStringAsFixed(1),
             'Đánh giá',
             Icons.star_rounded,
+            known: scoreKnown,
           ),
           _divider(context),
           _stat(
@@ -637,6 +645,7 @@ class _StatsRow extends StatelessWidget {
             '${story.chapterCount}',
             'Chương',
             Icons.menu_book_rounded,
+            known: chaptersKnown,
           ),
           _divider(context),
           _stat(
@@ -644,6 +653,7 @@ class _StatsRow extends StatelessWidget {
             compactNumber(story.bookmarkCount),
             'Cất giữ',
             Icons.bookmark_rounded,
+            known: bookmarksKnown,
           ),
         ],
       ),
@@ -657,25 +667,26 @@ class _StatsRow extends StatelessWidget {
     BuildContext context,
     String value,
     String label,
-    IconData icon,
-  ) {
+    IconData icon, {
+    required bool known,
+  }) {
     final theme = Theme.of(context);
     return Expanded(
       child: Column(
         children: [
           Icon(icon, size: 18, color: theme.colorScheme.primary),
           const SizedBox(height: 5),
-          loading
-              ? const SizedBox(
-                  height: 14,
-                  width: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(
+          known
+              ? Text(
                   value,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
+                )
+              : const SizedBox(
+                  height: 14,
+                  width: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 ),
           const SizedBox(height: 2),
           Text(

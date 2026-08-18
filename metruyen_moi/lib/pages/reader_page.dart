@@ -60,6 +60,20 @@ class _ReaderPageState extends State<ReaderPage> {
 
   late String _chapterId = widget.chapterId;
   ChapterContent? _content;
+
+  /// Bộ nhớ đệm nội dung chương trong phiên đọc: đã đọc rồi hoặc đã prefetch thì
+  /// bấm "Sau/Trước" hiện ra ngay, khỏi gọi mạng lại. Giới hạn số chương để
+  /// đọc nối tiếp không phình vô hạn (mỗi chương có thể vài trăm KB).
+  final Map<String, ChapterContent> _contentCache = {};
+  static const _maxCached = 12;
+
+  void _cacheChapter(String id, ChapterContent content) {
+    _contentCache[id] = content;
+    // Map giữ thứ tự chèn -> bỏ cái cũ nhất khi đầy (LRU đơn giản).
+    if (_contentCache.length > _maxCached) {
+      _contentCache.remove(_contentCache.keys.first);
+    }
+  }
   // Seed từ danh sách đã tải sẵn; select-list (nếu có) sẽ thay bằng bản đầy đủ.
   late List<ChapterNavItem> _nav = widget.chapters
       .map(ChapterNavItem.fromChapter)
@@ -174,10 +188,40 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   /// Đọc offline-first: chương đã có trong epub thì lấy thẳng từ file (nhanh +
-  /// không tốn mạng), chưa có mới gọi API.
+  /// không tốn mạng), chưa có mới gọi API. Bộ nhớ đệm phiên được ưu tiên trên
+  /// hết — chương đã đọc / đã prefetch thì hiện ngay, khỏi chờ mạng.
   Future<ChapterContent> _fetchContent(String id) async {
+    final cached = _contentCache[id];
+    if (cached != null) return cached;
     await _offlineReady;
-    return _offlineChapter(id) ?? await widget.api.fetchChapterContent(id);
+    final offline = _offlineChapter(id);
+    if (offline != null) return offline;
+    final content = await widget.api.fetchChapterContent(id);
+    _cacheChapter(id, content);
+    return content;
+  }
+
+  /// Tải trước chương liền kề (kế tiếp trước tiên) cho chắc đọc nối tiếp không
+  /// phải chờ. Chỉ prefetch chương chưa có trong bộ nhớ đệm phiên; bỏ qua khi
+  /// đang đọc offline (nội dung đã có sẵn trong file rồi). Lỗi mạng bị nuốt.
+  Future<void> _prefetchNeighbors() async {
+    if (_offline != null) return;
+    final next = _nextId;
+    final prev = _prevId;
+    if (next != null && !_contentCache.containsKey(next)) {
+      try {
+        final content = await widget.api.fetchChapterContent(next);
+        if (mounted) _cacheChapter(next, content);
+      } catch (_) {
+        // Prefetch không bắt buộc — lỗi thì thôi, "Sau" vẫn hoạt động bình thường.
+      }
+    }
+    if (prev != null && !_contentCache.containsKey(prev)) {
+      try {
+        final content = await widget.api.fetchChapterContent(prev);
+        if (mounted) _cacheChapter(prev, content);
+      } catch (_) {}
+    }
   }
 
   /// Nạp epub đã tải (nếu có) trong isolate để không giật khung hình. Manifest
@@ -241,6 +285,9 @@ class _ReaderPageState extends State<ReaderPage> {
       final content = await _fetchContent(_chapterId);
       if (!mounted) return;
       setState(() => _content = content);
+      // Nhớ chương vừa đọc trong phiên (kể cả bản offline) để bấm "Sau/Trước"
+      // lần tới hiện ngay.
+      _cacheChapter(_chapterId, content);
       // Ghi nhận "đang đọc". Facade luôn lưu bản cục bộ rồi mới đẩy lên máy chủ
       // nếu có phiên đăng nhập. Bọc nuốt lỗi vì đọc offline thì lời gọi mạng
       // này có thể hỏng — không được làm sập trang.
@@ -249,6 +296,9 @@ class _ReaderPageState extends State<ReaderPage> {
             .recordReading(widget.book, _chapterId, content.index)
             .catchError((_) {}),
       );
+      // Prefetch chương kế tiếp: tải trước trong nền để bấm "Sau" là có ngay,
+      // không phải chờ mạng + khung xương. Nuốt lỗi — đây chỉ là tối ưu.
+      unawaited(_prefetchNeighbors());
       // Cố ý không `await`: khung hình chỉ dựng được sau khi `_load` nhả
       // luồng và `_loading` về false — chờ ở đây là kẹt cứng ở vòng quay.
       unawaited(_keeper.restore(_chapterId));
@@ -264,7 +314,26 @@ class _ReaderPageState extends State<ReaderPage> {
   void _goTo(String? id) {
     if (id == null) return;
     _keeper.flush(); // chốt tiến độ chương hiện tại trước khi rời đi
-    setState(() => _chapterId = id);
+    // Chương đã có trong bộ nhớ đệm phiên (đọc rồi hoặc prefetch xong) thì hiện
+    // ngay, không nháy khung xương: gắn nội dung luôn, rồi restore chỗ đọc sau.
+    final cached = _contentCache[id];
+    setState(() {
+      _chapterId = id;
+      if (cached != null) {
+        _loading = false;
+        _error = null;
+        _content = cached;
+      }
+    });
+    if (cached != null) {
+      // Ghi nhận đang đọc để nút "Đang đọc" vẫn đúng khi chuyển nhanh qua các
+      // chương đã cache.
+      widget.api
+          .recordReading(widget.book, id, cached.index)
+          .catchError((_) {});
+      unawaited(_keeper.restore(id));
+      return;
+    }
     _load();
   }
 

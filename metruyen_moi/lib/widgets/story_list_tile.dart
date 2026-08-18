@@ -36,7 +36,14 @@ class StoryListTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StoryCover(url: story.poster.list, width: 66, height: 92),
+          // GlassCard bên ngoài đã có bóng card -> tắt bóng riêng của bìa để
+          // mỗi thẻ chỉ vẽ một lớp shadow (đỡ giật khi cuộn danh sách dài).
+          StoryCover(
+            url: story.poster.list,
+            width: 66,
+            height: 92,
+            shadow: false,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

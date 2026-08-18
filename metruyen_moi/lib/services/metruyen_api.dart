@@ -33,6 +33,12 @@ class MeTruyenApi {
   /// vài test không cần tới "Đang đọc".
   final LocalReadingsStore? _localReadings;
 
+  /// Bộ nhớ đệm ngắn hạn cho trang chi tiết truyện: mở đi mở lại cùng một
+  /// truyện trong phiên (kể cả lướt từ trang này sang trang kia) thì không phải
+  /// gọi lại mạng. Giữ theo nguồn để đổi nguồn không dính dữ liệu cũ của nguồn
+  /// khác. TTL ngắn nên dữ liệu vẫn đủ tươi, không lo chương mới bị giữ quá lâu.
+  final Map<String, Map<String, _DetailEntry>> _detailCache = {};
+
   /// Gọi khi đổi nguồn -> lớp UI dựng lại danh sách theo nguồn mới.
   void Function()? onSourceChanged;
 
@@ -56,6 +62,7 @@ class MeTruyenApi {
     if (s == _source) return;
     _impl.dispose();
     _source = s;
+    _detailCache.clear(); // dữ liệu cũ thuộc nguồn khác — bỏ kẻo lẫn
     _impl = _build(s);
     onSourceChanged?.call();
   }
@@ -105,7 +112,23 @@ class MeTruyenApi {
     int page = 1,
   }) => _impl.fetchRanking(type: type, page: page);
 
-  Future<Story> fetchStoryDetail(String id) => _impl.fetchStoryDetail(id);
+  /// Thời gian coi trang chi tiết là còn tươi trước khi gọi lại mạng.
+  static const _detailTtl = Duration(minutes: 5);
+
+  /// Lấy chi tiết một truyện, có bộ nhớ đệm ngắn hạn theo nguồn — mở lại cùng
+  /// truyện trong phiên là có ngay, không tốn một mạng-gọi nữa. Hết TTL thì gọi
+  /// lại nền để lấy bản mới.
+  Future<Story> fetchStoryDetail(String id) async {
+    final bySource = _detailCache[_source.id];
+    final hit = bySource?[id];
+    if (hit != null && hit.fresh) return hit.story;
+    final story = await _impl.fetchStoryDetail(id);
+    (_detailCache[_source.id] ??= {})[id] = _DetailEntry(
+      story: story,
+      expires: DateTime.now().add(_detailTtl),
+    );
+    return story;
+  }
 
   Future<List<Category>> fetchCategories() => _impl.fetchCategories();
 
@@ -181,4 +204,13 @@ class MeTruyenApi {
   }
 
   void dispose() => _impl.dispose();
+}
+
+/// Một mục trong bộ nhớ đệm chi tiết truyện — giữ dữ liệu + thời điểm hết hạn.
+class _DetailEntry {
+  final Story story;
+  final DateTime expires;
+  const _DetailEntry({required this.story, required this.expires});
+
+  bool get fresh => DateTime.now().isBefore(expires);
 }
