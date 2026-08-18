@@ -7,6 +7,7 @@ import '../models/reading.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../utils/formatters.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_cover.dart';
@@ -40,6 +41,7 @@ class _DetailPageState extends State<DetailPage> {
 
   late Story _story = widget.story;
   bool _loadingDetail = true;
+  String? _detailError;
   Reading? _progress; // tiến độ đọc (nếu đã đọc truyện này)
 
   int _chapterPage = 1;
@@ -111,9 +113,16 @@ class _DetailPageState extends State<DetailPage> {
     try {
       final full = await widget.api.fetchStoryDetail(widget.story.id);
       // Giữ lại số liệu danh sách đã có cho nguồn nào trang chi tiết mỏng hơn.
-      if (mounted) setState(() => _story = full.fillGapsFrom(_story));
-    } on ApiException {
-      // Giữ nguyên dữ liệu tóm tắt đã có.
+      if (mounted) {
+        setState(() {
+          _story = full.fillGapsFrom(_story);
+          _detailError = null;
+        });
+      }
+    } on ApiException catch (e) {
+      // Chi tiết mạng lỗi thì vẫn giữ dữ liệu tóm tắt, nhưng báo để người dùng
+      // biết số liệu có thể đang "cũ" thay vì giả bộ đầy đủ.
+      if (mounted) setState(() => _detailError = e.message);
     } finally {
       if (mounted) setState(() => _loadingDetail = false);
     }
@@ -217,6 +226,8 @@ class _DetailPageState extends State<DetailPage> {
             SliverToBoxAdapter(
               child: _StatsRow(story: _story, loading: _loadingDetail),
             ),
+            if (_detailError != null)
+              SliverToBoxAdapter(child: _DetailErrorBanner(message: _detailError!, onRetry: _loadDetail)),
             if (_story.genres.isNotEmpty)
               SliverToBoxAdapter(child: _Genres(genres: _story.genres)),
             SliverToBoxAdapter(child: _Synopsis(story: _story)),
@@ -255,6 +266,11 @@ class _DetailPageState extends State<DetailPage> {
         children: [
           _LeftHeader(story: _story),
           _StatsRow(story: _story, loading: _loadingDetail),
+          if (_detailError != null)
+            _DetailErrorBanner(
+              message: _detailError!,
+              onRetry: _loadDetail,
+            ),
           if (_story.genres.isNotEmpty) _Genres(genres: _story.genres),
           _Synopsis(story: _story),
           ..._relatedSections(),
@@ -683,11 +699,7 @@ class _StatsRow extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 )
-              : const SizedBox(
-                  height: 14,
-                  width: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+              : SkeletonBox(width: 34, height: 15, borderRadius: const BorderRadius.all(Radius.circular(4))),
           const SizedBox(height: 2),
           Text(
             label,
@@ -696,6 +708,49 @@ class _StatsRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Banner nhẹ báo lỗi tải chi tiết — số liệu đang hiện có thể là bản cũ từ danh
+/// sách. Có nút thử lại; ẩn khi người dùng đã thấy hoặc tải lại thành công.
+class _DetailErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _DetailErrorBanner({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Material(
+        color: scheme.errorContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppControl.radius),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.cloud_off_rounded,
+                size: 18,
+                color: scheme.onErrorContainer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Không tải được chi tiết: $message',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+              ),
+              TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+            ],
+          ),
+        ),
       ),
     );
   }

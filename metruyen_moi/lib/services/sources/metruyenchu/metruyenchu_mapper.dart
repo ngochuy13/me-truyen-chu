@@ -98,18 +98,50 @@ class MetruyenChuMapper extends SourceMapper {
 
   @override
   ChapterContent chapterContent(JsonMap json, {required String fallbackId}) {
+    return _build(json, fallbackId: fallbackId);
+  }
+
+  /// Bản đồng bộ gọi khi nội dung rỗng (chương `isLocked` trả content trống —
+  /// không cần isolate); có nội dung thật thì giải mã trong isolate.
+  Future<ChapterContent> _asyncContent(
+    JsonMap json, {
+    required String fallbackId,
+  }) async {
     final raw = Json.text(json['content']);
+    final paragraphs = raw.isEmpty
+        ? const <String>[]
+        : await MetruyenChuCrypto.decryptParagraphsAsync(raw);
+    return _assemble(json, fallbackId: fallbackId, paragraphs: paragraphs);
+  }
+
+  ChapterContent _build(JsonMap json, {required String fallbackId}) {
+    final raw = Json.text(json['content']);
+    final paragraphs = raw.isEmpty ? const <String>[] : _decrypt(raw);
+    return _assemble(json, fallbackId: fallbackId, paragraphs: paragraphs);
+  }
+
+  ChapterContent _assemble(
+    JsonMap json, {
+    required String fallbackId,
+    required List<String> paragraphs,
+  }) {
     return ChapterContent(
       id: Json.text(json['_id'], or: fallbackId),
       bookId: Json.text(json['bookId']),
       name: Json.text(json['name']),
       index: Json.integer(json['number']),
-      paragraphs: raw.isEmpty ? const [] : _decrypt(raw),
+      paragraphs: paragraphs,
       isLocked:
           Json.flag(json['isLock']) ||
           (json['isUserUnlocked'] == false && Json.integer(json['price']) > 0),
     );
   }
+
+  @override
+  Future<ChapterContent> chapterContentAsync(
+    JsonMap json, {
+    required String fallbackId,
+  }) => _asyncContent(json, fallbackId: fallbackId);
 
   static List<String> _decrypt(String raw) {
     try {

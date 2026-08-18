@@ -7,6 +7,7 @@ import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/formatters.dart';
+import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_cover.dart';
 import '../widgets/app_logo.dart';
@@ -67,6 +68,8 @@ class _HomePageState extends State<HomePage> {
         _hasMore = true;
         _lastRefreshed = cached.fetchedAt;
       });
+      // Tải trước bìa hero + dòng đầu từ cache để không chờ mạng ngay frame sau.
+      prefetchCovers(cached.stories);
       // Còn rất mới thì khỏi tải lại; hơi cũ (< ttl) thì tải nền, giữ cache hiển thị.
       if (!cached.shouldRefresh) return;
       await _refreshInBackground();
@@ -92,6 +95,7 @@ class _HomePageState extends State<HomePage> {
         _hasMore = true;
         _lastRefreshed = DateTime.now();
       });
+      prefetchCovers(list); // tải trước bìa trang-1 vừa về
       _writeFeedCache();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -154,6 +158,8 @@ class _HomePageState extends State<HomePage> {
         _error = null;
         _lastRefreshed = DateTime.now();
       });
+      // Prefetch bìa trang mới đổ vào (người dùng đang cuộn tới đó).
+      prefetchCovers(fresh, count: 6);
       // Chỉ snapshot trang-1 — đủ để mở app render ngay bản lần sau.
       if (_page == 2) _writeFeedCache();
     } on ApiException catch (e) {

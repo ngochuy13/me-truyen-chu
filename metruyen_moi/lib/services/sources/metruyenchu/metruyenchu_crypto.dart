@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:encrypt/encrypt.dart';
 
 /// Giải mã nội dung chương của backend `metruyenchu.co`.
@@ -43,5 +45,14 @@ class MetruyenChuCrypto {
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toList(growable: false);
+  }
+
+  /// Giải mã [decryptParagraphs] trong một isolate để không giật khung hình
+  /// khi đọc chương dài (source `metruyenchu` là nguồn mặc định).
+  ///
+  /// [Isolate.run] spawn isolate mới rồi tắt ngay — chi phí nhỏ, chỉ hợp khi nội
+  /// dung đủ lớn; mapper giữ bản đồng bộ cho nhánh rẻ.
+  static Future<List<String>> decryptParagraphsAsync(String content) {
+    return Isolate.run(() => decryptParagraphs(content));
   }
 }

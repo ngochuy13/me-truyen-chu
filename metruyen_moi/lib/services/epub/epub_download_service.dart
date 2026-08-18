@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -353,13 +354,17 @@ class EpubDownloadService {
     Uint8List? cover,
     String coverMime,
   ) async {
-    final bytes = EpubBuilder.build(
+    // Zip-encode toàn bộ epub là thao tác CPU nặng — chạy trong isolate để
+    // không làm giật frame trong lúc đang cuộn/xem màn hình tải xuống.
+    // EpubManifest/EpubBuilder là lớp thuần Dart (không nắm tài nguyên hệ
+    // thống) nên isolate copy được nguyên vẹn.
+    final bytes = await Isolate.run(() => EpubBuilder.build(
       manifest: manifest,
       chapters: bodies,
       coverBytes: cover,
       coverMime: coverMime,
       modified: DateTime.now(),
-    );
+    ));
     await _store.write(file, bytes);
   }
 

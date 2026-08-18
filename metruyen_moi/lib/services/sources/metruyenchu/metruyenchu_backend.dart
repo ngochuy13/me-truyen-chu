@@ -217,7 +217,8 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   @override
   Future<ChapterContent> fetchChapterContent(String id) async {
     final data = await get('v2/chapters/$id', const {}, auth: true);
-    return _map.chapterContent(data as JsonMap, fallbackId: id);
+    // Giải mã trong isolate — nội dung AES nặng, tránh giật frame khi vào chương.
+    return _map.chapterContentAsync(data as JsonMap, fallbackId: id);
   }
 
   // ------------------------------------------------------- Tài khoản / đọc
