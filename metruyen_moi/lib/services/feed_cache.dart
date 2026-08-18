@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/api_types.dart';
+import 'api_types.dart';
 import '../models/category.dart';
 import '../models/story.dart';
 
@@ -28,7 +28,7 @@ class FeedCache {
       '${f.status.name}|${f.sex.name}|${f.sort.name}|${f.category.id}';
 
   String _key(String sourceId, StoryFilter f) =>
-      'feed_v1_$sourceId_${_filterKey(f)}';
+      'feed_v1_${sourceId}_${_filterKey(f)}';
 
   SharedPreferences? _sp;
 

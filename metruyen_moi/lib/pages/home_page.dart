@@ -47,7 +47,65 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _scroll.addListener(_onScroll);
     _loadCategories();
-    _loadFirstPage();
+    _bootstrap();
+  }
+
+  /// Mở app là render cache cũ ngay (stale-while-revalidate) rồi mới tải nền.
+  Future<void> _bootstrap() async {
+    final cached = await FeedCache.instance.read(widget.api.source.id, _filter);
+    if (cached != null && cached.canRender) {
+      // Hiện dữ liệu cũ ngay lập tức — không skeleton, không trống màn hình.
+      setState(() {
+        _stories
+          ..clear()
+          ..addAll(cached.stories);
+        _ids
+          ..clear()
+          ..addAll(cached.stories.map((s) => s.id));
+        _categories = cached.categories;
+        _page = 2; // trang-1 đã "nạp" tương đương -> scroll tới thì tải trang 2
+        _hasMore = true;
+        _lastRefreshed = cached.fetchedAt;
+      });
+      // Còn rất mới thì khỏi tải lại; hơi cũ (< ttl) thì tải nền, giữ cache hiển thị.
+      if (!cached.shouldRefresh) return;
+      await _refreshInBackground();
+      return;
+    }
+    await _loadFirstPage();
+  }
+
+  /// Tải bản mới trang-1 trong nền, **giữ nguyên** danh sách đang hiển thị
+  /// (cache cũ) — thay thế khi về. Lỗi mạng thì cứ giữ cache cũ, chỉ báo lỗi.
+  Future<void> _refreshInBackground() async {
+    try {
+      final list = await widget.api.fetchStories(filter: _filter, page: 1);
+      if (!mounted) return;
+      setState(() {
+        _stories
+          ..clear()
+          ..addAll(list);
+        _ids
+          ..clear()
+          ..addAll(list.map((s) => s.id));
+        _page = 2;
+        _hasMore = true;
+        _lastRefreshed = DateTime.now();
+      });
+      _writeFeedCache();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  /// Snapshot trang-1 hiện tại vào cache — mở app lần sau render ngay.
+  void _writeFeedCache() {
+    FeedCache.instance.write(
+      widget.api.source.id,
+      _filter,
+      _stories,
+      _categories,
+    );
   }
 
   @override
@@ -96,6 +154,8 @@ class _HomePageState extends State<HomePage> {
         _error = null;
         _lastRefreshed = DateTime.now();
       });
+      // Chỉ snapshot trang-1 — đủ để mở app render ngay bản lần sau.
+      if (_page == 2) _writeFeedCache();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
