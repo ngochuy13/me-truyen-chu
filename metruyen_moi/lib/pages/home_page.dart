@@ -6,8 +6,8 @@ import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/formatters.dart';
-import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
+import '../widgets/app_cover.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/pill_choice.dart';
 import '../widgets/status_views.dart';
@@ -439,11 +439,10 @@ class _HeroCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (url != null && url.isNotEmpty)
-              Image.network(
-                url,
+              AppCover(
+                url: url,
                 fit: BoxFit.cover,
-                cacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width),
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                placeholderIconSize: 40,
               ),
             const DecoratedBox(
               decoration: BoxDecoration(

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/story.dart';
 import '../theme/tokens.dart';
 import '../utils/formatters.dart';
-import '../utils/image_cache.dart';
+import 'app_cover.dart';
 import 'glass_card.dart';
 import 'story_cover.dart';
 
@@ -105,12 +105,11 @@ class StoryPosterCard extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 if (url != null && url.isNotEmpty)
-                  Image.network(
-                    url,
+                  AppCover(
+                    url: url,
                     fit: BoxFit.cover,
-                    cacheWidth: decodeWidth(context, 200),
-                    errorBuilder: (_, _, _) => _ph(scheme),
-                    loadingBuilder: (c, w, p) => p == null ? w : _ph(scheme),
+                    radius: 0,
+                    placeholderIconSize: 32,
                   )
                 else
                   _ph(scheme),

@@ -8,8 +8,8 @@ import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/formatters.dart';
-import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
+import '../widgets/app_cover.dart';
 import '../widgets/related_stories.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_cover.dart';
@@ -414,12 +414,11 @@ class _HeaderBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (url != null && url.isNotEmpty)
-          Image.network(
-            url,
+          // Ảnh nền bị làm mờ -> giải mã cỡ nhỏ là đủ (disk cache qua AppCover).
+          AppCover(
+            url: url,
             fit: BoxFit.cover,
-            // Ảnh nền bị làm mờ -> giải mã cỡ nhỏ là đủ.
-            cacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, cap: 360),
-            errorBuilder: (_, _, _) => const SizedBox(),
+            placeholderIconSize: 40,
           ),
         BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
@@ -527,11 +526,11 @@ class _LeftHeader extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (url != null && url.isNotEmpty)
-                Image.network(
-                  url,
+                // Ảnh nền bị làm mờ -> giải mã cỡ nhỏ là đủ (disk cache qua AppCover).
+                AppCover(
+                  url: url,
                   fit: BoxFit.cover,
-                  cacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, cap: 360),
-                  errorBuilder: (_, _, _) => const SizedBox(),
+                  placeholderIconSize: 40,
                 ),
               BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
