@@ -218,7 +218,10 @@ class EpubDownloadService {
 
     // Load epub cũ: inflate toàn bộ zip + decode từng chương xhtml là CPU nặng —
     // chạy isolate như đường mở ebook (reader_page) để không đơ UI khi nối tải.
-    final loaded = await Isolate.run(() => _store.load(file));
+    // `const EpubStore()` dựng ngay trong closure, KHÔNG dùng field `_store`:
+    // chạm vào field là bắt `this` (service giữ http.Client + subscription
+    // connectivity) -> Isolate.run ném "object is unsendable".
+    final loaded = await Isolate.run(() => const EpubStore().load(file));
     final manifest = loaded?.manifest ?? EpubManifest.fresh(sourceId, book);
     final bodies = loaded?.chapters ?? <int, String>{};
     Uint8List? cover = loaded?.coverBytes;

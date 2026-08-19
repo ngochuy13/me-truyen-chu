@@ -64,9 +64,14 @@ class _DownloadPageState extends State<DownloadPage> {
     setState(() => _loadingList = true);
     // Đọc thư mục + giải nén manifest (inflate cả file) về chạy ngoài main
     // isolate — đúng chuỗi nối tiếp qua từng .epub, nhiều file lớn thì jank UI.
+    //
+    // `path` phải là biến cục bộ: đọc thẳng `_settings.path` trong closure sẽ
+    // bắt luôn `this` (State -> Element tree -> ui.Image/kênh nền tảng) và
+    // Isolate.run ném "Illegal argument in isolate message: object is unsendable".
+    final path = _settings.path;
     final books = await Isolate.run(() {
       final result = <DownloadedBook>[];
-      final dir = Directory(_settings.path);
+      final dir = Directory(path);
       if (dir.existsSync()) {
         const store = EpubStore();
         for (final e in dir.listSync()) {
