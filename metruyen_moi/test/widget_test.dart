@@ -40,11 +40,13 @@ void main() {
     await tester.pumpWidget(const MeTruyenApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Nguồn truyện'));
+    // Nhãn trên thanh điều hướng là 'Nguồn' (ngắn cho vừa tab), còn tiêu đề
+    // trang mới là 'Nguồn truyện' — bấm nhãn tab rồi soi tiêu đề trang.
+    await tester.tap(find.text('Nguồn'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Nguồn truyện'), findsWidgets);
+    expect(find.text('Nguồn truyện'), findsOneWidget);
   });
 }

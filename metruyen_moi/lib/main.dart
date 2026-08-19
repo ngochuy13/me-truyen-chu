@@ -181,16 +181,12 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> {
-  // TAM THOI DE DEBUG - se revert
-  static const _startTab = int.fromEnvironment('startTab');
-  int _index = _startTab;
+  int _index = 0;
 
   /// Bấm vào tab "Đang đọc" -> ReadingPage revalidate ngầm giữ list + scroll
   /// (thay cho đổi key cũ: dựng lại cả State -> mất vị trí cuộn, flash skeleton).
   final ValueNotifier<int> _readingRefresh = ValueNotifier(0);
-  final Set<int> _built = {
-    _startTab,
-  }; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
+  final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
 
   /// Hai tab này cần đăng nhập (Đang đọc, Tài khoản).
   static const _needsAuth = {1, 2};

@@ -237,8 +237,12 @@ class _HomePageState extends State<HomePage> {
             slivers: [
               _appBar(),
               if (_stories.isEmpty && _loading)
+                // hasScrollBody phải để mặc định (true): HomeSkeleton là
+                // ListView/GridView, tức một viewport. Đặt false thì
+                // SliverFillRemaining đi đo intrinsic height của con và
+                // RenderViewport ném "does not support returning intrinsic
+                // dimensions" ngay frame đầu -> layout trang chủ hỏng.
                 SliverFillRemaining(
-                  hasScrollBody: false,
                   child: HomeSkeleton(columns: columns),
                 )
               else if (_stories.isEmpty)

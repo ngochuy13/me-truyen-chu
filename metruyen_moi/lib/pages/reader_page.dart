@@ -83,15 +83,9 @@ class _ReaderPageState extends State<ReaderPage> {
   String? _error;
   late ReaderSettings _settings = widget.prefs.readerSettings;
 
-  /// Ẩn/hiện thanh công cụ (AppBar + nav bar) — chạm giữa màn bật/tắt. Tính
-  /// riêng để khi ẩn chỉ còn khối văn bản chiếm toàn màn, đọc thật sự trọn.
-  bool _chromeVisible = true;
-
-  void _toggleChrome() {
-    _pageTurnFeedback(); // xác nhận vật lý khi ẩn/hiện toolbar, nhất là lúc văn
-    // bản gần như không đổi -> người dùng biết tap đã được nhận.
-    setState(() => _chromeVisible = !_chromeVisible);
-  }
+  /// Giữ phím cho cả trang đọc: mũi tên trái/phải lật chương, lên/xuống cuộn.
+  /// Đặt ở đây (không phải trong [build]) để node sống suốt vòng đời trang.
+  final FocusNode _keyboardFocus = FocusNode(debugLabel: 'reader-keyboard');
 
   /// Bản epub đã tải (nếu có) — để đọc offline khỏi cần mạng. Nạp một lần.
   LoadedEpub? _offline;
@@ -159,6 +153,7 @@ class _ReaderPageState extends State<ReaderPage> {
   void dispose() {
     _lifecycle.dispose();
     _keeper.dispose();
+    _keyboardFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -435,65 +430,128 @@ class _ReaderPageState extends State<ReaderPage> {
     _keeper.useLayout(_settings.layoutSignature(_textWidth(context)));
     return Scaffold(
       backgroundColor: _t.bg,
-      appBar: _chromeVisible
-          ? AppBar(
-              backgroundColor: _t.bg,
-              foregroundColor: onBg,
-              surfaceTintColor: Colors.transparent,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(
+        backgroundColor: _t.bg,
+        foregroundColor: onBg,
+        surfaceTintColor: Colors.transparent,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.book.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, color: onBg),
+            ),
+            if (content != null)
+              Row(
                 children: [
-                  Text(
-                    widget.book.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, color: onBg),
-                  ),
-                  if (content != null)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _chapterLabel(content),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.normal,
-                              color: onBg.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ValueListenableBuilder<double>(
-                          valueListenable: _keeper.ratio,
-                          builder: (context, p, _) => Text(
-                            '${(p * 100).round()}%',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: onBg.withValues(alpha: 0.5),
-                            ),
-                          ),
-                        ),
-                      ],
+                  Expanded(
+                    child: Text(
+                      _chapterLabel(content),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.normal,
+                        color: onBg.withValues(alpha: 0.6),
+                      ),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  ValueListenableBuilder<double>(
+                    valueListenable: _keeper.ratio,
+                    builder: (context, p, _) => Text(
+                      '${(p * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: onBg.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              actions: [
-                IconButton(
-                  tooltip: 'Cài đặt hiển thị',
-                  onPressed: _openSettings,
-                  icon: const Icon(Icons.settings_outlined),
-                ),
-              ],
-            )
-          : null,
-      body: _buildBody(content),
-      bottomNavigationBar: content == null || !_chromeVisible
-          ? null
-          : _navBar(),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Cài đặt hiển thị',
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
+      // Bọc thân trang bằng Focus để đọc bằng bàn phím: trái/phải lật chương,
+      // lên/xuống cuộn. autofocus để vào trang là bấm được ngay, khỏi click.
+      body: Focus(
+        focusNode: _keyboardFocus,
+        autofocus: true,
+        onKeyEvent: _handleKey,
+        child: _buildBody(content),
+      ),
+      bottomNavigationBar: content == null ? null : _navBar(),
     );
+  }
+
+  /// Một nhịp cuộn của mũi tên lên/xuống — nửa khung nhìn: đủ dài để đọc nhanh
+  /// mà vẫn chừa nửa màn cũ làm mốc mắt, giữ nhịp khi bấm liên tục.
+  static const _arrowScrollFactor = 0.5;
+
+  /// Nhịp cuộn của Page Up/Page Down — gần trọn một màn.
+  static const _pageScrollFactor = 0.9;
+
+  /// Trái/phải lật chương, lên/xuống + PageUp/PageDown cuộn nội dung.
+  ///
+  /// Lật chương chỉ nhận [KeyDownEvent] (giữ phím không được bắn hàng loạt
+  /// chương), còn cuộn thì nhận cả [KeyRepeatEvent] để giữ phím là cuộn đều.
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    final repeat = event is KeyRepeatEvent;
+    if (event is! KeyDownEvent && !repeat) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      if (!repeat) _goTo(_prevId);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      if (!repeat) _goTo(_nextId);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      return _scrollByViewport(-_arrowScrollFactor);
+    }
+    if (key == LogicalKeyboardKey.arrowDown) {
+      return _scrollByViewport(_arrowScrollFactor);
+    }
+    if (key == LogicalKeyboardKey.pageUp) {
+      return _scrollByViewport(-_pageScrollFactor);
+    }
+    if (key == LogicalKeyboardKey.pageDown) {
+      return _scrollByViewport(_pageScrollFactor);
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// Cuộn [factor] lần chiều cao khung nhìn (âm = lên). Kẹp trong biên cuộn nên
+  /// bấm tiếp ở đầu/cuối chương là vô hại.
+  KeyEventResult _scrollByViewport(double factor) {
+    if (!_scroll.hasClients) return KeyEventResult.ignored;
+    final pos = _scroll.position;
+    final target = (pos.pixels + pos.viewportDimension * factor).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
+    // Đã ở sát biên -> không animate (khỏi nuốt phím một cách vô nghĩa), nhưng
+    // vẫn báo handled để mũi tên không rơi xuống ScrollAction mặc định.
+    if (target != pos.pixels) {
+      pos.animateTo(
+        target,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    return KeyEventResult.handled;
   }
 
   Widget _buildBody(ChapterContent? content) {
@@ -517,77 +575,40 @@ class _ReaderPageState extends State<ReaderPage> {
     // dựng lại TextStyle thừa cho từng paragraph).
     final titleStyle = _settings.titleStyle;
     final paragraphStyle = _settings.paragraphStyle;
-    // Vùng "lật trang": chạm trái 1/4 màn hình về chương trước, phải 1/4 về
-    // chương sau. Chỉ kích hoạt khi đọc nội dung thật; không chặn cuộn dọc vì
-    // GestureDetector chỉ khai onTap (không tham gia drag arena).
-    // SafeArea bọc cả vùng chạm lẫn nội dung: khi ẩn AppBar thì đọc vẫn nằm
-    // trong vùng an toàn (không chui xuống notch / status bar / thanh hệ thống).
-    return SafeArea(
-      child: Stack(
-      children: [
-        Scrollbar(
+    return Scrollbar(
+      controller: _scroll,
+      child: ContentWidth(
+        maxWidth: _columnWidth,
+        child: ListView.builder(
           controller: _scroll,
-          child: ContentWidth(
-            maxWidth: _columnWidth,
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(
-                _columnPadding,
-                12,
-                _columnPadding,
-                40,
-              ),
-              itemCount: content.paragraphs.length + 1,
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Text(
-                      content.name.isEmpty
-                          ? 'Chương ${content.index}'
-                          : content.name,
-                      style: titleStyle,
-                    ),
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
-                  child: Text(
-                    content.paragraphs[i - 1],
-                    style: paragraphStyle,
-                  ),
-                );
-              },
-            ),
+          padding: const EdgeInsets.fromLTRB(
+            _columnPadding,
+            12,
+            _columnPadding,
+            40,
           ),
+          itemCount: content.paragraphs.length + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Text(
+                  content.name.isEmpty
+                      ? 'Chương ${content.index}'
+                      : content.name,
+                  style: titleStyle,
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Text(
+                content.paragraphs[i - 1],
+                style: paragraphStyle,
+              ),
+            );
+          },
         ),
-        _TapZone(
-          alignment: Alignment.centerLeft,
-          widthFactor: 0.25,
-          icon: Icons.chevron_left,
-          iconColor: _t.text,
-          onTap: () => _goTo(_prevId),
-        ),
-        // Vùng chạm giữa 50% màn: bật/tắt thanh công cụ. Không đụng hai vùng
-        // 25% mép nên việc lật trang vẫn nguyên. Ẩn/hiện không đổi bề rộng cột
-        // chữ nên chỗ đọc dở (pixel) giữ nguyên — không phá vỡ tính vị trí.
-        // Vùng chạm giữa hoàn toàn "vô hình" (icon trong suốt) — chỉ là nút bật/
-        // tắt thanh công cụ, không vẽ gì nổi giữa văn bản gây nhiễu khi đọc.
-        _TapZone(
-          alignment: Alignment.center,
-          widthFactor: 0.5,
-          icon: Icons.unfold_more,
-          iconColor: Colors.transparent,
-          onTap: _toggleChrome,
-        ),
-        _TapZone(
-          alignment: Alignment.centerRight,
-          widthFactor: 0.25,
-          icon: Icons.chevron_right,
-          iconColor: _t.text,
-          onTap: () => _goTo(_nextId),
-        ),
-      ],
       ),
     );
   }
@@ -642,52 +663,6 @@ class _ReaderPageState extends State<ReaderPage> {
 /// Khung xương cho nội dung chương lúc đang tải — vài dòng văn giả theo độ rộng
 /// khác nhau, tông theo nền trình đọc ([onBg] = màu chữ bị làm trong suốt) để
 /// không lệch với nền văn bản sáng/tối của người dùng.
-/// Vùng bấm vô hình phủ lên nội dung chương để lật trang. Chỉ nhận tap đơn,
-/// không tham gia nhận diện kéo/rê nên **không làm hỏng cuộn dọc**. Khi không
-/// có chương trước/sau thì bấm cũng vô hại (no-op). Có icon nhỏ mờ ở mép báo
-/// hướng khi không đọc (hiển thị nhẹ, không chặn nội dung).
-class _TapZone extends StatelessWidget {
-  final Alignment alignment;
-  final double widthFactor;
-  final IconData icon;
-  final Color iconColor;
-  final VoidCallback onTap;
-
-  const _TapZone({
-    required this.alignment,
-    required this.widthFactor,
-    required this.icon,
-    required this.iconColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: alignment,
-      child: FractionallySizedBox(
-        widthFactor: widthFactor,
-        heightFactor: 1,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: onTap,
-          child: Align(
-            alignment: alignment,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                icon,
-                size: 22,
-                color: iconColor.withValues(alpha: 0.28),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ReaderSkeleton extends StatelessWidget {
   final Color onBg;
   const _ReaderSkeleton({required this.onBg});
