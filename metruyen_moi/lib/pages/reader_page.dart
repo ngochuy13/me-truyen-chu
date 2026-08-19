@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
@@ -81,6 +82,16 @@ class _ReaderPageState extends State<ReaderPage> {
   bool _loading = true;
   String? _error;
   late ReaderSettings _settings = widget.prefs.readerSettings;
+
+  /// Ẩn/hiện thanh công cụ (AppBar + nav bar) — chạm giữa màn bật/tắt. Tính
+  /// riêng để khi ẩn chỉ còn khối văn bản chiếm toàn màn, đọc thật sự trọn.
+  bool _chromeVisible = true;
+
+  void _toggleChrome() {
+    _pageTurnFeedback(); // xác nhận vật lý khi ẩn/hiện toolbar, nhất là lúc văn
+    // bản gần như không đổi -> người dùng biết tap đã được nhận.
+    setState(() => _chromeVisible = !_chromeVisible);
+  }
 
   /// Bản epub đã tải (nếu có) — để đọc offline khỏi cần mạng. Nạp một lần.
   LoadedEpub? _offline;
@@ -162,10 +173,18 @@ class _ReaderPageState extends State<ReaderPage> {
     return column - _columnPadding * 2;
   }
 
-  Future<void> _loadNav() async {
+  /// Lần tải select-list đang chạy (nếu có) — mở mục lục ngay sau khi vào reader
+  /// sẽ đợi cái này thay vì lấy list chỉ-số-có-chương rồi nháy lên tên sau.
+  Future<void>? _navFuture;
+
+  Future<void> _loadNav() {
+    // Nguồn không có select-list trả rỗng -> giữ list đã seed từ nơi mở reader.
+    return _navFuture ??= _doLoadNav();
+  }
+
+  Future<void> _doLoadNav() async {
     try {
       final nav = await widget.api.fetchChapterSelectList(widget.book.id);
-      // Nguồn không có select-list trả rỗng -> giữ list đã seed từ nơi mở reader.
       if (nav.isEmpty || !mounted) return;
       setState(() => _nav = _withSeededNames(nav));
     } on ApiException {
@@ -194,8 +213,12 @@ class _ReaderPageState extends State<ReaderPage> {
     final cached = _contentCache[id];
     if (cached != null) return cached;
     await _offlineReady;
-    final offline = _offlineChapter(id);
-    if (offline != null) return offline;
+    final offline = await _offlineChapter(id);
+    if (offline != null) {
+      // Giữ vào bộ nhớ đệm phiên để mở lại / lật "Sau/Trước" khỏi parse đúp.
+      _cacheChapter(id, offline);
+      return offline;
+    }
     final content = await widget.api.fetchChapterContent(id);
     _cacheChapter(id, content);
     return content;
@@ -204,24 +227,27 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Tải trước chương liền kề (kế tiếp trước tiên) cho chắc đọc nối tiếp không
   /// phải chờ. Chỉ prefetch chương chưa có trong bộ nhớ đệm phiên; bỏ qua khi
   /// đang đọc offline (nội dung đã có sẵn trong file rồi). Lỗi mạng bị nuốt.
+  ///
+  /// Hai chương (kế + trước) chạy **song song** — không nối đuôi để chương trước
+  /// không phải chờ chương kế (thường xuyên lật về đọc lại đoạn đã qua).
   Future<void> _prefetchNeighbors() async {
     if (_offline != null) return;
     final next = _nextId;
     final prev = _prevId;
-    if (next != null && !_contentCache.containsKey(next)) {
+    // Chỉ prefetch những chương chưa có trong bộ nhớ đệm phiên.
+    final targets = <String>[
+      if (next != null && !_contentCache.containsKey(next)) next,
+      if (prev != null && !_contentCache.containsKey(prev)) prev,
+    ];
+    if (targets.isEmpty) return;
+    await Future.wait(targets.map((id) async {
       try {
-        final content = await widget.api.fetchChapterContent(next);
-        if (mounted) _cacheChapter(next, content);
+        final content = await widget.api.fetchChapterContent(id);
+        if (mounted) _cacheChapter(id, content);
       } catch (_) {
         // Prefetch không bắt buộc — lỗi thì thôi, "Sau" vẫn hoạt động bình thường.
       }
-    }
-    if (prev != null && !_contentCache.containsKey(prev)) {
-      try {
-        final content = await widget.api.fetchChapterContent(prev);
-        if (mounted) _cacheChapter(prev, content);
-      } catch (_) {}
-    }
+    }));
   }
 
   /// Nạp epub đã tải (nếu có) trong isolate để không giật khung hình. Manifest
@@ -257,19 +283,25 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   /// Dựng lại [ChapterContent] từ epub cho chương [id], `null` nếu chưa tải.
-  ChapterContent? _offlineChapter(String id) {
+  ///
+  /// Giải mã xhtml chương (regex quét toàn bộ html) là CPU nặng theo từng chương
+  /// — chạy trong isolate để không giật khung hình khi mở chương offline.
+  Future<ChapterContent?> _offlineChapter(String id) async {
     final loaded = _offline;
     if (loaded == null) return null;
     for (final c in loaded.manifest.chapters) {
       if (c.id != id || !c.downloaded) continue;
       final xhtml = loaded.chapters[c.index];
       if (xhtml == null) return null;
+      final paragraphs = await Isolate.run(
+        () => EpubBuilder.parseParagraphs(xhtml),
+      );
       return ChapterContent(
         id: id,
         bookId: loaded.manifest.bookId,
         name: c.name,
         index: c.index,
-        paragraphs: EpubBuilder.parseParagraphs(xhtml),
+        paragraphs: paragraphs,
         isLocked: c.locked,
       );
     }
@@ -311,8 +343,16 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
+  /// Rung nhẹ (nơi thiết bị hỗ trợ) khi lật trang — phản hồi vật lý cho thao
+  /// tác nối tiếp "Sau/Trước", đọc cảm giác nối mạch hơn. Bỏ qua lặng lẽ trên
+  /// máy không có haptic. Chạy bất đồng bộ, không chặn việc lật trang.
+  static void _pageTurnFeedback() {
+    HapticFeedback.lightImpact();
+  }
+
   void _goTo(String? id) {
     if (id == null) return;
+    _pageTurnFeedback(); // lật trang có xác nhận vật lý
     _keeper.flush(); // chốt tiến độ chương hiện tại trước khi rời đi
     // Chương đã có trong bộ nhớ đệm phiên (đọc rồi hoặc prefetch xong) thì hiện
     // ngay, không nháy khung xương: gắn nội dung luôn, rồi restore chỗ đọc sau.
@@ -332,19 +372,21 @@ class _ReaderPageState extends State<ReaderPage> {
           .recordReading(widget.book, id, cached.index)
           .catchError((_) {});
       unawaited(_keeper.restore(id));
+      // Duy trì mạch prefetch: nhảy tới chương đã cache thì kéo luôn chương kế
+      // tiếp (bỏ sót ở nhánh này sẽ làm lật chương toàn khung xương xen kẽ).
+      unawaited(_prefetchNeighbors());
       return;
     }
     _load();
   }
 
   Future<void> _openChapterList() async {
-    // Danh sách có thể chưa tải xong (hoặc lần trước lỗi) -> thử lại ngay lúc
-    // mở để nút không bị "chết", và báo rõ nếu vẫn không có.
-    if (_nav.isEmpty) {
+    // Đợi select-list đang tải (nếu có) để mục lục mở ra là có sẵn tên chương,
+    // không lấy bản chỉ-số rồi mới nháy tên. Nếu chưa có lần tải nào thì chạy
+    // ngay một lần ở đây cho nút không bị "chết".
+    if (_nav.isEmpty || _navFuture != null) {
       try {
-        final nav = await widget.api.fetchChapterSelectList(widget.book.id);
-        if (!mounted) return;
-        setState(() => _nav = nav);
+        await (_navFuture ?? _loadNav());
       } on ApiException catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(
@@ -360,6 +402,7 @@ class _ReaderPageState extends State<ReaderPage> {
       );
       return;
     }
+    if (!mounted) return; // sau await ở trên, cùng gap async
     final id = await showReaderChapterList(
       context,
       nav: _nav,
@@ -372,9 +415,15 @@ class _ReaderPageState extends State<ReaderPage> {
   void _openSettings() => showReaderSettings(
     context,
     settings: _settings,
-    onChanged: (next) {
-      widget.prefs.saveReaderSettings(next);
-      setState(() => _settings = next);
+    // Kéo slider: chỉ setState để thấy ngay cỡ chữ/giãn dòng mới — không ghi
+    // đĩa mỗi nấc (saveReaderSettings là I/O) để tránh giật khi lướt nhanh.
+    onChanged: (next) => setState(() => _settings = next),
+    // Nhả tay: lưu một lần + khôi phục vị trí đọc cho bố cục mới. Thiếu bước
+    // này thì đổi cỡ chữ giữa chương nhảy sang paragraph khác (giữ offset pixel
+    // cũ trong khi layout đã đổi).
+    onCommitted: () {
+      widget.prefs.saveReaderSettings(_settings);
+      unawaited(_keeper.restore(_chapterId));
     },
   );
 
@@ -386,60 +435,64 @@ class _ReaderPageState extends State<ReaderPage> {
     _keeper.useLayout(_settings.layoutSignature(_textWidth(context)));
     return Scaffold(
       backgroundColor: _t.bg,
-      appBar: AppBar(
-        backgroundColor: _t.bg,
-        foregroundColor: onBg,
-        surfaceTintColor: Colors.transparent,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.book.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: onBg),
-            ),
-            if (content != null)
-              Row(
+      appBar: _chromeVisible
+          ? AppBar(
+              backgroundColor: _t.bg,
+              foregroundColor: onBg,
+              surfaceTintColor: Colors.transparent,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      _chapterLabel(content),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.normal,
-                        color: onBg.withValues(alpha: 0.6),
-                      ),
-                    ),
+                  Text(
+                    widget.book.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, color: onBg),
                   ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder<double>(
-                    valueListenable: _keeper.ratio,
-                    builder: (context, p, _) => Text(
-                      '${(p * 100).round()}%',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: onBg.withValues(alpha: 0.5),
-                      ),
+                  if (content != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _chapterLabel(content),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.normal,
+                              color: onBg.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ValueListenableBuilder<double>(
+                          valueListenable: _keeper.ratio,
+                          builder: (context, p, _) => Text(
+                            '${(p * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: onBg.withValues(alpha: 0.5),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
                 ],
               ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Cài đặt hiển thị',
-            onPressed: _openSettings,
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
+              actions: [
+                IconButton(
+                  tooltip: 'Cài đặt hiển thị',
+                  onPressed: _openSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ],
+            )
+          : null,
       body: _buildBody(content),
-      bottomNavigationBar: content == null ? null : _navBar(),
+      bottomNavigationBar: content == null || !_chromeVisible
+          ? null
+          : _navBar(),
     );
   }
 
@@ -459,40 +512,82 @@ class _ReaderPageState extends State<ReaderPage> {
             : 'Chương chưa có nội dung.',
       );
     }
-    return Scrollbar(
-      controller: _scroll,
-      child: ContentWidth(
-        maxWidth: _columnWidth,
-        child: ListView.builder(
+    // TextStyle title/đoạn văn đắt (mỗi cái gọi font.apply) — hoist lên để tính
+    // một lần mỗi rebuild thay vì trong itemBuilder (chương dài = hàng trăm lần
+    // dựng lại TextStyle thừa cho từng paragraph).
+    final titleStyle = _settings.titleStyle;
+    final paragraphStyle = _settings.paragraphStyle;
+    // Vùng "lật trang": chạm trái 1/4 màn hình về chương trước, phải 1/4 về
+    // chương sau. Chỉ kích hoạt khi đọc nội dung thật; không chặn cuộn dọc vì
+    // GestureDetector chỉ khai onTap (không tham gia drag arena).
+    // SafeArea bọc cả vùng chạm lẫn nội dung: khi ẩn AppBar thì đọc vẫn nằm
+    // trong vùng an toàn (không chui xuống notch / status bar / thanh hệ thống).
+    return SafeArea(
+      child: Stack(
+      children: [
+        Scrollbar(
           controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(
-            _columnPadding,
-            12,
-            _columnPadding,
-            40,
-          ),
-          itemCount: content.paragraphs.length + 1,
-          itemBuilder: (context, i) {
-            if (i == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Text(
-                  content.name.isEmpty
-                      ? 'Chương ${content.index}'
-                      : content.name,
-                  style: _settings.titleStyle,
-                ),
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 18),
-              child: Text(
-                content.paragraphs[i - 1],
-                style: _settings.paragraphStyle,
+          child: ContentWidth(
+            maxWidth: _columnWidth,
+            child: ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(
+                _columnPadding,
+                12,
+                _columnPadding,
+                40,
               ),
-            );
-          },
+              itemCount: content.paragraphs.length + 1,
+              itemBuilder: (context, i) {
+                if (i == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Text(
+                      content.name.isEmpty
+                          ? 'Chương ${content.index}'
+                          : content.name,
+                      style: titleStyle,
+                    ),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Text(
+                    content.paragraphs[i - 1],
+                    style: paragraphStyle,
+                  ),
+                );
+              },
+            ),
+          ),
         ),
+        _TapZone(
+          alignment: Alignment.centerLeft,
+          widthFactor: 0.25,
+          icon: Icons.chevron_left,
+          iconColor: _t.text,
+          onTap: () => _goTo(_prevId),
+        ),
+        // Vùng chạm giữa 50% màn: bật/tắt thanh công cụ. Không đụng hai vùng
+        // 25% mép nên việc lật trang vẫn nguyên. Ẩn/hiện không đổi bề rộng cột
+        // chữ nên chỗ đọc dở (pixel) giữ nguyên — không phá vỡ tính vị trí.
+        // Vùng chạm giữa hoàn toàn "vô hình" (icon trong suốt) — chỉ là nút bật/
+        // tắt thanh công cụ, không vẽ gì nổi giữa văn bản gây nhiễu khi đọc.
+        _TapZone(
+          alignment: Alignment.center,
+          widthFactor: 0.5,
+          icon: Icons.unfold_more,
+          iconColor: Colors.transparent,
+          onTap: _toggleChrome,
+        ),
+        _TapZone(
+          alignment: Alignment.centerRight,
+          widthFactor: 0.25,
+          icon: Icons.chevron_right,
+          iconColor: _t.text,
+          onTap: () => _goTo(_nextId),
+        ),
+      ],
       ),
     );
   }
@@ -547,6 +642,52 @@ class _ReaderPageState extends State<ReaderPage> {
 /// Khung xương cho nội dung chương lúc đang tải — vài dòng văn giả theo độ rộng
 /// khác nhau, tông theo nền trình đọc ([onBg] = màu chữ bị làm trong suốt) để
 /// không lệch với nền văn bản sáng/tối của người dùng.
+/// Vùng bấm vô hình phủ lên nội dung chương để lật trang. Chỉ nhận tap đơn,
+/// không tham gia nhận diện kéo/rê nên **không làm hỏng cuộn dọc**. Khi không
+/// có chương trước/sau thì bấm cũng vô hại (no-op). Có icon nhỏ mờ ở mép báo
+/// hướng khi không đọc (hiển thị nhẹ, không chặn nội dung).
+class _TapZone extends StatelessWidget {
+  final Alignment alignment;
+  final double widthFactor;
+  final IconData icon;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  const _TapZone({
+    required this.alignment,
+    required this.widthFactor,
+    required this.icon,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: FractionallySizedBox(
+        widthFactor: widthFactor,
+        heightFactor: 1,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: onTap,
+          child: Align(
+            alignment: alignment,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(
+                icon,
+                size: 22,
+                color: iconColor.withValues(alpha: 0.28),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReaderSkeleton extends StatelessWidget {
   final Color onBg;
   const _ReaderSkeleton({required this.onBg});

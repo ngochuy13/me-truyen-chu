@@ -38,7 +38,6 @@ dependencies:
   encrypt: ^5.0.3
   crypto: ^3.0.7
   shared_preferences: ^2.5.5
-  google_fonts: ^8.2.0
   webview_flutter: ^4.7.0
   archive: ^4.0.9
   connectivity_plus: ^7.3.1
@@ -85,12 +84,36 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Font đọc mặc định bundle sẵn -> mở đọc là có ngay, không tải mạng, đúng font
-  # cả khi offline. (Variable font: Flutter tự map fontWeight qua trục 'wght'.)
+  # Font đọc bundle sẵn trong assets -> mở đọc là có ngay, không tải mạng, đúng
+  # font cả khi offline. (Variable font: Flutter tự map fontWeight qua trục
+  # 'wght'.) Các font này từng đi qua google_fonts (tải mạng runtime) — giờ nhúng
+  # thẳng, bỏ chờ mạng + chạy offline. Lora/Inter/Nunito/Merriweather là variable
+  # 1-3 trục; BeVietnamPro là static nên khai đủ 4 trọng số thường dùng.
   fonts:
     - family: NotoSerif
       fonts:
         - asset: assets/fonts/NotoSerif.ttf
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf
+    - family: Merriweather
+      fonts:
+        - asset: assets/fonts/Merriweather.ttf
+    - family: BeVietnamPro
+      fonts:
+        - asset: assets/fonts/BeVietnamPro-Regular.ttf
+        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BeVietnamPro-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

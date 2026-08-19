@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../models/epub_settings.dart';
 import '../../services/epub/epub_download_service.dart';
 import '../../services/source/source_registry.dart';
+import '../../widgets/status_views.dart';
 
 /// Một truyện đã tải về máy (đọc từ thư mục epub).
 class DownloadedBook {
@@ -261,7 +262,12 @@ class DownloadedSection extends StatelessWidget {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (books.isEmpty)
-          _Muted('Chưa có truyện nào được tải về thư mục này.')
+          const EmptyView(
+            compact: true,
+            icon: Icons.download_for_offline_outlined,
+            message: 'Chưa có truyện nào được tải về.',
+            hint: 'Mở một truyện và bật "Tự tải EPUB" trong cài đặt tải xuống.',
+          )
         else
           for (final b in books)
             _DownloadedTile(

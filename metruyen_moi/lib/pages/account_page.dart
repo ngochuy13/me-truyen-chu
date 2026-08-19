@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';
@@ -62,9 +63,10 @@ class _ProfileHeader extends StatelessWidget {
             radius: 30,
             backgroundColor: palette.accentMuted,
             backgroundImage: hasAvatar
-                ? ResizeImage(
-                    NetworkImage(user.avatar!),
-                    width: decodeWidth(context, 60),
+                ? CachedNetworkImageProvider(
+                    user.avatar!,
+                    maxWidth: decodeWidth(context, 60),
+                    errorListener: (_) {},
                   )
                 : null,
             child: hasAvatar
@@ -303,6 +305,8 @@ class _LoginFormState extends State<_LoginForm> {
                     prefixIcon: const Icon(Icons.lock_outline),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
+                      tooltip:
+                          _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
                       icon: Icon(
                         _obscure ? Icons.visibility : Icons.visibility_off,
                       ),

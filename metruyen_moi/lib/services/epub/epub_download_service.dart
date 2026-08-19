@@ -216,7 +216,9 @@ class EpubDownloadService {
     final sourceId = api.source.id;
     final file = _store.epubFile(Directory(settings.path), book.name, book.id);
 
-    final loaded = await _store.load(file);
+    // Load epub cũ: inflate toàn bộ zip + decode từng chương xhtml là CPU nặng —
+    // chạy isolate như đường mở ebook (reader_page) để không đơ UI khi nối tải.
+    final loaded = await Isolate.run(() => _store.load(file));
     final manifest = loaded?.manifest ?? EpubManifest.fresh(sourceId, book);
     final bodies = loaded?.chapters ?? <int, String>{};
     Uint8List? cover = loaded?.coverBytes;

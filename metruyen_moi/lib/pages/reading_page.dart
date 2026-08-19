@@ -4,6 +4,7 @@ import '../models/reading.dart';
 import '../services/auth.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
@@ -16,11 +17,16 @@ class ReadingPage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
   final AuthController auth;
+
+  /// Bấm vào (mở lại tab "Đang đọc") -> revalidate ngầm giữ list cũ thay vì dựng
+  /// lại cả State (mất vị trí cuộn). `null` thì chỉ tải khi vào trang lần đầu.
+  final Listenable? refreshTrigger;
   const ReadingPage({
     super.key,
     required this.api,
     required this.prefs,
     required this.auth,
+    this.refreshTrigger,
   });
 
   @override
@@ -47,13 +53,42 @@ class _ReadingPageState extends State<ReadingPage> {
     widget.auth.addListener(_onAuthChanged);
     // Luôn nạp: chưa đăng nhập thì facade trả lịch sử đọc cục bộ.
     _loadMore();
+    // Bấm vào tab -> revalidate ngầm giữ list + vị trí cuộn hiện có.
+    widget.refreshTrigger?.addListener(_onRefreshTriggered);
   }
 
   @override
   void dispose() {
+    widget.refreshTrigger?.removeListener(_onRefreshTriggered);
     widget.auth.removeListener(_onAuthChanged);
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onRefreshTriggered() {
+    if (mounted) _revalidate();
+  }
+
+  /// Revalidate ngầm: giữ nguyên danh sách đang hiển thị và vị trí cuộn, chỉ
+  /// làm mới dữ liệu phía sau. Khác [_refresh] (kéo tay) — không clear list đầu
+  /// tiên nên không nháy khung xương lẫn không nhảy lên đầu trang.
+  Future<void> _revalidate() async {
+    final generation = ++_generation;
+    try {
+      final list = await widget.api.fetchReadings(page: 1);
+      if (!_current(generation)) return;
+      setState(() {
+        _readings
+          ..clear()
+          ..addAll(list);
+        _page = 2;
+        _hasMore = list.isNotEmpty;
+        _error = null;
+        _loading = false; // nhả nếu lượt load đang chạy (đã bị generation này thay thế)
+      });
+    } on ApiException catch (e) {
+      if (_current(generation)) setState(() => _error = e.message);
+    }
   }
 
   /// Đăng nhập lẫn đăng xuất đều đổi nguồn của danh sách (máy chủ <-> cục bộ),
@@ -97,6 +132,11 @@ class _ReadingPageState extends State<ReadingPage> {
       if (_current(generation)) setState(() => _error = e.message);
     } finally {
       if (_current(generation)) setState(() => _loading = false);
+    }
+    // Nạp sẵn bìa số dòng đầu vào cache (cùng cache AppCover dùng) để cuộn tới
+    // là hiện ngay, không nháy placeholder — đồng bộ với Home/Search.
+    if (mounted && _current(generation)) {
+      prefetchCovers(_readings.take(8).map((r) => r.book).toList());
     }
   }
 

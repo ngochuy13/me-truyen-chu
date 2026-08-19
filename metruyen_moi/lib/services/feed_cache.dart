@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,11 +37,18 @@ class FeedCache {
       _sp ??= await SharedPreferences.getInstance();
 
   /// Đọc cache cho nguồn [sourceId] + bộ lọc [f]. `null` nếu chưa có.
+  ///
+  /// Giải mã JSON + dựng [CachedFeed] toàn danh sách (chục/hàng trăm truyện)
+  /// chạy trong isolate riêng — mở app không làm nghẽn UI thread ở payload feed
+  /// to nhất, giúp render cache cũ ngay ở frame đầu thật mượt.
   Future<CachedFeed?> read(String sourceId, StoryFilter f) async {
     final raw = (await _prefs).getString(_key(sourceId, f));
     if (raw == null) return null;
     try {
-      return CachedFeed.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      // Chỉ chuỗi (serializable) qua biên giới isolate; parse xong trả về object.
+      return await Isolate.run(() => CachedFeed.fromJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      ));
     } catch (_) {
       return null; // dữ liệu hỏng -> coi như chưa có
     }
@@ -58,7 +66,10 @@ class FeedCache {
       categories: categories,
     );
     try {
-      await (await _prefs).setString(_key(sourceId, f), jsonEncode(cached.toJson()));
+      // Encode toàn bộ danh sách ra JSON cũng tốn CPU — chạy isolate để không
+      // đơ UI ở lần tải nền đầu tiên (payload feed có thể lớn).
+      final json = await Isolate.run(() => jsonEncode(cached.toJson()));
+      await (await _prefs).setString(_key(sourceId, f), json);
     } catch (_) {
       // Không ghi được cache cũng chẳng sao — chỉ mất phần "mở nhanh".
     }

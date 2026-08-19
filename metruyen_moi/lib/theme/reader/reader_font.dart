@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Một lựa chọn font cho trình đọc.
-///
-/// [apply] gọi thẳng hàm của `google_fonts` thay vì tra tên bằng chuỗi — sai
-/// tên font là lỗi biên dịch chứ không phải lỗi lúc chạy.
 class ReaderFont {
   /// Khoá bền dùng để lưu — **không đổi** sau khi phát hành.
   final String id;
@@ -14,14 +10,16 @@ class ReaderFont {
   const ReaderFont({required this.id, required this.name, required this.apply});
 }
 
-/// Font hệ thống + Noto Serif (mặc định) có sẵn trong máy: mở là đọc được
-/// ngay, không tải mạng, đúng font cả khi offline. Các font còn lại `google_fonts`
-/// tải về khi chọn rồi nhớ lại, và đều có dấu tiếng Việt đầy đủ.
+/// Font hệ thống + các font đọc được **bundle sẵn trong assets** (xem pubspec
+/// `flutter.fonts`): mở là đọc được ngay, không tải mạng, đúng font cả khi
+/// offline. Trước đây những font này đi qua `google_fonts` tải runtime — giờ
+/// nhúng thẳng nên bỏ cả việc chờ mạng lẫn phụ thuộc mạng khi đổi font.
+/// Variable font (Lora/Inter/Nunito/Merriweather) Flutter tự map `fontWeight`
+/// sang trục `wght`; BeVietnamPro khai 4 trọng số tĩnh.
 /// Mặc định: serif cho ra cảm giác đọc sách giấy.
 final kDefaultReaderFont = ReaderFont(
   id: 'noto-serif',
   name: 'Noto Serif',
-  // Bundle sẵn trong assets (xem pubspec) -> không qua google_fonts/mạng.
   apply: (base) => base.copyWith(fontFamily: 'NotoSerif'),
 );
 
@@ -31,27 +29,27 @@ final kReaderFonts = <ReaderFont>[
   ReaderFont(
     id: 'lora',
     name: 'Lora',
-    apply: (base) => GoogleFonts.lora(textStyle: base),
+    apply: (base) => base.copyWith(fontFamily: 'Lora'),
   ),
   ReaderFont(
     id: 'merriweather',
     name: 'Merriweather',
-    apply: (base) => GoogleFonts.merriweather(textStyle: base),
+    apply: (base) => base.copyWith(fontFamily: 'Merriweather'),
   ),
   ReaderFont(
     id: 'be-vietnam-pro',
     name: 'Be Vietnam Pro',
-    apply: (base) => GoogleFonts.beVietnamPro(textStyle: base),
+    apply: (base) => base.copyWith(fontFamily: 'BeVietnamPro'),
   ),
   ReaderFont(
     id: 'inter',
     name: 'Inter',
-    apply: (base) => GoogleFonts.inter(textStyle: base),
+    apply: (base) => base.copyWith(fontFamily: 'Inter'),
   ),
   ReaderFont(
     id: 'nunito',
     name: 'Nunito',
-    apply: (base) => GoogleFonts.nunito(textStyle: base),
+    apply: (base) => base.copyWith(fontFamily: 'Nunito'),
   ),
 ];
 

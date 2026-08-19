@@ -98,6 +98,9 @@ class StoryPosterCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final url = story.poster.cover ?? story.poster.list;
+    // Tính một lần rồi dùng cho cả điều kiện hiện + dòng ngày — tránh gọi lại
+    // tileDate() lần thứ hai trong cùng một build.
+    final date = story.tileDate(published: preferPublished);
     return GlassCard(
       onTap: onTap,
       clip: true,
@@ -187,7 +190,7 @@ class StoryPosterCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (story.tileDate(published: preferPublished) != null) ...[
+                  if (date != null) ...[
                     const SizedBox(height: 4),
                     Row(
                       children: [
@@ -201,7 +204,7 @@ class StoryPosterCard extends StatelessWidget {
                         const SizedBox(width: 3),
                         Expanded(
                           child: Text(
-                            timeAgo(story.tileDate(published: preferPublished)),
+                            timeAgo(date),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(

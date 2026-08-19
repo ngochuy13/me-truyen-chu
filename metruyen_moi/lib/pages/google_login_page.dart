@@ -92,6 +92,7 @@ class _GoogleLoginPageState extends State<_GoogleLoginPage> {
       appBar: AppBar(
         title: const Text('Đăng nhập bằng Google'),
         leading: IconButton(
+          tooltip: 'Đóng',
           icon: const Icon(Icons.close),
           onPressed: () => _finish(null),
         ),

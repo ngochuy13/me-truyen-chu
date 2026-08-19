@@ -51,6 +51,11 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
   late final AuthController _auth;
   int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển nguồn
 
+  /// Sống ngoài RootShell (vốn bị dựng lại khi đổi nguồn) nên snackbar báo nguồn
+  /// mới không biến mất ngay sau khi remount toàn app.
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
   @override
   void initState() {
     super.initState();
@@ -73,8 +78,22 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
       _api.onSourceChanged = () {
         EpubDownloadService.instance.cancelAll(); // bookId thuộc nguồn cũ
+        // Bìa thuộc nguồn cũ -> thải memory cache để đổi nguồn không hiện lẫn
+        // ảnh cũ một frame, và giải phóng RAM cho bìa nguồn mới. Disk cache
+        // (cached_network_image) khoá theo URL nên tự lo, không cần đụng.
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
         _auth.reloadForSource();
-        if (mounted) setState(() => _epoch++);
+        if (mounted) {
+          setState(() => _epoch++);
+          // Snackbar treo ở MaterialApp — sống sót qua remount RootShell nên
+          // người dùng thấy rõ "đã đổi nguồn" thay vì app lặng lẽ reset.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _messengerKey.currentState?.showSnackBar(SnackBar(
+              content: Text('Đã chuyển sang nguồn "${_api.source.label}".'),
+            ));
+          });
+        }
       };
       _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu
     });
@@ -105,6 +124,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
     return MaterialApp(
       title: 'Mê Truyện Chữ',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       scrollBehavior: const AppScrollBehavior(),
@@ -160,7 +180,10 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int _index = 0;
-  int _readingRefresh = 0; // đổi key để tải lại "Đang đọc" khi mở tab
+
+  /// Bấm vào tab "Đang đọc" -> ReadingPage revalidate ngầm giữ list + scroll
+  /// (thay cho đổi key cũ: dựng lại cả State -> mất vị trí cuộn, flash skeleton).
+  final ValueNotifier<int> _readingRefresh = ValueNotifier(0);
   final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
 
   /// Hai tab này cần đăng nhập (Đang đọc, Tài khoản).
@@ -173,8 +196,8 @@ class _RootShellState extends State<RootShell> {
       widget.auth.restore();
     }
     setState(() {
-      // Mở lại tab "Đang đọc" -> tải mới để thấy truyện vừa đọc.
-      if (i == 1 && _index != 1) _readingRefresh++;
+      // Mở lại tab "Đang đọc" -> revalidate ngầm để thấy truyện vừa đọc.
+      if (i == 1 && _index != 1) _readingRefresh.value++;
       _built.add(i);
       _index = i;
     });
@@ -203,15 +226,21 @@ class _RootShellState extends State<RootShell> {
   Widget _pageAt(int i) => switch (i) {
     0 => HomePage(api: widget.api, prefs: widget.prefs),
     1 => ReadingPage(
-      key: ValueKey(_readingRefresh),
       api: widget.api,
       prefs: widget.prefs,
       auth: widget.auth,
+      refreshTrigger: _readingRefresh,
     ),
     2 => AccountPage(auth: widget.auth, api: widget.api),
     3 => SourcePage(api: widget.api, prefs: widget.prefs),
     _ => DownloadPage(api: widget.api, prefs: widget.prefs),
   };
+
+  @override
+  void dispose() {
+    _readingRefresh.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

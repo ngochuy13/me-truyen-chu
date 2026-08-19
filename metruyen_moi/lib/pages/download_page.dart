@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -61,28 +62,35 @@ class _DownloadPageState extends State<DownloadPage> {
 
   Future<void> _loadList() async {
     setState(() => _loadingList = true);
-    final books = <DownloadedBook>[];
-    final dir = Directory(_settings.path);
-    if (await dir.exists()) {
-      const store = EpubStore();
-      await for (final e in dir.list()) {
-        if (e is! File || !e.path.toLowerCase().endsWith('.epub')) continue;
-        final m = await store.readManifest(e);
-        if (m == null) continue;
-        books.add(DownloadedBook(
-          title: m.title,
-          author: m.author,
-          bookId: m.bookId,
-          source: m.source,
-          coverUrl: m.coverUrl,
-          done: m.doneCount,
-          total: m.totalCount,
-          path: e.path,
-          sizeBytes: await e.length(),
-        ));
+    // Đọc thư mục + giải nén manifest (inflate cả file) về chạy ngoài main
+    // isolate — đúng chuỗi nối tiếp qua từng .epub, nhiều file lớn thì jank UI.
+    final books = await Isolate.run(() {
+      final result = <DownloadedBook>[];
+      final dir = Directory(_settings.path);
+      if (dir.existsSync()) {
+        const store = EpubStore();
+        for (final e in dir.listSync()) {
+          if (e is! File || !e.path.toLowerCase().endsWith('.epub')) continue;
+          final m = store.readManifestSync(e);
+          if (m == null) continue;
+          result.add(DownloadedBook(
+            title: m.title,
+            author: m.author,
+            bookId: m.bookId,
+            source: m.source,
+            coverUrl: m.coverUrl,
+            done: m.doneCount,
+            total: m.totalCount,
+            path: e.path,
+            sizeBytes: e.lengthSync(),
+          ));
+        }
       }
-    }
-    books.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+      result.sort(
+        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      );
+      return result;
+    });
     if (mounted) {
       setState(() {
         _downloaded = books;
@@ -188,7 +196,11 @@ class _DownloadPageState extends State<DownloadPage> {
       _snack('Truyện thuộc nguồn "$label" — đổi sang nguồn đó để đọc.');
       return;
     }
-    final manifest = await const EpubStore().readManifest(File(book.path));
+    // Đọc + giải nén manifest về chạy ngoài main isolate (inflate cả file +
+    // jsonDecode) — khoảnh khắc này đang chờ mở reader, đừng nghẽn frame UI.
+    final manifest = await Isolate.run(
+      () => const EpubStore().readManifestSync(File(book.path)),
+    );
     final done =
         manifest?.chapters.where((c) => c.downloaded).toList() ?? const [];
     if (!mounted) return;

@@ -264,7 +264,7 @@ class _DetailPageState extends State<DetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _LeftHeader(story: _story),
+          RepaintBoundary(child: _LeftHeader(story: _story)),
           _StatsRow(story: _story, loading: _loadingDetail),
           if (_detailError != null)
             _DetailErrorBanner(
@@ -324,7 +324,7 @@ class _DetailPageState extends State<DetailPage> {
             );
           },
         ),
-        background: _HeaderBackground(story: _story),
+        background: RepaintBoundary(child: _HeaderBackground(story: _story)),
       ),
     );
   }
@@ -409,11 +409,18 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget? _readBar() {
-    if (_chapters.isEmpty && _progress == null) return null;
+    // Có gì đó để đọc thì dựng bar ngay (không chờ chapters về để pop-in dời
+    // layout). Đang tải chapters thì hiện skeleton đúng tầm 2 nút — không nhảy
+    // chiều cao khi nút đọc thật tới.
+    final loading = _chapters.isEmpty && _loadingChapters;
+    final empty = _chapters.isEmpty && !_loadingChapters;
+    if (empty && _progress == null) return null;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: _readActions(),
+        child: loading
+            ? const _ReadBarSkeleton()
+            : _readActions(),
       ),
     );
   }
@@ -438,7 +445,11 @@ class _HeaderBackground extends StatelessWidget {
             placeholderIconSize: 40,
           ),
         BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          // Blur toàn màn hình là nguồn drop-frame chính khi cuộn header pinned
+          // (BackdropFilter phải composite toàn vùng). Giảm sigma 24 -> 10 để
+          // mượt trên máy yếu mà mắt thường khó thấy khác biệt — blur nhẹ cảm
+          // nhận được vì phía sau là ảnh bìa cùng một sắc.
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: Container(color: Colors.black.withValues(alpha: 0.35)),
         ),
         DecoratedBox(
@@ -550,7 +561,10 @@ class _LeftHeader extends StatelessWidget {
                   placeholderIconSize: 40,
                 ),
               BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                // Cùng lý do với _HeaderBackground: blur 30 trên vùng header
+                // desktop rộng đắt nhất page này. Hạ sigma cho cuộn/đổi chương
+                // mượt, mất mát thị giác không đáng kể.
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                 child: Container(color: Colors.black.withValues(alpha: 0.4)),
               ),
               DecoratedBox(
@@ -889,6 +903,24 @@ class _ChapterListSkeleton extends StatelessWidget {
         SizedBox(height: 12),
         SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
         SizedBox(height: 12),
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+      ],
+    );
+  }
+}
+
+/// Khung xương cho thanh đọc dưới trang chi tiết lúc chapters đang tải — giữ
+/// nguyên chiều cao 2-nút để khi nút đọc thật tới thì layout không nhảy.
+class _ReadBarSkeleton extends StatelessWidget {
+  const _ReadBarSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: const [
+        SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SizedBox(height: 8),
         SkeletonBox(height: 46, borderRadius: BorderRadius.all(Radius.circular(8))),
       ],
     );

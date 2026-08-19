@@ -75,25 +75,60 @@ class AppCover extends StatelessWidget {
       iconSize: placeholderIconSize,
     );
     if (!_usable) return placeholder;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: CachedNetworkImage(
-          imageUrl: url!,
+    // Có width tường minh (tile danh sách, lưới, related...) thì decode thẳng từ
+    // nó — không cần LayoutBuilder đo kích thước (một layout pass thừa cho TỪNG
+    // bìa mỗi lần build). Chỉ khi width null (cha chỉ định bằng AspectRatio như
+    // hero / lưới desktop) mới bọc LayoutBuilder để đo cỡ ô thật mà decode đúng.
+    Widget image = _cover(
+      image: _image(
+        placeholder,
+        decodeWidth(context, width ?? 200),
+      ),
+    );
+    if (width == null) {
+      image = LayoutBuilder(
+        builder: (context, constraints) {
+          final maxW = constraints.maxWidth;
+          return _cover(
+            image: _image(
+              placeholder,
+              decodeWidth(context, maxW.isFinite ? maxW : 200),
+            ),
+          );
+        },
+      );
+    }
+    return image;
+  }
+
+  /// Thân bìa: RepaintBoundary cô lập từng bìa, lưới cuộn thì frame nào chỉ
+  /// repaint bìa đổi chứ không repaint cả dãy — đỡ công vẽ khi cuộn nhanh.
+  Widget _cover({required Widget image}) {
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: SizedBox(
           width: width,
           height: height,
-          fit: fit,
-          // Decode đúng cỡ hiển thị (giữ nguyên tinh thần cacheWidth cũ).
-          memCacheWidth: decodeWidth(context, width ?? 200),
-          maxWidthDiskCache: decodeWidth(context, width ?? 200),
-          placeholder: (_, _) => placeholder,
-          errorWidget: (_, _, _) => placeholder,
-          fadeInDuration: const Duration(milliseconds: 200),
-          fadeInCurve: Curves.easeOut,
+          child: image,
         ),
       ),
+    );
+  }
+
+  /// Ảnh bìa decode đúng cỡ hiển thị (giữ nguyên tinh thần cacheWidth cũ).
+  Widget _image(CoverPlaceholder placeholder, int decode) {
+    return CachedNetworkImage(
+      imageUrl: url!,
+      width: width,
+      height: height,
+      fit: fit,
+      memCacheWidth: decode,
+      maxWidthDiskCache: decode,
+      placeholder: (_, _) => placeholder,
+      errorWidget: (_, _, _) => placeholder,
+      fadeInDuration: const Duration(milliseconds: 200),
+      fadeInCurve: Curves.easeOut,
     );
   }
 }

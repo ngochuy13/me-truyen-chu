@@ -19,12 +19,29 @@ int decodeWidth(BuildContext context, double logicalWidth, {int cap = 720}) {
 /// Prefetch các bìa "gần đầu" [stories] (hero + dòng đầu thấy ngay khi mở),
 /// decode đúng cỡ hiển thị nhỏ — đỡ RAM + thời gian decode so với full-res.
 /// Fire-and-forget: nuốt mọi lỗi vì đây chỉ là tối ưu, không được làm hỏng trang.
-void prefetchCovers(List<Story> stories, {int count = 10}) {
+///
+/// Mặc định lấy bìa to `cover ?? list` ở trần 720px — khớp AppCover / hero / lưới
+/// desktop / related. Màn hình danh sách mảnh (search) render `poster.list` cỡ
+/// nhỏ thì truyền [urlOf] + [width] để prefetch đúng biến thể đó, không tải thừa
+/// bản 720px cho một ô bìa bé.
+void prefetchCovers(
+  List<Story> stories, {
+  int count = 10,
+  int width = 720,
+  String? Function(Story)? urlOf,
+}) {
   if (stories.isEmpty) return;
-  final width = 250; // đủ cho bìa hero/dòng đầu cuộn thấy ngay
+  // Phải khớp trần decode của AppCover (xem decodeWidth) thì bìa lớn (hero/lưới
+  // desktop) render sau mới tái dùng đúng entry disk cache này — prefetch ở cỡ
+  // nhỏ hơn (250 trước đây) khiến hero decode 720px thì phải tải lại ảnh gốc.
+  final pick = urlOf ?? _preferCover;
   final stop = count.clamp(0, stories.length);
   for (var i = 0; i < stop; i++) {
-    final url = stories[i].poster.list;
+    // Hero, lưới desktop, related đều render `cover ?? list` (xem AppCover /
+    // StoryPosterCard / _HeroCard) — prefetch đúng URL đó thì bìa to mới đụng
+    // đúng entry cache, không phải tải lại ảnh gốc. Chỉ prefetch `list` trước
+    // đây khiến bìa to (hero/auto-advance) vẫn phải tải lại.
+    final url = pick(stories[i]);
     if (url == null || url.isEmpty) continue;
     // resolve() kích hoạt fetch + điền cache của cached_network_image (đúng
     // cache AppCover dùng). Giữ listener để ImageInfo decode xong nằm lại trong
@@ -40,3 +57,6 @@ void prefetchCovers(List<Story> stories, {int count = 10}) {
     );
   }
 }
+
+/// Bìa ưu tiên bản to — mặc định của [prefetchCovers], khớp hero/lưới/related.
+String? _preferCover(Story s) => s.poster.cover ?? s.poster.list;

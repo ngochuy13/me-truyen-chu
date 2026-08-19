@@ -75,6 +75,21 @@ class EpubStore {
     }
   }
 
+  /// Bản đồng bộ — cho đoạn chạy ngoài main isolate (duyệt thư mục tải xuống),
+  /// giải nén manifest + jsonDecode là CPU-heavy nên không nên chạy trên UI.
+  EpubManifest? readManifestSync(File file) {
+    try {
+      final archive = ZipDecoder().decodeBytes(file.readAsBytesSync());
+      final mf = archive.findFile(EpubBuilder.manifestPath);
+      if (mf == null) return null;
+      return EpubManifest.fromJson(
+        jsonDecode(utf8.decode(mf.content)) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> write(File file, List<int> bytes) async {
     await file.parent.create(recursive: true);
     final tmp = File('${file.path}.tmp');

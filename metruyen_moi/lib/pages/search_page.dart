@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
@@ -34,6 +35,10 @@ class _SearchPageState extends State<SearchPage> {
   bool _hasMore = false;
   String? _error;
 
+  /// Đánh dấu thế hệ tìm kiếm hiện tại: đổi từ khoá mới thì bump lên để mọi
+  /// request cũ của từ khoá cũ bị coi là hết hạn (bỏ kết quả + không ghi đè state).
+  int _generation = 0;
+
   @override
   void initState() {
     super.initState();
@@ -54,9 +59,10 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  /// Gõ phím -> chờ 350ms mới gọi API để khỏi spam mỗi ký tự.
+  /// Gõ phím -> chờ 350ms mới gọi API để khỏi spam mỗi ký tự. Cố ý KHÔNG
+  /// setState toàn body ở đây: nút xoá (suffix) tự cập nhật qua ListenableBuilder
+  /// theo _controller nên không phải dựng lại danh sách kết quả cho từng phím.
   void _onChanged(String value) {
-    setState(() {}); // cập nhật nút xoá ở suffix
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
   }
@@ -73,17 +79,25 @@ class _SearchPageState extends State<SearchPage> {
       _error = null;
     });
     if (q.isEmpty) return;
-    await _loadMore();
+    // Force: chạy ngay cả khi request cũ đang bay (đang _loading) để không bỏ
+    // mất từ khoá mới — request cũ bị thế hệ mới làm hết hạn, kết quả bị bỏ.
+    await _loadMore(force: true);
   }
 
-  Future<void> _loadMore() async {
-    if (_loading || !_hasMore || _query.isEmpty) return;
+  Future<void> _loadMore({bool force = false}) async {
+    // Cuộn tới đáy đang load rồi thì thôi (không duplicate request), trừ khi là
+    // lần tìm với từ khoá mới (force) — lúc đó phải chạy dù request cũ còn bay.
+    if (_loading && !force) return;
+    if (!_hasMore || _query.isEmpty) return;
+    // Bump thế hệ: mọi request cũ đang bay (từ khoá cũ) coi như hết hạn — bỏ kết
+    // quả lẫn không để finally của nó ghi đè _loading của lần tìm mới.
+    final generation = ++_generation;
     setState(() => _loading = true);
-    final queryAtCall = _query;
+    final pageAtCall = _page;
     try {
-      final list = await widget.api.searchStories(_query, page: _page);
-      // Kết quả của lần gõ cũ -> bỏ qua để không lẫn với từ khoá hiện tại.
-      if (!mounted || queryAtCall != _query) return;
+      final list = await widget.api.searchStories(_query, page: pageAtCall);
+      // Từ khoá đổi giữa chừng -> kết quả này thuộc lần tìm cũ, bỏ.
+      if (!_current(generation)) return;
       final fresh = list.where((s) => _ids.add(s.id)).toList();
       setState(() {
         _results.addAll(fresh);
@@ -91,12 +105,26 @@ class _SearchPageState extends State<SearchPage> {
         _page++;
         _error = null;
       });
+      // Nạp sẵn bìa vài kết quả đầu vào cache để hiện ngay khi cuộn, không nháy
+      // placeholder phía trên danh sách vừa trả về. Kết quả render thành ô bìa
+      // nhỏ (StoryListTile dùng poster.list) nên prefetch đúng biến thể nhỏ đó,
+      // khỏi tải thừa bản 720px cho một bìa bẻ.
+      prefetchCovers(
+        fresh,
+        count: 8,
+        width: 198,
+        urlOf: (s) => s.poster.list,
+      );
     } on ApiException catch (e) {
-      if (mounted && queryAtCall == _query) setState(() => _error = e.message);
+      if (_current(generation)) setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      // Chỉ request mới nhất được xoá cờ loading; request cũ bị hết hạn thì để
+      // nguyên (loading đã được request mới đặt lại cho chính nó).
+      if (_current(generation)) setState(() => _loading = false);
     }
   }
+
+  bool _current(int generation) => mounted && generation == _generation;
 
   void _openDetail(Story story) {
     Navigator.of(context).push(
@@ -126,12 +154,18 @@ class _SearchPageState extends State<SearchPage> {
           decoration: InputDecoration(
             hintText: 'Tìm truyện theo tên...',
             border: InputBorder.none,
-            suffixIcon: _controller.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: _clear,
-                  ),
+            // Nút xoá chỉ theo text của ô nhập — tách qua ListenableBuilder để
+            // gõ phím không kéo dựng lại danh sách kết quả bên dưới.
+            suffixIcon: ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => _controller.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      tooltip: 'Xoá từ khoá',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: _clear,
+                    ),
+            ),
           ),
         ),
       ),
@@ -163,6 +197,8 @@ class _SearchPageState extends State<SearchPage> {
       child: ListView.separated(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        // Cuộn là tắt bàn phím — còn máy nhìn kết quả, không bị phím che.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         itemCount: _results.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, i) {

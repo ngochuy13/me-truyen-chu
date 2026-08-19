@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/story.dart';
 import '../services/api_types.dart';
+import '../utils/image_cache.dart';
 import 'story_list_tile.dart';
 import 'story_section.dart';
 
@@ -53,6 +54,8 @@ class _RelatedStoriesState extends State<RelatedStories> {
       setState(() {
         _stories = list.where((s) => s.id != widget.excludeId).toList();
       });
+      // Prefetch bìa dải related để kéo ngang là thấy ngay, không nháy placeholder.
+      prefetchCovers(_stories, count: 8);
     } on ApiException {
       // Ẩn dải, giữ nguyên phần còn lại của trang.
     }
