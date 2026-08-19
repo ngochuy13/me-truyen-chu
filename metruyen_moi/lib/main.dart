@@ -89,9 +89,11 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
           // Snackbar treo ở MaterialApp — sống sót qua remount RootShell nên
           // người dùng thấy rõ "đã đổi nguồn" thay vì app lặng lẽ reset.
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            _messengerKey.currentState?.showSnackBar(SnackBar(
-              content: Text('Đã chuyển sang nguồn "${_api.source.label}".'),
-            ));
+            _messengerKey.currentState?.showSnackBar(
+              SnackBar(
+                content: Text('Đã chuyển sang nguồn "${_api.source.label}".'),
+              ),
+            );
           });
         }
       };
@@ -179,12 +181,16 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> {
-  int _index = 0;
+  // TAM THOI DE DEBUG - se revert
+  static const _startTab = int.fromEnvironment('startTab');
+  int _index = _startTab;
 
   /// Bấm vào tab "Đang đọc" -> ReadingPage revalidate ngầm giữ list + scroll
   /// (thay cho đổi key cũ: dựng lại cả State -> mất vị trí cuộn, flash skeleton).
   final ValueNotifier<int> _readingRefresh = ValueNotifier(0);
-  final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
+  final Set<int> _built = {
+    _startTab,
+  }; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
 
   /// Hai tab này cần đăng nhập (Đang đọc, Tài khoản).
   static const _needsAuth = {1, 2};
@@ -195,12 +201,16 @@ class _RootShellState extends State<RootShell> {
     if (_needsAuth.contains(i) && widget.auth.canRetryRestore) {
       widget.auth.restore();
     }
+    // Mở lại tab "Đang đọc" -> revalidate ngầm để thấy truyện vừa đọc.
+    // Tính TRƯỚC setState: `_readingRefresh.value++` bắn notifyListeners đồng bộ,
+    // để trong updater là chạy side effect giữa lúc dựng lại state (updater còn
+    // chạy hai lần dưới StrictMode) — tách ra cho mạch rõ và không dội đôi.
+    final revalidateReading = i == 1 && _index != 1;
     setState(() {
-      // Mở lại tab "Đang đọc" -> revalidate ngầm để thấy truyện vừa đọc.
-      if (i == 1 && _index != 1) _readingRefresh.value++;
       _built.add(i);
       _index = i;
     });
+    if (revalidateReading) _readingRefresh.value++;
   }
 
   static const _destinations = [
@@ -211,16 +221,8 @@ class _RootShellState extends State<RootShell> {
       label: 'Đang đọc',
     ),
     (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
-    (
-      icon: Icons.storage_outlined,
-      active: Icons.storage,
-      label: 'Nguồn truyện',
-    ),
-    (
-      icon: Icons.download_outlined,
-      active: Icons.download,
-      label: 'Tải xuống',
-    ),
+    (icon: Icons.storage_outlined, active: Icons.storage, label: 'Nguồn'),
+    (icon: Icons.download_outlined, active: Icons.download, label: 'Tải xuống'),
   ];
 
   Widget _pageAt(int i) => switch (i) {

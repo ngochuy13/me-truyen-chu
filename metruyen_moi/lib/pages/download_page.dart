@@ -69,7 +69,31 @@ class _DownloadPageState extends State<DownloadPage> {
     // bắt luôn `this` (State -> Element tree -> ui.Image/kênh nền tảng) và
     // Isolate.run ném "Illegal argument in isolate message: object is unsendable".
     final path = _settings.path;
-    final books = await Isolate.run(() {
+    final List<DownloadedBook> books;
+    try {
+      books = await _scanLibrary(path);
+    } catch (e) {
+      // Quét thư mục hỏng (quyền, path rác, epub lỗi) không được để cờ loading
+      // treo vĩnh viễn — _onStatus gọi lại hàm này mỗi lần tải xong một truyện.
+      if (mounted) setState(() => _loadingList = false);
+      debugPrint('Quét thư mục tải xuống thất bại: $e');
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _downloaded = books;
+        _loadingList = false;
+      });
+    }
+  }
+
+  /// Quét thư mục [path] ngoài main isolate: liệt kê `.epub` + giải nén manifest.
+  ///
+  /// Là hàm **static**: closure gửi sang isolate chỉ được bắt biến cục bộ. Chạm
+  /// vào bất kỳ field nào của State là bắt luôn `this` -> `_service` -> `_api`
+  /// -> `_serverReadCooldown` (Timer) và Isolate.run ném "object is unsendable".
+  static Future<List<DownloadedBook>> _scanLibrary(String path) {
+    return Isolate.run(() {
       final result = <DownloadedBook>[];
       final dir = Directory(path);
       if (dir.existsSync()) {
@@ -96,12 +120,6 @@ class _DownloadPageState extends State<DownloadPage> {
       );
       return result;
     });
-    if (mounted) {
-      setState(() {
-        _downloaded = books;
-        _loadingList = false;
-      });
-    }
   }
 
   /// Chọn thư mục lưu bằng hộp thoại của hệ điều hành.
