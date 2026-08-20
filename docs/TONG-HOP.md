@@ -65,3 +65,24 @@ App đã **tốt về nền** (lazy-load, cache tầng, isolate, skeleton, nav d
 ## ⏰ Trạng thái phiên
 - Cả 2 báo cáo đầy đủ + cron 23:30 probe nền.
 - ⚠️ Cron/research nền là **session-only** — muốn chạy thật sự tới sáng phải **giữ terminal mở**.
+
+---
+
+# Phiên 19-08 buổi tối — batch review loop #2–#6 + nguồn mới bổ sung
+
+## Review UI/UX/performance — 5 loop mới
+Đã chạy **4 sub-agent song song** (DetailPage / Widgets+theme / Data-API / Reader) + **self-review** (EPUB/config/models). Ghi đầy đủ vào [`review-ui-ux-performance.md`](review-ui-ux-performance.md).
+- **Điểm nổi bật (chưa có ở batch trước):**
+  - 🟥 P1: DetailPage **whole-page rebuild** khi load thêm chương → tách `_ChapterList` (L2.1).
+  - 🟧 P2: tầng HTTP thiếu **retry/backoff + huỷ/dedup in-flight** (L4.1/4.2); `local_readings` JSON trên UI (L4.4); `_StatusPill` bỏ token `online` lỗi dark (L3.1); reader giữ navBar khi load chậm + SelectionArea (L5.x).
+  - 🟨 a11y: onAccent, semanticsLabel bìa, heading section, Hero, contrast text phụ.
+- Không có gì chặn phát hành. Ưu tiên làm: nhóm 1–2 → 3–8 → a11y.
+
+## Nguồn truyện mới — bổ sung 19-08
+Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
+- ✅ Verify curl: `saytruyen.vn` (Laravel), `metruyenhot.me` (WP), `truyentv.online` (⚠️ nghi re-host TruyenTV), `truyensachay.net`/`dammy.me` (18+ — để ngoài mặc định).
+- ⚠️ Cần browse: `truyenfull.today`, `truyencom.com`, `truyendichmienphi.com`, `truyenhay.co`, `kiemhiep.net`, `tienhieptruyen.com`, `truyenwikidich.net`.
+- Vẫn giữ **4 nguồn ưu tiên cao** từ bảng trước (truyennet.org, medoctruyenchu.net, truyensach.com, docln.sbs).
+
+## ⚠️ Cảnh báo chạy tới sáng (nhắc lại)
+**Research/background là session-only** — agent chỉ hoạt động khi có phiên/tin nhắn; không tự chạy nền tới sáng mai được. Muốn chạy thật sự lặp lại qua đêm phải **giữ terminal/phiên mở** (hoặc thiết lập scheduled run thủ công). Batch này đã giao đủ 5 loop + nguồn mới để bạn kiểm tra ngay trong phiên.

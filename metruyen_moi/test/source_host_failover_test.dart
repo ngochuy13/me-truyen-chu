@@ -35,28 +35,28 @@ void main() {
 
       await backend.fetchStories(filter: const StoryFilter());
 
-      expect(calls.single.host, 'worker.metruyencv.com');
+      expect(calls.single.host, 'ios.lonoapp.net');
     });
 
     test('host chính chết -> nhảy sang host dự phòng', () async {
       final calls = <Uri>[];
       final backend = MetruyenCvBackend(
-        client: clientWithDeadHosts(const {'worker.metruyencv.com'}, calls),
+        client: clientWithDeadHosts(const {'ios.lonoapp.net'}, calls),
       );
       addTearDown(backend.dispose);
 
       await backend.fetchStories(filter: const StoryFilter());
 
       expect(calls.map((u) => u.host), [
+        'ios.lonoapp.net',
         'worker.metruyencv.com',
-        'backend.metruyencv.com',
       ]);
     });
 
     test('nhảy host xong thì ở lại đó, khỏi chờ host chết mỗi lần', () async {
       final calls = <Uri>[];
       final backend = MetruyenCvBackend(
-        client: clientWithDeadHosts(const {'worker.metruyencv.com'}, calls),
+        client: clientWithDeadHosts(const {'ios.lonoapp.net'}, calls),
       );
       addTearDown(backend.dispose);
 
@@ -64,7 +64,7 @@ void main() {
       calls.clear();
       await backend.fetchStories(filter: const StoryFilter());
 
-      expect(calls.single.host, 'backend.metruyencv.com');
+      expect(calls.single.host, 'worker.metruyencv.com');
     });
 
     test('chết hết mọi host -> báo lỗi mạng, không treo', () async {
@@ -90,7 +90,7 @@ void main() {
     test('query giữ nguyên khi đổi host', () async {
       final calls = <Uri>[];
       final backend = MetruyenCvBackend(
-        client: clientWithDeadHosts(const {'worker.metruyencv.com'}, calls),
+        client: clientWithDeadHosts(const {'ios.lonoapp.net'}, calls),
       );
       addTearDown(backend.dispose);
 
@@ -115,9 +115,15 @@ void main() {
         hasLength(hosts.length),
         reason: '${source.id} khai trùng host -> thử lại đúng host vừa chết',
       );
+      // ⚠️ Ngoại lệ duy nhất: rungtruyen chỉ phục vụ qua **http** — máy chủ
+      // (đứng sau Cloudflare) reset luôn bắt tay TLS ngay cả với SNI/browser UA
+      // hoặc BoringSSL của Flutter, chỉ http trả 200. Ép https là làm hỏng
+      // nguồn này trên máy thật. Mọi nguồn khác phải https.
       for (final url in hosts) {
+        final isHttpOnlyLegacy = source.id == 'rungtruyen' &&
+            Uri.parse(url).isScheme('http');
         expect(
-          Uri.parse(url).isScheme('https'),
+          isHttpOnlyLegacy || Uri.parse(url).isScheme('https'),
           isTrue,
           reason: '$url không phải https',
         );

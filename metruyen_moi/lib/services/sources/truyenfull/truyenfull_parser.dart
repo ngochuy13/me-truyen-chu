@@ -109,7 +109,7 @@ class TruyenFullParser {
   static int _latestChapterNumber(String html) {
     var max = 0;
     for (final m in _chapterNumber.allMatches(html)) {
-      final n = int.parse(m.group(1)!);
+      final n = int.tryParse(m.group(1) ?? '') ?? 0;
       if (n > max) max = n;
     }
     return max;
@@ -194,7 +194,7 @@ class TruyenFullParser {
       for (final m in _chapterLink.allMatches(block.group(0)!))
         {
           'id': '${m.group(1)}/chuong-${m.group(2)}',
-          'index': int.parse(m.group(2)!),
+          'index': int.tryParse(m.group(2) ?? '') ?? 0,
           'name': _chapterName(HtmlText.unescape(m.group(3)!)),
         },
     ];

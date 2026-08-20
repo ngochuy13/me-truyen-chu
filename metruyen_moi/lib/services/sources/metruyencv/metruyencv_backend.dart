@@ -18,12 +18,13 @@ import 'metruyencv_mapper.dart';
 /// host thoải mái. Kiểm chứng `2026-08-10`: cả ba đều trả `pagination.total`
 /// = 393 cho `books?filter[state]=published`. Xem `docs/api.md`.
 ///
-/// Xếp `worker` trước vì đó là host app đang chạy ổn định; hai host sau chỉ
-/// dùng khi `worker` chết.
+/// Xếp `ios.lonoapp.net` trước vì là host duy nhất còn trả dữ liệu sống (đã
+/// xác minh 2026-08); `worker`/`backend` hiện trả 301 tự-redirect (host mất),
+/// chỉ giữ lại làm dự phòng nếu chúng quay lại.
 const List<String> _kBaseUrls = [
+  'https://ios.lonoapp.net/api',
   'https://worker.metruyencv.com/api',
   'https://backend.metruyencv.com/api',
-  'https://ios.lonoapp.net/api',
 ];
 
 /// Nguồn `worker.metruyencv.com` (Novel Fever / MeTruyenCV — Laravel).

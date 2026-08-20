@@ -100,3 +100,64 @@ Sau khi probe thêm hàng chục tên miền bổ sung (đợt 18-08) + đối c
 - `truyennet.org` — đủ selector card list (`div.item`), story detail (`#chapter-list`), chapter content (`div.content`), header menu SortOption, genre `/the-loai/` 200, `truyen-moi` 404.
 - `medoctruyenchu.net` — ⚠️ story CHỈ `/truyen/{slug}` (truyện thử `/am-nhat` = 404), chương `/{slug}/chuong-{N}` (`<div class="chapter-content mb-3">` 100KB server-rendered + ld+json `@type:Book` name/image/description/author), `www.`→301 non-www.
 - `truyensach.com` — đủ selector story/chương/list/filter (xem mục trên).
+
+---
+
+# Đợt bổ sung — 2026-08-19 (web search + verify live curl) — vòng loop mới
+
+> Tìm qua web (top website đọc truyện chữ 2025-2026) + verify curl hôm nay.
+> Các nguồn này **chưa** nằm trong bảng đề xuất trước (truyennet/medoctruyenchu/docln/wikicv/truyensach).
+
+## ✅ Verify live 19-08 (curl — trả nội dung)
+
+| Domain | HTTP | Engine (fingerprint) | Kết luận |
+|--------|------|----------------------|----------|
+| `saytruyen.vn` | 200 | **Laravel** (home 173KB "Say Truyện") | ✅ Site truyện chữ Laravel — cần probe thêm URL story/chương; TB |
+| `metruyenhot.me` | 200 | **WordPress + Cloudflare** | ✅ WP ngôn tình tổng tài — nếu Madara/WP chuẩn thì rẻ (MadaraSite sẵn). TB–thấp |
+| `truyensachay.net` | 200 | HTML (title "Sắc, H Văn") | ⚠️ **18+, sắc/h-văn** — xác nhận chính sách nội dung trước khi làm |
+| `dammy.me` | 200 | 4.7KB (JS-thin) | ? Đam mỹ chuyên biệt — cần `browse` xem có cấu trúc chương không |
+| `www.truyentv.online` | 200 | **Laravel** (1.1MB "truyentv") | ⚠️ **Nghi re-host của TruyenTV đã có** (`tvtruyen.vip`) → bắt buộc đối chiếu CSDL trước khi nhét (quy tắc them-nguon-truyen.md) |
+
+## ⚠️ Chặn với curl (000 — cần browse UA thật / probe sâu) — ứng viên từ kết quả tìm web
+
+| Domain | Đặc điểm | Hành động |
+|--------|----------|-----------|
+| `truyenfull.today` | họ truyenfull, có mục đam mỹ/full | browse xác nhận; phân biệt nội dung vs 6 member truyenfull đã có |
+| `truyencom.com` | tiên hiệp full (list 50 truyện) | browse xác nhận cấu trúc chương |
+| `truyendichmienphi.com` | "dịch mượt, không khoá chương" | browse xác nhận; phân biệt vs `truyendichfree`/`truyendichfull` |
+| `truyenhay.co` | tổng hợp truyện hay | browse xác nhận |
+| `kiemhiep.net` | **kiếm hiệp chuyên biệt** (Kim Dung...) | browse xác nhận — bổ sung gap thể loại |
+| `tienhieptruyen.com` | **tiên hiệp chuyên biệt** | browse xác nhận |
+| `truyenwikidich.net` | Wiki dịch (tự dịch tiếng Hoa) | browse xác nhận; phân biệt vs `wikicv.org` đã đề xuất |
+
+> Lưu ý: `truyenfull.vision`/`truyenfull.vn` = biến thể họ truyenfull, đã có nhiều thành viên
+> trong app (live/win/matz/moi/z) → chỉ thêm nếu nội dung khác biệt thật sự.
+
+## Khuyến nghị
+1. **Ưu tiên cao nhất vẫn là** các nguồn đã verify đủ selector ở bảng trước (`truyennet.org`, `medoctruyenchu.net`, `truyensach.com`, `docln.sbs`).
+2. Đợt này nên probe tiếp: `metruyenhot.me` (WP — rẻ nếu Madara), `saytruyen.vn` (Laravel), và browse xác nhận `kiemhiep.net`/`tienhieptruyen.com` (lấp gap thể loại kiếm-hiệp/tiên-hiệp).
+3. **Cảnh giác trùng nội dung**: `truyentv.online` (re-host), `truyenfull.today`/`truyenfull.vision` (họ truyenfull) — đối chiếu CSDL trước khi nhét, không nhét nhầm host.
+4. `truyensachay.net`/`dammy.me` (18+/sắc) — chỉ làm nếu sản phẩm cho phép nội dung 18+; mặc định **để ngoài**.
+
+---
+
+# Đợt bổ sung #2 — 2026-08-19 (re-verify sâu các ứng viên đợt #1)
+
+## ✅ `saytruyen.vn` — XÁC NHẬN khả thi (cùng họ engine với medoctruyenchu)
+- **Engine Laravel**, home lấy được HTML thật (không JS-challenge).
+- Cấu trúc đã thấy trong HTML:
+  - Story: `https://saytruyen.vn/{slug}/chuong-{N}` (vd `/anh-khong-xung-voi-toi/chuong-11`).
+  - Genre: `/the-loai/...`. Lọc: `/phan-loai-theo-chuong?value[0]=0&value[1]=100`.
+  - Nội dung chủ đạo: ngôn tình / trọng sinh / xuyên nhanh (nhiều truyện sủng-nữ chủ).
+- **Điểm mạnh**: pattern giống hệt `medoctruyenchu.net` → có thể tái dùng parser/`ld+json` một phần. Xếp ngang hàng với `medoctruyenchu` (TB–thấp).
+
+## ❌ `metruyenhot.me` — LOẠI (nghi re-host/trùng `metruyenhotvn` đã có)
+- Home/HTML trả **link trực tiếp sang `metruyenhotvn.com/danh-sach/...`** (nguồn vốn đã tích hợp là `kMetruyenHotVNSource`).
+- => Khả năng cao cùng một kho dữ liệu dưới tên miền khác. Đối chiếu CSDL cần thiết, nhưng ưu tiên **bỏ qua** trừ khi xác nhận nội dung khác biệt.
+
+## ⚠️ `truyenfull.today` — chưa xác nhận (browse timeout 25s, research browser cũng chặn)
+- Không fetch được cả bằng trình duyệt headless → nghi bị chặn IP hoặc cổng/park. Để ở danh sách thí điểm, **không** lên ưu tiên.
+
+## Ghi chú thêm
+- `truyendichmienphi.com`, `truyencom.com`, `truyenhay.co`, `kiemhiep.net`, `tienhieptruyen.com`, `truyenwikidich.net` — chưa fetch được bằng curl/browse (chặn nhanh) → giữ ở danh sách "cần probe sâu", không thêm mới.
+- Gap thể loại kiếm-hiệp/tiên-hiệp đã **bớt cấp thiết** vì app đã có `truyenkimdung.net` + nhiều nguồn tiên hiệp; ưu tiên thấp hơn các nguồn Laravel họ mới.

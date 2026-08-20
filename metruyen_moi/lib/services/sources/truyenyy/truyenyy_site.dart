@@ -40,6 +40,10 @@ class TruyenYySite {
 }
 
 /// `truyenyy.mobi` — website đọc truyện online.
+///
+/// **Chú ý (2026-08):** site hiện chỉ phục vụ HTTP — cert SSL của domain
+/// `truyenyy.mobi` không khớp hostname (curl:60 no alternative certificate
+/// subject name), nên truy cập qua `https://` thất bại. Dùng `http://` thay thế.
 const TruyenYySite kTruyenYySite = TruyenYySite(
-  baseUrl: 'https://truyenyy.mobi',
+  baseUrl: 'http://truyenyy.mobi',
 );
