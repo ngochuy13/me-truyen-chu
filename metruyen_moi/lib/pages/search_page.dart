@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/story.dart';
-import '../services/api_types.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/image_cache.dart';

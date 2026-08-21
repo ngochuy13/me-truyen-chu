@@ -57,7 +57,14 @@ void main() {
     // gặp đủ cả danh bạ — rắn hơn nhiều so với scrollUntilVisible từng item
     // (vốn dễ trượt mục tiêu khi danh bạ dài ngoài 20 nguồn).
     final seen = <String>{};
-    final list = find.byType(Scrollable).first;
+    // TextField tìm kiếm phía trên cũng là một Scrollable → phải trỏ đúng vào
+    // ListView danh sách nguồn, không phải `.first` (nếu không cuộn nhầm ô tìm).
+    final list = find
+        .descendant(
+          of: find.byType(SourcePage),
+          matching: find.byType(Scrollable),
+        )
+        .last;
     final lastLabel = SourceRegistry.all.last.label;
     for (var i = 0; i < 80; i++) {
       for (final s in SourceRegistry.all) {

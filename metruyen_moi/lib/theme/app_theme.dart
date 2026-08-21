@@ -4,6 +4,36 @@ import 'tokens.dart';
 
 export 'tokens.dart';
 
+/// Transition chuyển trang nhẹ theo triết lý "calm": fade + slide rất nhỏ
+/// (4% chiều rộng, ~220ms, ease-out) thay cho slide cứng mặc định — cảm
+/// giác êm hơn, nhất là detail <-> reader. Gắn qua [ThemeData.pageTransitionsTheme]
+/// nên áp cho mọi `MaterialPageRoute`, không cần sửa từng chỗ push.
+class CalmPageTransitions extends PageTransitionsBuilder {
+  const CalmPageTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    Route<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+    final slide = Tween<Offset>(
+      begin: const Offset(0.04, 0),
+      end: Offset.zero,
+    ).animate(curved);
+    return SlideTransition(
+      position: slide,
+      child: FadeTransition(
+        opacity: curved,
+        child: child,
+      ),
+    );
+  }
+}
+
 /// Hệ giao diện "Grid" — macOS desktop bình tĩnh, phẳng, gần như borderless.
 ///
 /// Nguyên tắc: phân tách bằng **shadow mềm + hairline 1px** (không viền đậm),
@@ -190,6 +220,18 @@ class AppTheme {
         unselectedLabelTextStyle: textTheme.labelMedium,
       ),
       dividerTheme: DividerThemeData(color: p.divider, space: 1, thickness: 1),
+      // Chuyển trang calm (fade + slide 4%) cho mọi MaterialPageRoute —
+      // một chỗ áp cho cả light/dark, thay vì sửa từng chỗ push.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CalmPageTransitions(),
+          TargetPlatform.fuchsia: CalmPageTransitions(),
+          TargetPlatform.iOS: CalmPageTransitions(),
+          TargetPlatform.linux: CalmPageTransitions(),
+          TargetPlatform.macOS: CalmPageTransitions(),
+          TargetPlatform.windows: CalmPageTransitions(),
+        },
+      ),
     );
   }
 

@@ -452,3 +452,30 @@ Xếp theo thứ tự nên làm:
 
 Không có mục nào ở trên là suy đoán — mỗi mục đều gắn với dòng code hiện tại đã dẫn.
 
+## Vòng 2 — UI/UX scan (2026-08-21 14:32 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/utils/image_cache.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/account_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/widgets/app_cover.dart
+- Topic vòng này: **Image decode / cache size**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 3 — UI/UX scan (2026-08-21 15:17 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/download_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/reader_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/feed_cache.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/sources/metruyenchu/metruyenchu_crypto.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/epub/epub_download_service.dart
+- Topic vòng này: **compute/Isolate CPU nặng**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 4 — UI/UX scan (2026-08-21 16:03 +07)
+- Topic vòng này: **TextStyle/layout reader**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 5 — UI/UX scan (2026-08-21 16:49 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/reader_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/download/download_sections.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/home_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/widgets/skeleton.dart
+- Topic vòng này: **FutureBuilder/builder rebuild**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+
+## 🔬 DEEP UI/UX — ngày 2026-08-21 · slot 330982 (2026-08-21 17:08 +07)
+> Chủ đề: **Trong metruyen_moi/lib/services/metruyen_api.dart: đánh giá bộ TTL-cache _Entry — có prune entry hết hạn không? Rò RAM phiên? Cho file:line + P1/P2/P3.**

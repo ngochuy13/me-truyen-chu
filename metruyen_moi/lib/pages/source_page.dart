@@ -156,7 +156,7 @@ class _SourceTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    ..._badges(caps),
+                    ..._badges(context, caps),
                   ],
                 ),
                 if (source.description.isNotEmpty)
@@ -190,13 +190,14 @@ class _SourceTile extends StatelessWidget {
   /// Badge khả năng — chỉ hiện thứ **đáng nói** với người dùng:
   /// đồng bộ tiến độ (hay ngược lại: chỉ lưu máy), và đăng nhập Google.
   /// Icon-only nên mỗi badge kèm [Semantics] để screen-reader đọc đúng.
-  List<Widget> _badges(SourceCapabilities caps) {
+  List<Widget> _badges(BuildContext context, SourceCapabilities caps) {
     return [
       Semantics(
         label: caps.readingSync
             ? 'Đồng bộ tiến độ đọc'
             : 'Chỉ lưu tiến độ trên máy này',
         child: _badge(
+          context,
           caps.readingSync
               ? Icons.cloud_done_outlined
               : Icons.cloud_off_outlined,
@@ -208,12 +209,20 @@ class _SourceTile extends StatelessWidget {
       if (source.googleAuth != null)
         Semantics(
           label: 'Có đăng nhập Google',
-          child: _badge(Icons.login_rounded, tooltip: 'Có đăng nhập Google'),
+          child: _badge(
+            context,
+            Icons.login_rounded,
+            tooltip: 'Có đăng nhập Google',
+          ),
         ),
     ];
   }
 
-  Widget _badge(IconData icon, {required String tooltip}) {
+  Widget _badge(
+    BuildContext context,
+    IconData icon, {
+    required String tooltip,
+  }) {
     final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.only(left: 6),

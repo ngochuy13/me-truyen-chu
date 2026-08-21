@@ -31,3 +31,12 @@
 4. **Kiểm chứng nhanh**: `curl -sI https://truyennet.org/` xem header `Server`/`Set-Cookie` (`laravel_session`/`XSRF-TOKEN` ⇒ Laravel; `ci_session` ⇒ CodeIgniter) và tail HTML tìm `<script src=` để chốt mục 2.
 ```
 - Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.
+
+## 🔬 DEEP NGUỒN — truyennet.org · slot 330981 (2026-08-21 15:37 +07)
+```
+1. **Engine**: HTML thuần do PHP tự viết (khả năng cao Laravel/CodeIgniter-Blade) — không có dấu vết WordPress/Madara (`wp-content`, `wp-json`, comment Yoast/RankMath), không phải Hako; ảnh nằm ở `/images/` phẳng, meta SEO viết tay, `twitter:site` là domain chứ không phải @handle.
+2. **Fingerprint/JS-challenge**: không thấy trong phần `<head>` này — chỉ có JSON-LD `WebSite`; không có FingerprintJS, `/lander`, `/cdn-cgi/challenge-platform/`, hay `window.location` redirect. (Chỉ kết luận cho đoạn head; script chặn thường nằm cuối `<body>` nên chưa loại trừ được.)
+3. **URL đoán**: `https://truyennet.org/truyen/{slug}` · `https://truyennet.org/truyen/{slug}/chuong-{n}` · `https://truyennet.org/danh-sach/truyen-moi` (biến thể hay gặp: `/doc-truyen/{slug}` hoặc slug ngay ở root `/{slug}/chuong-{n}`).
+4. **Độ tin cậy**: mục 1 cao, mục 2 trung bình (head bị cắt), mục 3 là suy đoán theo convention site truyện VN — cần 1 trang chi tiết thật để chốt.
+```
+- Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.

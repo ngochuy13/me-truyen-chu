@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -106,9 +107,10 @@ class _ReaderPageState extends State<ReaderPage> {
   /// thị luôn vì mang % tiến độ + nút cài đặt.
   bool _chromeVisible = true;
 
-  /// Vị trí tap gần nhất (từ [onTapDown]) — [onTap] chỉ mang `TapDetails`
-  /// không có vị trí, nên giữ tạm để chia vùng trái/giữa/phải.
+  /// Vị trí + loại thiết bị của tap gần nhất (từ [onTapDown]) — `onTap`
+  /// không mang chi tiết, nên giữ tạm để lọc touch và chia vùng trái/giữa/phải.
   Offset? _lastTapPos;
+  PointerDeviceKind? _lastTapKind;
 
   int get _navIndex => _nav.indexWhere((c) => c.id == _chapterId);
 
@@ -175,10 +177,13 @@ class _ReaderPageState extends State<ReaderPage> {
   /// cuộn (finger lift sau drag) không kích hoạt nhầm vùng.
   void _handleTapDown(TapDownDetails details) {
     _lastTapPos = details.globalPosition;
+    _lastTapKind = details.kind;
   }
 
-  void _handleTap(TapDetails details) {
-    if (details.kind != PointerDeviceKind.touch) return;
+  void _handleTap() {
+    // Chỉ nhận tap bằng **chạm**: bàn phím/mouse không có tap nên desktop giữ
+    // nguyên giao diện. `kind` lấy từ tap-down (onTap không còn chi tiết).
+    if (_lastTapKind != PointerDeviceKind.touch) return;
     final pos = _lastTapPos;
     if (pos == null) return;
     final width = MediaQuery.sizeOf(context).width;
@@ -632,10 +637,13 @@ class _ReaderPageState extends State<ReaderPage> {
     return ValueListenableBuilder<double>(
       valueListenable: _keeper.ratio,
       builder: (context, p, _) => IgnorePointer(
-        child: FractionallySizedBox(
-          widthFactor: p,
+        child: SizedBox(
+          width: double.infinity,
           height: 2,
-          child: ColoredBox(color: onBg.withValues(alpha: 0.35)),
+          child: FractionallySizedBox(
+            widthFactor: p,
+            child: ColoredBox(color: onBg.withValues(alpha: 0.35)),
+          ),
         ),
       ),
     );
@@ -703,9 +711,11 @@ class _ReaderPageState extends State<ReaderPage> {
             _columnPadding,
             40,
           ),
+          // +2 = dòng tiêu đề (i=0) + các đoạn (i=1..N) + cap cuối chương
+          // (i=N+1). Nhầm index cap sang N là rơi ra paragraphs[N] (vượt range).
           itemCount: content.paragraphs.length + 2,
           itemBuilder: (context, i) {
-            if (i == content.paragraphs.length) return _chapterEndCap(content);
+            if (i == content.paragraphs.length + 1) return _chapterEndCap(content);
             if (i == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 20),

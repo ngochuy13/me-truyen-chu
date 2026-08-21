@@ -115,12 +115,13 @@ void main() {
         hasLength(hosts.length),
         reason: '${source.id} khai trùng host -> thử lại đúng host vừa chết',
       );
-      // ⚠️ Ngoại lệ duy nhất: rungtruyen chỉ phục vụ qua **http** — máy chủ
-      // (đứng sau Cloudflare) reset luôn bắt tay TLS ngay cả với SNI/browser UA
-      // hoặc BoringSSL của Flutter, chỉ http trả 200. Ép https là làm hỏng
-      // nguồn này trên máy thật. Mọi nguồn khác phải https.
+      // ⚠️ Ngoại lệ http: rungtruyen + truyenyy — máy chủ (đứng sau Cloudflare)
+      // reset luôn bắt tay TLS kể cả với SNI/browser UA hoặc BoringSSL của
+      // Flutter, chỉ http trả 200. Ép https là làm hỏng nguồn này trên máy thật.
+      // Mọi nguồn khác phải https.
       for (final url in hosts) {
-        final isHttpOnlyLegacy = source.id == 'rungtruyen' &&
+        final isHttpOnlyLegacy = (source.id == 'rungtruyen' ||
+                source.id == 'truyenyy') &&
             Uri.parse(url).isScheme('http');
         expect(
           isHttpOnlyLegacy || Uri.parse(url).isScheme('https'),

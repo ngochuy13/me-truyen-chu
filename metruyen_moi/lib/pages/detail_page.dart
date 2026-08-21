@@ -282,7 +282,7 @@ class _DetailPageState extends State<DetailPage> {
             ),
           ),
         ),
-        _wideReadBar(),
+        ?_wideReadBar(),
       ],
     );
   }
