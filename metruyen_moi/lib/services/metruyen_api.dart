@@ -77,6 +77,7 @@ class MeTruyenApi {
     _chaptersP1Cache.clear();
     _categoriesCache.clear();
     _readingsP1Cache.clear();
+    _chapterContentCache.clear();
     _impl = _build(s);
     onSourceChanged?.call();
   }
@@ -243,8 +244,24 @@ class MeTruyenApi {
     return nav;
   }
 
-  Future<ChapterContent> fetchChapterContent(String id) =>
-      _impl.fetchChapterContent(id);
+  /// TTL cho nội dung chương: nội dung gần như bất biến sau khi đăng, và reader
+  /// đọc đi đọc lại / đổi chương / mở lại đúng chương là chuyện thường. Cache
+  /// trong phiên giúp bỏ một round-trip mạng mỗi lần mở trùng.
+  static const _chapterContentTtl = Duration(minutes: 10);
+
+  /// Bộ nhớ đệm nội dung chương theo nguồn + id chương.
+  final Map<String, Map<String, _Entry<ChapterContent>>> _chapterContentCache =
+      {};
+
+  Future<ChapterContent> fetchChapterContent(String id) {
+    final hit = _chapterContentCache[_source.id]?[id];
+    if (hit != null && hit.fresh) return Future.value(hit.value);
+    return _impl.fetchChapterContent(id).then((content) {
+      (_chapterContentCache[_source.id] ??= {})[id] =
+          _Entry(content, DateTime.now().add(_chapterContentTtl));
+      return content;
+    });
+  }
 
   Future<void> login(String email, String password) =>
       _impl.login(email, password);

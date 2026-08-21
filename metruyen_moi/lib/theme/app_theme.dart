@@ -65,8 +65,15 @@ class AppTheme {
     Color(0xFFE4E7F2),
   ];
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  // Dựng một lần rồi dùng lại: `_MeTruyenAppState.build` chạy lại ít nhất 2
+  // lần lúc khởi động (splash -> ready) và mỗi lần là dựng trọn cả hai theme
+  // (ColorScheme.fromSeed + ThemeData) — tốn vài ms CPU trên main thread.
+  // ThemeData bất biến nên cache static là an toàn.
+  static final ThemeData _light = _build(Brightness.light);
+  static final ThemeData _dark = _build(Brightness.dark);
+
+  static ThemeData light() => _light;
+  static ThemeData dark() => _dark;
 
   static ThemeData _build(Brightness brightness) {
     final p = AppPalette(brightness);

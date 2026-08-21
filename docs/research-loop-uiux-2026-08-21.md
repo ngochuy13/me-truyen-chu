@@ -479,3 +479,55 @@ Không có mục nào ở trên là suy đoán — mỗi mục đều gắn vớ
 
 ## 🔬 DEEP UI/UX — ngày 2026-08-21 · slot 330982 (2026-08-21 17:08 +07)
 > Chủ đề: **Trong metruyen_moi/lib/services/metruyen_api.dart: đánh giá bộ TTL-cache _Entry — có prune entry hết hạn không? Rò RAM phiên? Cho file:line + P1/P2/P3.**
+# Review: TTL-cache `_Entry` trong `metruyen_moi/lib/services/metruyen_api.dart`
+
+**Kết luận ngắn:** có vấn đề thật. `_Entry` chỉ *kiểm tra* hạn lúc đọc, **không hề có prune/evict**. 6 map cache sống trong `MeTruyenApi` — vốn là singleton cả vòng đời app (`main.dart:72`, chỉ dispose khi tắt app) — nên bộ nhớ chỉ tăng, không bao giờ giảm.
+
+---
+
+## P1 — Không có prune: cache phình vô hạn theo phiên, entry hết hạn vẫn giữ RAM
+
+`metruyen_api.dart:355-360`
+
+```dart
+class _Entry<T> {
+  final T value;
+  final DateTime expires;
+  bool get fresh => DateTime.now().isBefore(expires);   // :360 — chỉ đọc, không xoá
+}
+```
+
+`fresh == false` chỉ khiến code **bỏ qua** entry rồi gọi mạng, và chỉ ghi đè khi *đúng cùng key đó* được truy cập lại (`:175-178`, `:237-241`). Truyện xem một lần rồi không quay lại thì entry nằm lại vĩnh viễn. Không có `remove`, không có giới hạn số phần tử, không có LRU, không có hook `didHaveMemoryPressure`. Đường xoá duy nhất là `switchSource()` (`:74-79`) — thao tác người dùng hiếm khi làm.
+
+Các map liên quan: `_detailCache:44`, `_chapterListCache:153`, `_relatedCache:158`, `_chaptersP1Cache:162`, `_categoriesCache:167`, `_readingsP1Cache:313`.
+
+**Nặng nhất là `_chapterListCache:153`** — giá trị là **toàn bộ** mục lục, không phải một trang. Xem `tieuthuyet_backend.dart:142-151`: nó lặp *tất cả* trang (15 chương/trang) rồi trả về `List<ChapterNavItem>` đầy đủ. Với truyện convert 3.000 chương, mỗi item là `id + number + isLocked + name` (tên tiếng Việt có dấu → `TwoByteString`, ~2 byte/ký tự) ≈ 150–250 byte → **~0,5–0,7 MB/truyện**.
+
+**Tác động:** mở reader 20 bộ truyện dài trong một phiên ≈ **10–15 MB giữ chết**, cộng `_detailCache` (`synopsis` dài, ~2–5 KB/truyện, tăng theo *mỗi* trang chi tiết mở ra). Trên Android tầm thấp, phần này đua heap trực tiếp với `imageCache` của bìa truyện → tăng nguy cơ OOM/GC giật ở phiên đọc dài. Và số RAM đó **không trả lại** dù TTL đã hết từ lâu.
+
+**Hướng sửa:** prune lazy khi ghi (`if (map.length > _kMaxEntries) map.removeWhere((_, e) => !e.fresh);`) + trần cứng theo LRU cho `_chapterListCache`/`_chaptersP1Cache`. Gom vào một class `_TtlMap<K,V>` dùng chung cho cả 6 map thay vì 6 lần lặp lại pattern `bySource?[id] ?? fresh ?? put`.
+
+## P2 — `_readingsP1Cache` không xoá khi đăng xuất → đổi tài khoản trong 30s thấy lịch sử đọc của người trước
+
+`metruyen_api.dart:313, 318-327` + `auth.dart:118-125`
+
+`logout()` chỉ null token và xoá session trên `prefs`, **không đụng cache nào của api**. Kịch bản:
+
+1. User A đăng nhập → `fetchReadings(page: 1)` ghi `_readingsP1Cache[_source.id]` (TTL 30s, `:310`).
+2. Đăng xuất → `_syncsToServer` false → tạm thời rơi về local, chưa lộ.
+3. User B đăng nhập **trong vòng 30s** (rất dễ với đường Google OAuth `loginWithToken`, `auth.dart:79-93`) → `_syncsToServer` true → `hit.fresh` vẫn true → **trả nguyên danh sách "Đang đọc" của user A cho user B**.
+
+Đây là rò dữ liệu giữa tài khoản, không chỉ là hiển thị cũ. Sửa: thêm `api.clearUserScopedCaches()` gọi trong `logout()` và sau `_authenticate`/`loginWithToken`.
+
+*(Đã kiểm tra `Story` — `models/story.dart:4-30` không có field theo người dùng, nên `_detailCache` **không** dính lỗi tương tự.)*
+
+## P3 — Ba điểm nhỏ
+
+- **`dispose()` không clear map** — `metruyen_api.dart:347-350` chỉ huỷ timer + `_impl.dispose()`. Bình thường object được GC nên vô hại, *nhưng* `EpubDownloadService.instance.configure(api: _api)` (`main.dart:77`) giữ ref tĩnh tới chính `_api` này → sau `MyApp.dispose()` toàn bộ cache vẫn bị singleton toàn cục neo lại. Thêm `_detailCache.clear(); ...` vào `dispose()` cho sạch.
+- **`_lastServerRead` không reset khi logout/switchSource** — `:287, 293`. Đăng xuất rồi đăng nhập tài khoản khác mà mở đúng chương vừa đọc thì `trackReading` bị bỏ qua tới 30s (tiến độ server của user mới mất lượt ghi đầu). Cửa sổ hẹp, ưu tiên thấp.
+- **Lớp key theo nguồn là thừa** — cả 6 map đã key theo `_source.id` *và* bị `.clear()` toàn bộ ở `switchSource:74-79`. Giữ hai lớp `Map<String, Map<String, _Entry>>` không sai nhưng làm mọi call-site phải lặp `(_cache[_source.id] ??= {})[key] = ...`. Khi gom về `_TtlMap` ở P1 thì nên bỏ luôn lớp ngoài.
+
+---
+
+**Ngoài phạm vi câu hỏi nhưng cùng chủ đề:** `FeedCache` (`services/feed_cache.dart`) ghi SharedPreferences theo key `source × status × sex × sort × category` (`:29-32`) và cũng **không bao giờ dọn key cũ** — đó là rò *disk*, không phải RAM, nên tách khỏi P1 ở trên.
+
