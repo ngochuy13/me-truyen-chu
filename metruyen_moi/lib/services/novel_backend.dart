@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../models/app_user.dart';
 import '../models/category.dart';
 import '../models/chapter.dart';
@@ -29,6 +31,13 @@ abstract class NovelBackend {
   /// Gọi khi token được làm mới -> lớp gọi lưu lại phiên.
   void Function(String token, String refreshToken, String userId)?
   onSessionRefreshed;
+
+  /// Trạng thái nguồn còn sống — `false` khi các request mạng liên tiếp
+  /// không với tới được host (đã thử hết host dự phòng). UI dùng cờ này để
+  /// báo "nguồn đang lỗi" thay vì để người dùng tự đoán. Đặt lại `true`
+  /// ngay request đầu tiên thành công. Sống theo instance backend nên đổi
+  /// nguồn (build client mới) là tự về `true`.
+  final ValueNotifier<bool> healthy = ValueNotifier(true);
 
   bool get isAuthenticated => authToken != null && userId != null;
 

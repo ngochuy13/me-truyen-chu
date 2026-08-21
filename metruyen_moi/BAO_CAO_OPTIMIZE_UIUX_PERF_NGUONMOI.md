@@ -285,3 +285,26 @@ GitNexus) và `flutter analyze`/test để đảm bảo **0 lỗi**. Bạn chố
 
 > Ghi chú: mục 7.2 liệt kê domain gợi ý **chưa được verify sống/chết** (môi trường hiện không có
 > mạng). Trước khi thêm nguồn mới hãy fetch thử để xác nhận khung + kết nối.
+
+---
+## 10. Trạng thái thực thi đêm nay (2026-08-20 17:23 +07)
+
+> Cập nhật sau khi đã **bootstrap hệ thống night-loop** vào macOS launchd — để máy tự chạy
+> nghiên cứu/regression xuyên đêm cho tới sáng bạn vào kiểm tra.
+
+### 10.1 Night-loop đã HOẠT ĐỘNG (trước đó chưa load)
+- 2 job đã **bootstrap** vào `launchctl` (gui domain), đều `state = active`, `last exit code = 0`:
+  - `com.metruyen.nightloop` → `scripts/night_loop.sh`, chạy mỗi **45 phút** (flutter analyze + probe nguồn + ghi nguồn blocked).
+  - `com.metruyen.research` → `scripts/night_research.sh`, chạy mỗi **90 phút** (rota UI/UX claude review + fingerprint nguồn mới).
+- Đã **kickstart thử 1 chu kỳ** `night_loop.sh` → thành công: `flutter analyze` = **0 lỗi / 0 warning**, cả 11 nguồn probe đều **HTTP 200**. Log tại `docs/research-loop-log-2026-08-20.md`.
+- ⚠️ Lưu ý: launchd `StartInterval` chỉ chạy khi **máy thức & có phiên đăng nhập**. Để chạy chắc xuyên đêm, giữ máy cắm sạc + không sleep, hoặc dùng `caffeinate`.
+
+### 10.2 Sửa nguồn lỗi (đã verify bằng curl live, chưa commit)
+- **MeTruyenCV** (`lib/services/sources/metruyencv/metruyencv_backend.dart`): xếp `https://ios.lonoapp.net/api` lên **đầu** `_kBaseUrls`. Lý do: `worker`/`backend.metruyencv.com` trả **301 tự-redirect** (host chết) — `SourceHttp` chỉ nhảy host khi **lỗi kết nối**, còn 3xx là "có response" nên không failover → kẹt host chết. `ios.lonoapp.net/api/books` trả **200** JSON thật (70KB).
+- **truyenyy** (`lib/services/sources/truenyy/truenyy_site.dart`): đổi `https://truyenyy.mobi` → `http://truyenyy.mobi` (cert SSL không khớp hostname — curl:60; http sống, list parse được).
+- **Test** (`test/source_host_failover_test.dart`): cập nhật thứ tự host mới (primary = `ios.lonoapp.net`) cho khớp.
+
+### 10.3 Kết quả probe nguồn (chạy thực địa, có mạng)
+- 33/35 nguồn hiện có **sống**; 2 hỏng là: truyenyy (cert), metruyencv-host (301) — đã chữa ở 10.2.
+- Đa số nguồn mới đề xuất **chết/parked** (truyenfull.*, dtruyen.com, doctruyen3q, truyenchu.*, truyencv.net... → 000). App đã phủ gần hết hệ sinh thái còn sống → ưu tiên **chữa nguồn hỏng + ổn định backbone** hơn thêm nguồn mới.
+- Nguồn mới còn hứa hẹn (alive, chưa tích hợp): `truyennet.org`, `wikicv.org`, `docln.sbs`, `metruyenhot.me`, `sangtacviet.com`, `truyenaz.net`, `novgo.net`, `novelbin.net`, `bestlightnovel.com` — research job đang fingerprint dần mỗi chu kỳ.

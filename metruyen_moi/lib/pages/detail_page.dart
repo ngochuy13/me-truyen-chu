@@ -260,26 +260,30 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget _leftPane() {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RepaintBoundary(child: _LeftHeader(story: _story)),
-          _StatsRow(story: _story, loading: _loadingDetail),
-          if (_detailError != null)
-            _DetailErrorBanner(
-              message: _detailError!,
-              onRetry: _loadDetail,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RepaintBoundary(child: _LeftHeader(story: _story)),
+                _StatsRow(story: _story, loading: _loadingDetail),
+                if (_detailError != null)
+                  _DetailErrorBanner(
+                    message: _detailError!,
+                    onRetry: _loadDetail,
+                  ),
+                if (_story.genres.isNotEmpty) _Genres(genres: _story.genres),
+                _Synopsis(story: _story),
+                ..._relatedSections(),
+              ],
             ),
-          if (_story.genres.isNotEmpty) _Genres(genres: _story.genres),
-          _Synopsis(story: _story),
-          ..._relatedSections(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-            child: _readActions(),
           ),
-        ],
-      ),
+        ),
+        _wideReadBar(),
+      ],
     );
   }
 
@@ -412,17 +416,43 @@ class _DetailPageState extends State<DetailPage> {
     // Có gì đó để đọc thì dựng bar ngay (không chờ chapters về để pop-in dời
     // layout). Đang tải chapters thì hiện skeleton đúng tầm 2 nút — không nhảy
     // chiều cao khi nút đọc thật tới.
-    final loading = _chapters.isEmpty && _loadingChapters;
     final empty = _chapters.isEmpty && !_loadingChapters;
     if (empty && _progress == null) return null;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: loading
-            ? const _ReadBarSkeleton()
-            : _readActions(),
+        child: _readBarContent(),
       ),
     );
+  }
+
+  /// Bản ghim đáy cột trái cho bố cục desktop — cùng hành vi với [_readBar]
+  /// ở mobile: cuộn sâu xuống danh sách chương thì "Đọc tiếp" vẫn luôn trong
+  /// tầm tay, không cần cuộn ngược lên đầu trang.
+  Widget? _wideReadBar() {
+    final empty = _chapters.isEmpty && !_loadingChapters;
+    if (empty && _progress == null) return null;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: _readBarContent(),
+        ),
+      ),
+    );
+  }
+
+  /// Nội dung 2 nút đọc — mobile (bottom bar) và desktop (ghim đáy cột trái)
+  /// dùng chung một chỗ, chỉ khác khung bọc.
+  Widget _readBarContent() {
+    final loading = _chapters.isEmpty && _loadingChapters;
+    return loading ? const _ReadBarSkeleton() : _readActions();
   }
 }
 

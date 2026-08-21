@@ -101,6 +101,15 @@ class _ReaderPageState extends State<ReaderPage> {
 
   ReaderTheme get _t => _settings.theme;
 
+  /// Thanh điều hướng dưới (nút Trước/Mục lục/Sau) có hiển thị không — tap
+  /// giữa màn hình để ẩn/hiện, kiểu app đọc truyện phổ biến. AppBar giữ hiển
+  /// thị luôn vì mang % tiến độ + nút cài đặt.
+  bool _chromeVisible = true;
+
+  /// Vị trí tap gần nhất (từ [onTapDown]) — [onTap] chỉ mang `TapDetails`
+  /// không có vị trí, nên giữ tạm để chia vùng trái/giữa/phải.
+  Offset? _lastTapPos;
+
   int get _navIndex => _nav.indexWhere((c) => c.id == _chapterId);
 
   /// Ưu tiên hàng xóm trong select-list (metruyenchu); nếu không có thì dùng
@@ -157,6 +166,44 @@ class _ReaderPageState extends State<ReaderPage> {
     _scroll.dispose();
     super.dispose();
   }
+
+  /// Chia vùng chạm: 35% mép trái = chương trước, 35% mép phải = chương sau,
+  /// dải giữa = ẩn/hiện thanh điều hướng dưới (nút Trước/Mục lục/Sau).
+  ///
+  /// Chỉ nhận tap **chạm** (pointer đơn, không kéo): bàn phím/mouse không
+  /// có tap nên desktop giữ nguyên giao diện, và chạm nhầm vào chữ khi đang
+  /// cuộn (finger lift sau drag) không kích hoạt nhầm vùng.
+  void _handleTapDown(TapDownDetails details) {
+    _lastTapPos = details.globalPosition;
+  }
+
+  void _handleTap(TapDetails details) {
+    if (details.kind != PointerDeviceKind.touch) return;
+    final pos = _lastTapPos;
+    if (pos == null) return;
+    final width = MediaQuery.sizeOf(context).width;
+    final x = pos.dx;
+    if (x < width * 0.35) {
+      _goTo(_prevId);
+    } else if (x > width * 0.65) {
+      _goTo(_nextId);
+    } else {
+      _toggleChrome();
+    }
+  }
+
+  /// Bật/tắt thanh UI (tap giữa màn). Giữ nguyên trạng thái sau lần tap —
+  /// giống các app đọc truyện phổ biến (Webtoon, Tapas): tap lại để gọi về.
+  void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
+
+  /// Thanh UI ẩn khi người dùng tap giữa màn. Giữ [child] trong AnimatedSize
+  /// để chiều cao co giãn nhẹ, không giật layout.
+  Widget _chrome(Widget child) => AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: _chromeVisible ? child : const SizedBox.shrink(),
+      );
 
   /// Bề ngang thật của cột chữ. Chữ ký bố cục phải tính theo đây chứ không phải
   /// bề ngang màn hình: cột chữ đã bị chặn ở [_columnWidth], nên trên desktop
@@ -430,6 +477,9 @@ class _ReaderPageState extends State<ReaderPage> {
     _keeper.useLayout(_settings.layoutSignature(_textWidth(context)));
     return Scaffold(
       backgroundColor: _t.bg,
+      // AppBar giữ hiển thị luôn (mỏng, có % tiến độ). Vùng tap giữa màn chỉ
+      // ẩn/hiện nav bar dưới — không đụng layout [PreferredSizeWidget] của
+      // Scaffold.appBar, an toàn cho cả desktop lẫn mobile.
       appBar: AppBar(
         backgroundColor: _t.bg,
         foregroundColor: onBg,
@@ -484,13 +534,35 @@ class _ReaderPageState extends State<ReaderPage> {
       ),
       // Bọc thân trang bằng Focus để đọc bằng bàn phím: trái/phải lật chương,
       // lên/xuống cuộn. autofocus để vào trang là bấm được ngay, khỏi click.
-      body: Focus(
-        focusNode: _keyboardFocus,
-        autofocus: true,
-        onKeyEvent: _handleKey,
-        child: _buildBody(content),
+      // Ngoài ra chia vùng chạm trái/giữa/phải cho mobile: lật chương + ẩn UI.
+      body: GestureDetector(
+        onTapDown: _handleTapDown,
+        onTap: _handleTap,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Focus(
+                focusNode: _keyboardFocus,
+                autofocus: true,
+                onKeyEvent: _handleKey,
+                child: _buildBody(content),
+              ),
+            ),
+            // Thanh tiến độ mảnh dưới topbar — trực quan hơn số % cô đơn.
+            if (content != null)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _progressLine(onBg),
+              ),
+          ],
+        ),
       ),
-      bottomNavigationBar: content == null ? null : _navBar(),
+      // Nav bar dưới cũng ẩn/hiện theo vùng chạm — đọc liền mạch hơn.
+      bottomNavigationBar: content == null
+          ? null
+          : _chrome(_navBar()),
     );
   }
 
@@ -554,6 +626,50 @@ class _ReaderPageState extends State<ReaderPage> {
     return KeyEventResult.handled;
   }
 
+  /// Thanh tiến độ 2px theo vị trí đọc trong chương ([_keeper.ratio] —
+  /// nguồn số % trên thanh tiêu đề, nên không rebuild cả trang).
+  Widget _progressLine(Color onBg) {
+    return ValueListenableBuilder<double>(
+      valueListenable: _keeper.ratio,
+      builder: (context, p, _) => IgnorePointer(
+        child: FractionallySizedBox(
+          widthFactor: p,
+          height: 2,
+          child: ColoredBox(color: onBg.withValues(alpha: 0.35)),
+        ),
+      ),
+    );
+  }
+
+  /// "Điểm dừng cuối chương": dòng khép + nút chương sau ngay trong nội
+  /// dung — đọc tới đáy là thấy lối ra, khỏi phải với xuống nav bar.
+  Widget _chapterEndCap(ChapterContent content) {
+    final nextId = _nextId;
+    return Column(
+      children: [
+        const SizedBox(height: 12),
+        Center(
+          child: Text(
+            nextId == null ? '— Hết truyện —' : '— Hết chương ${content.index} —',
+            style: TextStyle(
+              fontSize: 14,
+              color: _t.text.withValues(alpha: 0.5),
+            ),
+          ),
+        ),
+        if (nextId != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 18, bottom: 28),
+            child: FilledButton.icon(
+              onPressed: () => _goTo(nextId),
+              icon: const Icon(Icons.chevron_right),
+              label: const Text('Chương sau'),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _buildBody(ChapterContent? content) {
     if (_loading) {
       // Khung xương tông theo nền trình đọc (không theo theme app).
@@ -587,8 +703,9 @@ class _ReaderPageState extends State<ReaderPage> {
             _columnPadding,
             40,
           ),
-          itemCount: content.paragraphs.length + 1,
+          itemCount: content.paragraphs.length + 2,
           itemBuilder: (context, i) {
+            if (i == content.paragraphs.length) return _chapterEndCap(content);
             if (i == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 20),

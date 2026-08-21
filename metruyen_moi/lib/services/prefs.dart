@@ -33,10 +33,34 @@ class Prefs {
   static const _kSource = 'backend'; // giữ khoá cũ để không mất lựa chọn
   static const _kEpubEnabled = 'epub_auto_download';
   static const _kEpubPath = 'epub_download_path';
+  static const _kSearchHistory = 'search_history';
 
   static Future<Prefs> load() async {
     return Prefs._(await SharedPreferences.getInstance());
   }
+
+  // ----- Lịch sử tìm kiếm -----
+
+  /// Số từ khoá tối đa giữ trong lịch sử tìm.
+  static const maxSearchHistory = 8;
+
+  /// Các từ khoá tìm gần đây, mới nhất trước.
+  List<String> get searchHistory =>
+      _sp.getStringList(_kSearchHistory) ?? const [];
+
+  /// Ghi [query] vào đầu lịch sử (bỏ trùng, giới hạn [_maxSearchHistory]).
+  Future<void> addSearchHistory(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    final current = _sp.getStringList(_kSearchHistory) ?? const [];
+    final next = [
+      q,
+      ...current.where((e) => e.toLowerCase() != q.toLowerCase()),
+    ].take(maxSearchHistory).toList();
+    await _sp.setStringList(_kSearchHistory, next);
+  }
+
+  Future<void> clearSearchHistory() => _sp.remove(_kSearchHistory);
 
   // ----- Nguồn truyện -----
 

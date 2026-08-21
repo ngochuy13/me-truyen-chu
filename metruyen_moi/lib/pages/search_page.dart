@@ -3,16 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/story.dart';
+import '../services/api_types.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
+import '../widgets/app_cover.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
+import 'home/active_filter_chip.dart';
 
-/// Màn hình tìm truyện theo tên (endpoint `books/search`), gõ tới đâu tìm tới đó.
+/// Màn hình tìm truyện theo tên (endpoint `books/search`), gõ tới đâu tìm tới
+/// đó. Query rỗng thì hiện lịch sử tìm + truyện đọc nhiều để khởi động nhanh.
 class SearchPage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
@@ -35,6 +39,13 @@ class _SearchPageState extends State<SearchPage> {
   bool _hasMore = false;
   String? _error;
 
+  /// Từ khoá tìm gần đây (mới nhất trước) — bấm chip là tìm lại ngay.
+  List<String> _history = const [];
+
+  /// Truyện đọc nhiều khi query rỗng — gợi ý khám phá, giảm khoảng trống.
+  List<Story> _hot = const [];
+  bool _hotLoading = false;
+
   /// Đánh dấu thế hệ tìm kiếm hiện tại: đổi từ khoá mới thì bump lên để mọi
   /// request cũ của từ khoá cũ bị coi là hết hạn (bỏ kết quả + không ghi đè state).
   int _generation = 0;
@@ -43,6 +54,30 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _history = widget.prefs.searchHistory;
+    _loadHot();
+  }
+
+  /// Tải sẵn truyện đọc nhiều (một lần khi mở màn). Nguồn nào không hỗ trợ
+  /// sắp xếp "đọc nhiều" thì section tự ẩn — không gọi API vô ích. Lỗi mạng
+  /// nuốt im: section gợi ý không được làm hỏng việc tìm kiếm.
+  Future<void> _loadHot() async {
+    if (!widget.api.can.sorts.contains(SortOption.mostRead)) return;
+    setState(() => _hotLoading = true);
+    try {
+      final list = await widget.api.fetchStories(
+        filter: const StoryFilter(sort: SortOption.mostRead),
+        page: 1,
+      );
+      if (!mounted) return;
+      setState(() {
+        _hot = list.take(12).toList();
+        _hotLoading = false;
+      });
+      prefetchCovers(_hot, count: 6);
+    } on ApiException {
+      if (mounted) setState(() => _hotLoading = false);
+    }
   }
 
   @override
@@ -67,7 +102,7 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
   }
 
-  Future<void> _search(String value) async {
+  void _search(String value) {
     final q = value.trim();
     if (q == _query) return;
     setState(() {
@@ -81,7 +116,7 @@ class _SearchPageState extends State<SearchPage> {
     if (q.isEmpty) return;
     // Force: chạy ngay cả khi request cũ đang bay (đang _loading) để không bỏ
     // mất từ khoá mới — request cũ bị thế hệ mới làm hết hạn, kết quả bị bỏ.
-    await _loadMore(force: true);
+    unawaited(_loadMore(force: true));
   }
 
   Future<void> _loadMore({bool force = false}) async {
@@ -92,19 +127,23 @@ class _SearchPageState extends State<SearchPage> {
     // Bump thế hệ: mọi request cũ đang bay (từ khoá cũ) coi như hết hạn — bỏ kết
     // quả lẫn không để finally của nó ghi đè _loading của lần tìm mới.
     final generation = ++_generation;
-    setState(() => _loading = true);
     final pageAtCall = _page;
+    setState(() => _loading = true);
     try {
       final list = await widget.api.searchStories(_query, page: pageAtCall);
       // Từ khoá đổi giữa chừng -> kết quả này thuộc lần tìm cũ, bỏ.
       if (!_current(generation)) return;
       final fresh = list.where((s) => _ids.add(s.id)).toList();
+      final remember = pageAtCall == 1 && _query.isNotEmpty;
       setState(() {
         _results.addAll(fresh);
         _hasMore = fresh.isNotEmpty && list.isNotEmpty;
         _page++;
         _error = null;
+        if (remember) _history = _nextHistory(_query);
       });
+      // Ghi đĩa ngoài updater (side effect không chạy trong setState).
+      if (remember) widget.prefs.addSearchHistory(_query);
       // Nạp sẵn bìa vài kết quả đầu vào cache để hiện ngay khi cuộn, không nháy
       // placeholder phía trên danh sách vừa trả về. Kết quả render thành ô bìa
       // nhỏ (StoryListTile dùng poster.list) nên prefetch đúng biến thể nhỏ đó,
@@ -124,6 +163,13 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
+  /// Lịch sử mới: từ khoá hiện tại lên đầu, bỏ trùng (bỏ dấu không so — chấp
+  /// nhận vì gõ trùng chỉ khác hoa/thường là hiếm).
+  List<String> _nextHistory(String q) => [
+        q,
+        ..._history.where((e) => e.toLowerCase() != q.toLowerCase()),
+      ].take(Prefs.maxSearchHistory).toList();
+
   bool _current(int generation) => mounted && generation == _generation;
 
   void _openDetail(Story story) {
@@ -138,6 +184,11 @@ class _SearchPageState extends State<SearchPage> {
   void _clear() {
     _controller.clear();
     _search('');
+  }
+
+  void _clearHistory() {
+    setState(() => _history = const []);
+    widget.prefs.clearSearchHistory();
   }
 
   @override
@@ -174,12 +225,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildBody() {
-    if (_query.isEmpty) {
-      return const EmptyView(
-        icon: Icons.search,
-        message: 'Nhập tên truyện để tìm kiếm.',
-      );
-    }
+    if (_query.isEmpty) return _emptyBody();
     if (_results.isEmpty && _loading) {
       return const _SearchSkeletonList();
     }
@@ -214,6 +260,114 @@ class _SearchPageState extends State<SearchPage> {
           final story = _results[i];
           return StoryListTile(story: story, onTap: () => _openDetail(story));
         },
+      ),
+    );
+  }
+
+  /// Query rỗng: lịch sử tìm + truyện đọc nhiều. Cả hai đều trống thì về
+  /// empty state thông thường như trước.
+  Widget _emptyBody() {
+    if (_history.isEmpty && _hot.isEmpty && !_hotLoading) {
+      return const EmptyView(
+        icon: Icons.search,
+        message: 'Nhập tên truyện để tìm kiếm.',
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_history.isNotEmpty) ...[
+            _sectionLabel('Gần đây'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final q in _history)
+                  ActiveFilterChip(
+                    label: q,
+                    onClear: () {
+                      _controller.text = q;
+                      _search(q);
+                    },
+                  ),
+                TextButton(onPressed: _clearHistory, child: const Text('Xoá lịch sử')),
+              ],
+            ),
+            if (_hot.isNotEmpty || _hotLoading) const SizedBox(height: 22),
+          ],
+          if (_hotLoading)
+            const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_hot.isNotEmpty) ...[
+            _sectionLabel('Đọc nhiều'),
+            SizedBox(
+              height: 205,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _hot.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, i) => _HotStoryCard(
+                  story: _hot[i],
+                  onTap: () => _openDetail(_hot[i]),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// Thẻ bìa nhỏ cho dải "Đọc nhiều" — cỡ cố định để dải luôn cao đều,
+/// không phụ thuộc tên truyện dài ngắn.
+class _HotStoryCard extends StatelessWidget {
+  final Story story;
+  final VoidCallback onTap;
+  const _HotStoryCard({required this.story, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final url = story.poster.cover ?? story.poster.list;
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 118,
+              height: 157,
+              child: AppCover(url: url, fit: BoxFit.cover, placeholderIconSize: 28),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            story.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }

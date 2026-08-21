@@ -19,6 +19,8 @@ import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import '../widgets/story_section.dart';
 import 'detail_page.dart';
+import 'home/active_filter_chip.dart';
+import 'home/collapsing_hero.dart';
 import 'search_page.dart';
 
 /// Trang chủ: hero + danh sách truyện có bộ lọc (thể loại + trạng thái).
@@ -33,6 +35,9 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  /// Cao đúng một hero: 8 + 176 (PageView) + 8 + 6 (hàng chấm) + 2 dự phòng.
+  static const double _heroHeight = 200;
+
   final ScrollController _scroll = ScrollController();
 
   final List<Story> _stories = [];
@@ -200,6 +205,41 @@ class _HomePageState extends State<HomePage> {
       n.sex == _filter.sex &&
       n.sort == _filter.sort;
 
+  /// Có chiều lọc nào khác mặc định không — quyết định hiện chip
+  /// "đang lọc theo X" + nút xoá lọc ở empty state.
+  bool get _filterActive =>
+      _filter.status != StatusFilter.all ||
+      _filter.category.id.isNotEmpty ||
+      _filter.sex != SexFilter.all ||
+      _filter.sort != SortOption.latest;
+
+  void _resetFilters() => _applyFilter(const StoryFilter());
+
+  /// Mỗi chiều lọc đang active thành một chip xoá được — lọc nhanh liên tục
+  /// thì nhìn là biết danh sách đang bị giới hạn bởi gì (và xoá từng cái).
+  List<ActiveFilterChip> get _activeFilterChips => [
+        if (_filter.category.id.isNotEmpty)
+          ActiveFilterChip(
+            label: _filter.category.name,
+            onClear: () => _applyFilter(_filter.copyWith(category: kAllCategories)),
+          ),
+        if (_filter.status != StatusFilter.all)
+          ActiveFilterChip(
+            label: _filter.status.label,
+            onClear: () => _applyFilter(_filter.copyWith(status: StatusFilter.all)),
+          ),
+        if (_filter.sex != SexFilter.all)
+          ActiveFilterChip(
+            label: _filter.sex.label,
+            onClear: () => _applyFilter(_filter.copyWith(sex: SexFilter.all)),
+          ),
+        if (_filter.sort != SortOption.latest)
+          ActiveFilterChip(
+            label: _filter.sort.label,
+            onClear: () => _applyFilter(_filter.copyWith(sort: SortOption.latest)),
+          ),
+      ];
+
   void _openDetail(Story story) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -248,10 +288,15 @@ class _HomePageState extends State<HomePage> {
               else if (_stories.isEmpty)
                 SliverFillRemaining(child: _listEmpty())
               else ...[
-                SliverToBoxAdapter(
-                  child: _HeroCarousel(
-                    stories: _stories.take(6).toList(),
-                    onTap: _openDetail,
+                // Hero thu gọn khi cuộn — danh sách chiếm trọn màn hình
+                // thay vì block cố định ~200px (mục "SliverAppBar hero").
+                SliverPersistentHeader(
+                  delegate: CollapsingHeroDelegate(
+                    height: _heroHeight,
+                    child: _HeroCarousel(
+                      stories: _stories.take(6).toList(),
+                      onTap: _openDetail,
+                    ),
                   ),
                 ),
                 SliverToBoxAdapter(child: _listControls()),
@@ -305,6 +350,19 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.search_rounded),
             tooltip: 'Tìm truyện',
           ),
+        // Nguồn chết (đã thử hết host dự phòng) -> cảnh báo ngay trên app
+        // bar, bấm để thử lại — thay vì để người dùng tự đoán.
+        ValueListenableBuilder<bool>(
+          valueListenable: widget.api.sourceHealthy,
+          builder: (context, healthy, _) {
+            if (healthy) return const SizedBox.shrink();
+            return IconButton(
+              tooltip: 'Nguồn này có vẻ đang lỗi — bấm để thử lại',
+              onPressed: _loadFirstPage,
+              icon: Icon(Icons.cloud_off_rounded, color: context.palette.warn),
+            );
+          },
+        ),
         IconButton(
           onPressed: _loadFirstPage,
           icon: const Icon(Icons.refresh_rounded),
@@ -366,6 +424,17 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 10),
         ],
         if (menus.isNotEmpty) PillBar(children: menus),
+        if (_filterActive) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ..._activeFilterChips,
+              ActiveFilterChip(label: 'Xoá tất cả', onClear: _resetFilters),
+            ],
+          ),
+        ],
         SizedBox(height: can.hasAnyFilter ? 12 : 4),
       ],
     );
@@ -408,7 +477,20 @@ class _HomePageState extends State<HomePage> {
     if (_error != null) {
       return ErrorView(message: _error!, onRetry: _loadFirstPage);
     }
-    return const EmptyView(message: 'Không có truyện phù hợp bộ lọc.');
+    // Đang lọc mà không khớp -> cho xoá lọc ngay tại chỗ. Không lọc gì mà
+    // rỗng thì là feed thật sự trống (hiện thông thường, không có nút).
+    if (_filterActive) {
+      return EmptyView(
+        message: 'Không có truyện phù hợp bộ lọc.',
+        action: OutlinedButton.icon(
+          onPressed: _resetFilters,
+          icon: const Icon(Icons.filter_alt_off_rounded,
+              size: AppControl.iconSize),
+          label: const Text('Xoá bộ lọc'),
+        ),
+      );
+    }
+    return const EmptyView(message: 'Chưa có truyện nào.');
   }
 
   Widget _footer() {

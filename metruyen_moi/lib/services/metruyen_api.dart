@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+
 import '../models/app_user.dart';
 import '../models/category.dart';
 import '../models/chapter.dart';
@@ -51,6 +53,11 @@ class MeTruyenApi {
 
   /// Nguồn hiện tại làm được những gì — UI ẩn/hiện điều khiển theo đây.
   SourceCapabilities get can => _source.capabilities;
+
+  /// Nguồn hiện tại còn sống không (mất khi request gọi hết host dự phòng
+  /// vẫn không về được). UI dùng để cảnh báo "nguồn đang lỗi" thay vì
+  /// fallback câm lặng. Đổi nguồn là backend mới build lại -> cờ tự về `true`.
+  ValueListenable<bool> get sourceHealthy => _impl.healthy;
 
   NovelBackend _build(NovelSource s) {
     final impl = s.build();

@@ -18,7 +18,15 @@ import '../novel_backend.dart';
 /// class AbcBackend extends NovelBackend with SourceHttp { ... }
 /// ```
 mixin SourceHttp on NovelBackend {
-  static const Duration _timeout = Duration(seconds: 20);
+  /// Timeout mặc định cho mọi request. Nguồn nào chậm (clone truyenfull,
+  /// WordPress nặng) có thể ghi đè [timeout] lên giá trị riêng của mình.
+  static const Duration _defaultTimeout = Duration(seconds: 20);
+
+  /// Thời gian chờ tối đa cho mỗi request. **Mỗi nguồn tự quyết định** —
+  /// ghi đè getter này nếu host của nguồn hay chậm hơn mức chung. Không đặt
+  /// quá dài (trên 20s) vì người dùng cảm nhận như app treo, đặt quá ngắn thì
+  /// nguồn legit chậm bị đánh rơi.
+  Duration get timeout => _defaultTimeout;
 
   /// Host chính + các host dự phòng **của cùng một backend** (khác tên miền,
   /// chung dữ liệu và chung bộ endpoint). Phần tử đầu là host mặc định.
@@ -122,8 +130,10 @@ mixin SourceHttp on NovelBackend {
             await (method == 'GET'
                     ? httpClient.get(uri, headers: h)
                     : httpClient.post(uri, headers: h, body: json.encode(body)))
-                .timeout(_timeout);
+                .timeout(timeout);
         _log(method, uri, status: res.statusCode);
+        // Có response (kể cả 4xx/5xx) là host còn sống -> nguồn khoẻ.
+        healthy.value = true;
         if (index != _hostIndex) {
           _hostIndex = index;
           _logHostSwitch(hosts[index]);
@@ -133,6 +143,9 @@ mixin SourceHttp on NovelBackend {
         _log(method, uri, error: e);
       }
     }
+    // Thử hết host mà vẫn không về được response -> nguồn đang lỗi. UI đọc
+    // cờ này để hiện cảnh báo, không để người dùng tự đoán.
+    healthy.value = false;
     throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
   }
 

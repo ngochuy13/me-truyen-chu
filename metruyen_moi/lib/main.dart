@@ -37,6 +37,34 @@ class AppScrollBehavior extends MaterialScrollBehavior {
   };
 }
 
+/// Transition chuyển trang nhẹ theo triết lý "calm": fade + slide rất nhỏ
+/// (4% chiều rộng, 220ms, ease-out cubic) thay cho slide cứng mặc định —
+/// cảm giác êm hơn, nhất là detail <-> reader.
+class CalmPageTransitions extends PageTransitionsBuilder {
+  const CalmPageTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    Route<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final slide = Tween<Offset>(
+      begin: const Offset(0.04, 0),
+      end: Offset.zero,
+    ).animate(CurveTween(curve: Curves.easeOutCubic));
+    return SlideTransition(
+      position: slide,
+      child: FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+        child: child,
+      ),
+    );
+  }
+}
+
 class MeTruyenApp extends StatefulWidget {
   const MeTruyenApp({super.key});
 
@@ -130,6 +158,18 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       scrollBehavior: const AppScrollBehavior(),
+      // Áp cho mọi MaterialPageRoute (mặc định của platform) — một chỗ
+      // thay vì sửa từng push.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CalmPageTransitions(),
+          TargetPlatform.fuchsia: CalmPageTransitions(),
+          TargetPlatform.iOS: CalmPageTransitions(),
+          TargetPlatform.linux: CalmPageTransitions(),
+          TargetPlatform.macOS: CalmPageTransitions(),
+          TargetPlatform.windows: CalmPageTransitions(),
+        },
+      ),
       home: home,
     );
   }
