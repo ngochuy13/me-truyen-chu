@@ -62,16 +62,16 @@ class _ProfileHeader extends StatelessWidget {
           CircleAvatar(
             radius: 30,
             backgroundColor: palette.accentMuted,
-            backgroundImage: hasAvatar
+            // foregroundImage vẽ ảnh lên trên child — giữ icon làm nền để nếu
+            // ảnh tải lỗi/hỏng thì vòng tròn vẫn có biểu tượng, không để trống.
+            foregroundImage: hasAvatar
                 ? CachedNetworkImageProvider(
                     user.avatar!,
                     maxWidth: decodeWidth(context, 60),
                     errorListener: (_) {},
                   )
                 : null,
-            child: hasAvatar
-                ? null
-                : const Icon(Icons.person, size: 30, color: Colors.white),
+            child: const Icon(Icons.person, size: 30, color: Colors.white),
           ),
           const SizedBox(width: AppSpace.loose),
           Expanded(
