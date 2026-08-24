@@ -70,7 +70,14 @@ class _DetailPageState extends State<DetailPage> {
     final first = _chapters.isEmpty ? null : _chapters.first;
     final p = _progress;
     final canContinue = p != null && p.chapterId.isNotEmpty;
-    final fromStart = first == null ? null : () => _openReader(first.id);
+    // Chương tiếp theo từ tiến độ — có thể chưa nằm trong danh sách đã tải.
+    Chapter? continueChapter;
+    if (canContinue) {
+      for (final c in _chapters) {
+        if (c.id == p.chapterId) { continueChapter = c; break; }
+      }
+    }
+    final fromStart = first == null ? null : () => _openChapterOrBlock(first);
 
     if (!canContinue) {
       return FilledButton.icon(
@@ -83,7 +90,9 @@ class _DetailPageState extends State<DetailPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         FilledButton.icon(
-          onPressed: () => _openReader(p.chapterId),
+          onPressed: continueChapter == null
+              ? () => _openReader(p.chapterId)
+              : () => _openChapterOrBlock(continueChapter!),
           icon: const Icon(Icons.play_arrow_rounded),
           label: Text('Đọc tiếp chương ${p.chapterIndex}'),
         ),
@@ -203,6 +212,19 @@ class _DetailPageState extends State<DetailPage> {
         ),
       ),
     );
+  }
+
+  void _snack(String msg) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(msg)));
+
+  /// Mở reader nhưng chặn chương đang khoá (D1) — báo lý do thay vì vào trang
+  /// trống/đòi quyền.
+  void _openChapterOrBlock(Chapter chapter) {
+    if (chapter.isLocked) {
+      _snack('Chương này đang khoá — chưa đọc được.');
+      return;
+    }
+    _openReader(chapter.id);
   }
 
   @override
@@ -406,7 +428,7 @@ class _DetailPageState extends State<DetailPage> {
         final chapter = _chapters[index];
         return _ChapterTile(
           chapter: chapter,
-          onTap: () => _openReader(chapter.id),
+          onTap: () => _openChapterOrBlock(chapter),
         );
       },
     );
