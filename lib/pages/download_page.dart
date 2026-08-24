@@ -60,7 +60,17 @@ class _DownloadPageState extends State<DownloadPage> {
     _loadList(); // đổi path -> đọc lại thư mục mới
   }
 
-  Future<void> _loadList() async {
+  /// In-flight guard: nếu một lượt quét thư mục đang chạy thì tái dùng future
+  /// đó thay vì chạy song song (tốn tài nguyên + kết quả cũ dễ đè bản mới).
+  Future<void> _loadList() {
+    final inFlight = _scanFuture;
+    if (inFlight != null) return inFlight;
+    return _scanFuture = _doLoadList().whenComplete(() => _scanFuture = null);
+  }
+
+  Future<void>? _scanFuture;
+
+  Future<void> _doLoadList() async {
     setState(() => _loadingList = true);
     // Đọc thư mục + giải nén manifest (inflate cả file) về chạy ngoài main
     // isolate — đúng chuỗi nối tiếp qua từng .epub, nhiều file lớn thì jank UI.
