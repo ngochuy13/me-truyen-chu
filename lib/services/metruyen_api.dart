@@ -170,7 +170,7 @@ class MeTruyenApi {
   /// truyện trong phiên là có ngay, không tốn một mạng-gọi nữa. Hết TTL thì gọi
   /// lại nền để lấy bản mới.
   Future<Story> fetchStoryDetail(String id) async {
-    final bySource = _detailCache[_source.id];
+    final bySource = _pruneSource(_detailCache, _source.id);
     final hit = bySource?[id];
     if (hit != null && hit.fresh) return hit.value;
     final story = await _impl.fetchStoryDetail(id);
@@ -182,6 +182,7 @@ class MeTruyenApi {
   /// Danh sách thể loại, có đệm ngắn theo nguồn — Home dựng lại (mở app, đổi
   /// tab, đổi filter) là có sẵn ngay, không tốn một mạng-gọi mỗi lần.
   Future<List<Category>> fetchCategories() async {
+    _pruneSingle(_categoriesCache);
     final hit = _categoriesCache[_source.id];
     if (hit != null && hit.fresh) return hit.value;
     final list = await _impl.fetchCategories();
@@ -199,7 +200,7 @@ class MeTruyenApi {
     // Chỉ cache trang-1 (phần xem trước mục lục): page sau là load-more, giữ
     // thẳng để khỏi phình đệm và không giữ data cũ lâu.
     if (page != 1) return _impl.fetchChapters(bookId, page: page);
-    final bySource = _chaptersP1Cache[_source.id];
+    final bySource = _pruneSource(_chaptersP1Cache, _source.id);
     final hit = bySource?[bookId];
     if (hit != null && hit.fresh) return Future.value(hit.value);
     return _impl.fetchChapters(bookId, page: 1).then((list) {
@@ -217,7 +218,7 @@ class MeTruyenApi {
     String key,
     Future<List<Story>> Function() load,
   ) async {
-    final bySource = _relatedCache[_source.id];
+    final bySource = _pruneSource(_relatedCache, _source.id);
     final hit = bySource?[key];
     if (hit != null && hit.fresh) return hit.value;
     final list = await load();
@@ -232,7 +233,7 @@ class MeTruyenApi {
   /// truyện trong phiên là có ngay, không gọi lại mạng. Nguồn không có mục lục
   /// trả [const []] (có đệm cũng chẳng giúp), nên chỉ giữ khi có dữ liệu.
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
-    final bySource = _chapterListCache[_source.id];
+    final bySource = _pruneSource(_chapterListCache, _source.id);
     final hit = bySource?[bookId];
     if (hit != null && hit.fresh) return hit.value;
     final nav = await _impl.fetchChapterSelectList(bookId);
@@ -253,7 +254,8 @@ class MeTruyenApi {
       {};
 
   Future<ChapterContent> fetchChapterContent(String id) {
-    final hit = _chapterContentCache[_source.id]?[id];
+    final bySource = _pruneSource(_chapterContentCache, _source.id);
+    final hit = bySource?[id];
     if (hit != null && hit.fresh) return Future.value(hit.value);
     return _impl.fetchChapterContent(id).then((content) {
       (_chapterContentCache[_source.id] ??= {})[id] =
@@ -261,6 +263,27 @@ class MeTruyenApi {
       return content;
     });
   }
+
+
+/// Xoá lười các entry hết hạn trong một map cache lồng (theo nguồn) để khỏi
+/// phình RAM qua phiên dài — mỗi lần đọc một nguồn chỉ quét đúng map nguồn đó.
+static Map<String, _Entry<T>>? _pruneSource<T>(
+  Map<String, Map<String, _Entry<T>>> cache,
+  String sourceId,
+) {
+  final bySource = cache[sourceId];
+  if (bySource == null) return null;
+  final now = DateTime.now();
+  bySource.removeWhere((_, e) => !now.isBefore(e.expires));
+  if (bySource.isEmpty) cache.remove(sourceId);
+  return bySource;
+}
+
+/// Xoá lười entry hết hạn cho cache phẳng (danh sách thể loại theo nguồn).
+static void _pruneSingle<T>(Map<String, _Entry<T>> cache) {
+  final now = DateTime.now();
+  cache.removeWhere((_, e) => !now.isBefore(e.expires));
+}
 
   Future<void> login(String email, String password) =>
       _impl.login(email, password);
