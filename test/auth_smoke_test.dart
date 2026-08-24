@@ -1,12 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:metruyen_moi/services/metruyen_api.dart';
+import 'package:metruyen_moi/services/prefs.dart';
 
 /// Smoke test luồng đăng ký/đăng nhập THẬT (Firebase REST + `/auth/verify`) qua
 /// đúng code của app. Tạo một tài khoản dùng-một-lần trên backend. Cần mạng.
 void main() {
-  final api = MeTruyenApi();
+  test('register -> verify -> account -> track reading -> "Đang đọc" cục bộ',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await Prefs.load();
+    final api = MeTruyenApi(localReadings: prefs.localReadings);
+    addTearDown(api.dispose);
 
-  test('register -> verify -> account -> track reading', () async {
     final email = 'mtc_dart_${DateTime.now().millisecondsSinceEpoch}@gmail.com';
     const password = 'Test1234!';
 
@@ -27,8 +34,8 @@ void main() {
     final chapter = chapters.first;
     await api.recordReading(book, chapter.id, chapter.index);
 
-    // Phải thật sự xuất hiện trong "Đang đọc" — server chỉ ghi nhận khi body
-    // POST có `currentChapter`, thiếu nó thì vẫn 200 mà danh sách rỗng.
+    // "Đang đọc" giờ đọc từ kho cục bộ chung — truyện vừa đọc phải có mặt,
+    // bất kể có đăng nhập hay không.
     final readings = await api.fetchReadings();
     // ignore: avoid_print
     print('READINGS sau khi track: ${readings.length}');
@@ -38,6 +45,8 @@ void main() {
   });
 
   test('sai mật khẩu -> lỗi thân thiện', () async {
+    final api = MeTruyenApi();
+    addTearDown(api.dispose);
     try {
       await api.login('khong_ton_tai_zzz@gmail.com', 'wrongpass');
       fail('đáng lẽ phải ném lỗi');
@@ -47,6 +56,4 @@ void main() {
       expect(e.toString().toLowerCase(), contains('mật khẩu'));
     }
   });
-
-  tearDownAll(api.dispose);
 }

@@ -143,6 +143,44 @@ class _ReadingPageState extends State<ReadingPage> {
   /// Lượt tải này còn là lượt đang hiển thị không.
   bool _current(int generation) => mounted && generation == _generation;
 
+  /// Mở truyện từ danh sách "Đang đọc". Danh sách gom mọi nguồn, nên mục đến
+  /// từ nguồn khác với nguồn đang chọn được mở bằng một facade riêng của đúng
+  /// nguồn đó (không cần đổi nguồn trên app), rồi giải phóng sau khi đóng trang.
+  Future<void> _open(BuildContext context, Reading reading) async {
+    final api = reading.source == widget.api.source.id
+        ? widget.api
+        : _apiForSource(reading.source);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(
+          api: api,
+          prefs: widget.prefs,
+          story: reading.book,
+        ),
+      ),
+    );
+    if (api != widget.api) api.dispose();
+  }
+
+  /// Facade tạm cho một nguồn cụ thể, khôi phục phiên đã lưu (nếu có) để đọc
+  /// truyện lạ nguồn vẫn ghi nhận "Đang đọc" lên đúng máy chủ của nguồn đó.
+  MeTruyenApi _apiForSource(String sourceId) {
+    final source = SourceRegistry.byId(sourceId);
+    final api = MeTruyenApi(
+      source: source,
+      localReadings: widget.prefs.localReadings,
+    );
+    final s = widget.prefs.session(source);
+    if (s != null) {
+      api.restoreSession(
+        token: s.token,
+        refreshToken: s.refreshToken,
+        userId: s.userId,
+      );
+    }
+    return api;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -194,15 +232,7 @@ class _ReadingPageState extends State<ReadingPage> {
             return StoryListTile(
               story: reading.book,
               trailing: _ProgressBadge(reading: reading),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => DetailPage(
-                    api: widget.api,
-                    prefs: widget.prefs,
-                    story: reading.book,
-                  ),
-                ),
-              ),
+              onTap: () => _open(context, reading),
             );
           },
         ),
@@ -258,6 +288,14 @@ class _ProgressBadge extends StatelessWidget {
               color: theme.colorScheme.outline,
             ),
           ),
+        const SizedBox(height: 3),
+        Text(
+          SourceRegistry.byId(reading.source).label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.outlineVariant,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
       ],
     );
   }

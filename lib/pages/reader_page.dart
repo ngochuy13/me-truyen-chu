@@ -154,7 +154,7 @@ class _ReaderPageState extends State<ReaderPage> {
     // xuống" đang lắng nghe; gọi thẳng trong initState (đang lúc build) sẽ gây
     // "setState() called during build" -> vỡ khung hình (màn trắng).
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => EpubDownloadService.instance.onRead(widget.book),
+      (_) => EpubDownloadService.instance.onRead(widget.api.source.id, widget.book),
     );
     _loadNav();
     _load();

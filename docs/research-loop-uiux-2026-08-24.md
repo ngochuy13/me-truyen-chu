@@ -160,3 +160,12 @@ Fix, 2 phần:
 ## Vòng 0 — UI/UX scan (2026-08-24 13:25 +07)
 - Topic vòng này: **BackdropFilter blur**
 - Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+
+## 🔬 DEEP UI/UX — ngày 2026-08-24 · slot 331028 (2026-08-24 13:59 +07)
+> Chủ đề: **Trong metruyen_moi/lib/widgets/ (app_cover, skeleton) + image_cache.dart: decode-width, cache size RAM, skeleton. Cho file:line + P1/P2/P3.**
+API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.
+
+## Vòng 1 — UI/UX scan (2026-08-24 14:10 +07)
+       0
+- Topic vòng này: **setState liên tục / rebuild**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.

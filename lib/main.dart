@@ -77,7 +77,8 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       EpubDownloadService.instance.configure(api: _api, prefs: prefs);
       // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
       _api.onSourceChanged = () {
-        EpubDownloadService.instance.cancelAll(); // bookId thuộc nguồn cũ
+        // Không huỷ "tự tải": hàng đợi đã gắn nguồn từng truyện nên vẫn tải
+        // tiếp bất kể nguồn đang chọn trên app.
         // Bìa thuộc nguồn cũ -> thải memory cache để đổi nguồn không hiện lẫn
         // ảnh cũ một frame, và giải phóng RAM cho bìa nguồn mới. Disk cache
         // (cached_network_image) khoá theo URL nên tự lo, không cần đụng.

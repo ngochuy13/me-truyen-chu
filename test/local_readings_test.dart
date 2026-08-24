@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:metruyen_moi/models/reading.dart';
 import 'package:metruyen_moi/models/story.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
 import 'package:metruyen_moi/services/prefs.dart';
@@ -106,6 +109,96 @@ void main() {
         reason: 'truyện cũ nhất bị cắt',
       );
     });
+  });
+
+  group('danh sách đọc cục bộ dùng chung mọi nguồn', () {
+    test('hai nguồn khác nhau cùng nằm trong danh sách chung', () async {
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b1', name: 'A'),
+        chapterId: 'c1',
+        chapterIndex: 1,
+      );
+      await prefs.localReadings.record(
+        kMetruyenChuSource,
+        book: _book('b2', name: 'B'),
+        chapterId: 'c1',
+        chapterIndex: 1,
+      );
+
+      expect(prefs.localReadings.all(), hasLength(2));
+      expect(prefs.localReadings.list(kTruyenDichFullSource), hasLength(1));
+      expect(prefs.localReadings.list(kMetruyenChuSource), hasLength(1));
+
+      // Cùng bookId ở nguồn khác -> là hai bản ghi riêng (không ghi đè nhau).
+      await prefs.localReadings.record(
+        kMetruyenChuSource,
+        book: _book('b1', name: 'A'),
+        chapterId: 'c2',
+        chapterIndex: 2,
+      );
+      expect(prefs.localReadings.all(), hasLength(3));
+    });
+
+    test('merge với máy chủ lấy bản mới nhất theo updatedAt', () async {
+      await prefs.localReadings.record(
+        kMetruyenChuSource,
+        book: _book('b1', name: 'Cục bộ'),
+        chapterId: 'c3',
+        chapterIndex: 3,
+      );
+
+      // Bản máy chủ mới hơn -> thay thế.
+      await prefs.localReadings.merge(kMetruyenChuSource, [
+        Reading(
+          bookId: 'b1',
+          chapterId: 'c9',
+          chapterIndex: 9,
+          updatedAt: DateTime.now().add(const Duration(days: 1)),
+          book: _book('b1', name: 'Máy chủ'),
+        ),
+      ]);
+      expect(
+        prefs.localReadings.progress(kMetruyenChuSource, 'b1')?.chapterIndex,
+        9,
+      );
+
+      // Bản máy chủ cũ hơn -> giữ nguyên bản cục bộ.
+      await prefs.localReadings.merge(kMetruyenChuSource, [
+        Reading(
+          bookId: 'b1',
+          chapterId: 'c1',
+          chapterIndex: 1,
+          updatedAt: DateTime(2023, 1, 1),
+          book: _book('b1', name: 'Cũ'),
+        ),
+      ]);
+      expect(
+        prefs.localReadings.progress(kMetruyenChuSource, 'b1')?.chapterIndex,
+        9,
+      );
+    });
+  });
+
+  test('di chuyển kho cũ (tách theo nguồn) sang kho chung khi khởi động', () async {
+    final legacy = jsonEncode([
+      {
+        'bookId': 'b1',
+        'chapterId': 'c5',
+        'chapterIndex': 5,
+        'updatedAt': '2025-01-01T00:00:00.000',
+        'book': _book('b1', name: 'Cũ').toStore(),
+      },
+    ]);
+    SharedPreferences.setMockInitialValues({
+      'local_readings_${kTruyenDichFullSource.id}': legacy,
+    });
+    final p = await Prefs.load();
+
+    final all = p.localReadings.all();
+    expect(all, hasLength(1));
+    expect(all.first.bookId, 'b1');
+    expect(all.first.source, kTruyenDichFullSource.id, reason: 'phải gắn nguồn');
   });
 
   group('facade route tiến độ đọc', () {

@@ -77,9 +77,13 @@ class EpubDownloadService {
   MeTruyenApi? _api;
   Prefs? _prefs;
 
-  final List<Story> _queue = [];
-  final Set<String> _queued = {}; // bookId trong hàng đợi/đang chạy -> khỏi trùng
+  final List<_Job> _queue = [];
+  final Set<String> _queued = {}; // '<source>:<bookId>' trong hàng đợi/đang chạy
   bool _running = false;
+
+  /// Facade tạm cho nguồn không phải nguồn đang chọn — dựng lúc tải, giải
+  /// phóng ngay sau công việc, để "tự tải" chạy bất kể nguồn nào đang chọn.
+  final Map<String, MeTruyenApi> _tempApis = {};
   int _gen = 0; // tăng để huỷ mọi việc đang chạy (đổi nguồn / tắt tính năng)
 
   // Chỉ tải qua WiFi/Ethernet (tránh tốn 4G). Không có -> để trong hàng đợi,
@@ -110,14 +114,14 @@ class EpubDownloadService {
   }
 
   /// Gọi khi bắt đầu đọc một truyện. Chỉ chạy nếu người dùng đã bật tính năng.
-  void onRead(Story book) {
+  void onRead(String sourceId, Story book) {
     if (!(_prefs?.epubSettings.enabled ?? false)) return;
-    _enqueue(book);
+    _enqueue(sourceId, book);
   }
 
   /// Tải tiếp một truyện đã tải dở (từ tab Tải xuống). Chạy bất kể bật/tắt tự
-  /// tải, nhưng phải đúng nguồn đang chọn vì id chương thuộc nguồn đó. Trả
-  /// `false` nếu sai nguồn.
+  /// tải; truyện thuộc nguồn nào thì tải bằng đúng nguồn đó, không cần đổi
+  /// nguồn trên app.
   bool resume({
     required String bookId,
     required String title,
@@ -125,8 +129,8 @@ class EpubDownloadService {
     String? coverUrl,
     required String source,
   }) {
-    if (_api?.source.id != source) return false;
     _enqueue(
+      source,
       Story(
         id: bookId,
         name: title,
@@ -141,29 +145,54 @@ class EpubDownloadService {
     return true;
   }
 
-  void _enqueue(Story book) {
-    if (book.id.isEmpty || !_queued.add(book.id)) return; // rỗng hoặc đã có
-    _queue.add(book);
+  void _enqueue(String sourceId, Story book) {
+    if (book.id.isEmpty) return;
+    final key = '$sourceId:${book.id}';
+    if (!_queued.add(key)) return; // đã có trong hàng đợi/đang chạy
+    _queue.add(_Job(book: book, sourceId: sourceId));
     _syncPending();
     _process();
   }
 
-  /// Dừng và xoá hàng đợi (đổi nguồn truyện hoặc tắt tính năng).
+  /// Facade để tải truyện của một nguồn: dùng chung bản đang chọn nếu trùng,
+  /// ngược lại dựng bản tạm — không cần đổi nguồn trên app vẫn tải được.
+  MeTruyenApi _apiFor(String sourceId) {
+    final current = _api;
+    if (current != null && current.source.id == sourceId) return current;
+    return _tempApis.putIfAbsent(
+      sourceId,
+      () => MeTruyenApi(
+        source: SourceRegistry.byId(sourceId),
+        localReadings: _prefs?.localReadings,
+      ),
+    );
+  }
+
+  void _disposeTempApis() {
+    for (final api in _tempApis.values) {
+      api.dispose();
+    }
+    _tempApis.clear();
+  }
+
+  /// Dừng và xoá hàng đợi (tắt tính năng). Không còn huỷ khi đổi nguồn — "tự
+  /// tải" phải chạy tiếp bất kể nguồn nào đang được chọn.
   void cancelAll() {
     _gen++;
     _queue.clear();
     _queued.clear();
     _running = false;
     status.value = null;
+    _disposeTempApis();
     _syncPending();
   }
 
   void _syncPending() =>
-      pending.value = [for (final b in _queue) b.name];
+      pending.value = [for (final j in _queue) j.book.name];
 
   void _emitWaiting() {
     if (_queue.isEmpty) return;
-    final b = _queue.first;
+    final b = _queue.first.book;
     status.value = EpubJobStatus(
       bookId: b.id,
       title: b.name,
@@ -184,23 +213,23 @@ class EpubDownloadService {
           _emitWaiting(); // giữ nguyên hàng đợi; listener WiFi sẽ gọi lại
           return;
         }
-        final book = _queue.removeAt(0);
+        final job = _queue.removeAt(0);
         _syncPending();
         _BookResult result;
         try {
-          result = await _downloadBook(book, gen);
+          result = await _downloadBook(job, gen);
         } catch (e) {
-          _emit(book, EpubPhase.error, message: '$e');
+          _emit(job.book, EpubPhase.error, message: '$e');
           result = _BookResult.error;
         }
         if (gen != _gen) return; // đã bị huỷ
         if (result == _BookResult.pausedNoWifi) {
-          _queue.insert(0, book); // trả lại đầu hàng đợi, chờ WiFi
+          _queue.insert(0, job); // trả lại đầu hàng đợi, chờ WiFi
           _syncPending();
           _emitWaiting();
           return;
         }
-        _queued.remove(book.id); // done / error -> rời hàng đợi
+        _queued.remove('${job.sourceId}:${job.book.id}'); // done / error
         _syncPending();
       }
     } finally {
@@ -208,69 +237,84 @@ class EpubDownloadService {
     }
   }
 
-  Future<_BookResult> _downloadBook(Story book, int gen) async {
+  Future<_BookResult> _downloadBook(_Job job, int gen) async {
     if (!_hasWifi) return _BookResult.pausedNoWifi;
-    final api = _api!;
-    final settings = _prefs!.epubSettings;
-    if (!settings.enabled) return _BookResult.done;
-    final sourceId = api.source.id;
-    final file = _store.epubFile(Directory(settings.path), book.name, book.id);
-
-    // Load epub cũ: inflate toàn bộ zip + decode từng chương xhtml là CPU nặng —
-    // chạy isolate như đường mở ebook (reader_page) để không đơ UI khi nối tải.
-    // `const EpubStore()` dựng ngay trong closure, KHÔNG dùng field `_store`:
-    // chạm vào field là bắt `this` (service giữ http.Client + subscription
-    // connectivity) -> Isolate.run ném "object is unsendable".
-    final loaded = await Isolate.run(() => const EpubStore().load(file));
-    final manifest = loaded?.manifest ?? EpubManifest.fresh(sourceId, book);
-    final bodies = loaded?.chapters ?? <int, String>{};
-    Uint8List? cover = loaded?.coverBytes;
-    final coverMime = (manifest.coverUrl ?? '').toLowerCase().endsWith('.png')
-        ? 'image/png'
-        : 'image/jpeg';
-
-    _emit(book, EpubPhase.listing, m: manifest);
-
-    // Làm mới danh sách chương (bắt cả chương vừa ra) rồi gộp vào sổ.
+    final api = _apiFor(job.sourceId);
+    final isTemp = !identical(api, _api);
     try {
-      final all = await _fetchAllChapters(api, book.id, sourceId);
-      if (all.isNotEmpty) manifest.mergeChapters(all);
-    } on ApiException {
-      // Mất mạng lúc liệt kê -> tải tiếp theo sổ đã có (nếu có).
-    }
-    if (_stale(gen, sourceId)) return _BookResult.done;
+      final settings = _prefs!.epubSettings;
+      if (!settings.enabled) return _BookResult.done;
+      final book = job.book;
+      final sourceId = job.sourceId;
+      final file = _store.epubFile(
+        Directory(settings.path),
+        book.name,
+        book.id,
+      );
 
-    if (!manifest.hasPending) {
-      await _rebuild(file, manifest, bodies, cover, coverMime);
-      _emit(book, EpubPhase.done, m: manifest);
+      // Load epub cũ: inflate toàn bộ zip + decode từng chương xhtml là CPU nặng —
+      // chạy isolate như đường mở ebook (reader_page) để không đơ UI khi nối tải.
+      // `const EpubStore()` dựng ngay trong closure, KHÔNG dùng field `_store`:
+      // chạm vào field là bắt `this` (service giữ http.Client + subscription
+      // connectivity) -> Isolate.run ném "object is unsendable".
+      final loaded = await Isolate.run(() => const EpubStore().load(file));
+      final manifest = loaded?.manifest ?? EpubManifest.fresh(sourceId, book);
+      final bodies = loaded?.chapters ?? <int, String>{};
+      Uint8List? cover = loaded?.coverBytes;
+      final coverMime = (manifest.coverUrl ?? '')
+              .toLowerCase()
+              .endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
+
+      _emit(book, EpubPhase.listing, m: manifest);
+
+      // Làm mới danh sách chương (bắt cả chương vừa ra) rồi gộp vào sổ.
+      try {
+        final all = await _fetchAllChapters(api, book.id, gen);
+        if (all.isNotEmpty) manifest.mergeChapters(all);
+      } on ApiException {
+        // Mất mạng lúc liệt kê -> tải tiếp theo sổ đã có (nếu có).
+      }
+      if (_stale(gen)) return _BookResult.done;
+
+      if (!manifest.hasPending) {
+        await _rebuild(file, manifest, bodies, cover, coverMime);
+        _emit(book, EpubPhase.done, m: manifest);
+        return _BookResult.done;
+      }
+
+      cover ??= await _tryFetchCover(manifest.coverUrl);
+      _consecFails = 0;
+      _fails.clear();
+
+      while (!_stale(gen)) {
+        final batch = manifest.pending.take(batchSize).toList();
+        if (batch.isEmpty) break;
+        _emit(book, EpubPhase.downloading, m: manifest);
+        final wall = await _downloadBatch(api, batch, bodies, gen);
+        await _rebuild(file, manifest, bodies, cover, coverMime);
+        if (wall) {
+          // Mất WiFi -> tạm dừng, giữ trong hàng đợi để tự tải tiếp khi có WiFi.
+          if (!_hasWifi) return _BookResult.pausedNoWifi;
+          _emit(
+            book,
+            EpubPhase.error,
+            m: manifest,
+            message: 'Tạm dừng ở chương ${batch.first.index} (máy chủ giới hạn '
+                'tần suất). Bấm Tải tiếp / mở đọc lại để tải nốt.',
+          );
+          return _BookResult.error;
+        }
+      }
+      if (!_stale(gen)) _emit(book, EpubPhase.done, m: manifest);
       return _BookResult.done;
-    }
-
-    cover ??= await _tryFetchCover(manifest.coverUrl);
-    _consecFails = 0;
-    _fails.clear();
-
-    while (!_stale(gen, sourceId)) {
-      final batch = manifest.pending.take(batchSize).toList();
-      if (batch.isEmpty) break;
-      _emit(book, EpubPhase.downloading, m: manifest);
-      final wall = await _downloadBatch(api, batch, bodies, gen);
-      await _rebuild(file, manifest, bodies, cover, coverMime);
-      if (wall) {
-        // Mất WiFi -> tạm dừng, giữ trong hàng đợi để tự tải tiếp khi có WiFi.
-        if (!_hasWifi) return _BookResult.pausedNoWifi;
-        _emit(
-          book,
-          EpubPhase.error,
-          m: manifest,
-          message: 'Tạm dừng ở chương ${batch.first.index} (máy chủ giới hạn '
-              'tần suất). Bấm Tải tiếp / mở đọc lại để tải nốt.',
-        );
-        return _BookResult.error;
+    } finally {
+      if (isTemp) {
+        _tempApis.remove(job.sourceId);
+        api.dispose();
       }
     }
-    if (!_stale(gen, sourceId)) _emit(book, EpubPhase.done, m: manifest);
-    return _BookResult.done;
   }
 
   /// Tải nội dung một loạt chương (tuần tự + nghỉ nhẹ cho đỡ bị chặn tần suất).
@@ -322,12 +366,12 @@ class EpubDownloadService {
   Future<List<Chapter>> _fetchAllChapters(
     MeTruyenApi api,
     String bookId,
-    String sourceId,
+    int gen,
   ) async {
     final all = <Chapter>[];
     final seen = <String>{};
     for (var page = 1; page <= _pageCap; page++) {
-      if (api.source.id != sourceId) break;
+      if (gen != _gen) break;
       final list = await api.fetchChapters(bookId, page: page);
       if (list.isEmpty) break;
       final fresh = list.where((c) => seen.add(c.id)).toList();
@@ -373,8 +417,7 @@ class EpubDownloadService {
     await _store.write(file, bytes);
   }
 
-  bool _stale(int gen, String sourceId) =>
-      gen != _gen || (_api?.source.id ?? sourceId) != sourceId;
+  bool _stale(int gen) => gen != _gen;
 
   void _emit(
     Story book,
@@ -391,4 +434,12 @@ class EpubDownloadService {
       message: message,
     );
   }
+}
+
+/// Một truyện chờ tải trong hàng đợi, kèm nguồn thuộc về — để tải được bất kể
+/// nguồn nào đang được chọn trên app.
+class _Job {
+  final Story book;
+  final String sourceId;
+  const _Job({required this.book, required this.sourceId});
 }

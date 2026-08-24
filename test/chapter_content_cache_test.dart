@@ -11,7 +11,6 @@ import 'package:metruyen_moi/services/novel_backend.dart';
 /// Backend giả đếm số lần `fetchChapterContent` thực sự chạm mạng.
 class _FakeBackend extends NovelBackend {
   int chapterContentCalls = 0;
-  int bookProgressCalls = 0;
   final List<int> delays = [];
 
   @override
@@ -72,7 +71,6 @@ class _FakeBackend extends NovelBackend {
 
   @override
   Future<Reading?> fetchBookProgress(String bookId) async {
-    bookProgressCalls++;
     return Reading(
       bookId: bookId,
       chapterId: 'ch3',
@@ -142,32 +140,4 @@ void main() {
     expect(fake.chapterContentCalls, 2, reason: 'mỗi chương khác nhau cần một lần mạng');
   });
 
-  test('fetchBookProgress: lần mở trùng được phục vụ từ cache (không gọi lại mạng)', () async {
-    final fake = _FakeBackend();
-    final api = MeTruyenApi(
-      source: NovelSource(
-        id: 'fake',
-        label: 'Fake',
-        host: 'fake',
-        description: 'fake',
-        build: () => fake,
-      ),
-    );
-    addTearDown(api.dispose);
-    // Kích hoạt nhánh đồng bộ máy chủ (readingSync=true + đã đăng nhập) để
-    // đo cache phía remote.
-    api.authToken = 't';
-    api.userId = 'u';
-
-    final first = await api.fetchBookProgress('book1');
-    expect(first, isNotNull);
-    expect(fake.bookProgressCalls, 1, reason: 'lần đầu phải gọi mạng');
-
-    await api.fetchBookProgress('book1');
-    expect(
-      fake.bookProgressCalls,
-      1,
-      reason: 'lần thứ hai phục vụ từ cache, không gọi mạng',
-    );
-  });
 }

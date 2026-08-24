@@ -32,7 +32,7 @@ docviettruyen.com	0	trying
 truyenchuonline.vn	0	trying
 viettruyen.me	0	trying
 truyendich.vn	0	alive
-novelbin.net	0	trying
+novelbin.net	0	alive
 bestlightnovel.com	0	alive
 webnovel.live	0	trying
 lightnovelworld.cc	0	trying

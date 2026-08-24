@@ -76,9 +76,7 @@ class MeTruyenApi {
     _relatedCache.clear();
     _chaptersP1Cache.clear();
     _categoriesCache.clear();
-    _readingsP1Cache.clear();
     _chapterContentCache.clear();
-    _bookProgressCache.clear();
     _impl = _build(s);
     onSourceChanged?.call();
   }
@@ -321,66 +319,39 @@ class MeTruyenApi {
   /// đăng nhập. Thiếu vế nào thì bản cục bộ là nguồn sự thật duy nhất.
   bool get _syncsToServer => can.readingSync && isAuthenticated;
 
-  /// TTL cho trang-1 "Đang đọc" (phía máy chủ) — người dùng vào lại tab Đang đọc
-  /// rất thường xuyên trong một phiên, và tác vụ ghi tiến độ đã gom về cooldown
-  /// 30s nên dữ liệu 30s cũ là đủ tươi. Chỉ cache trang 1 — trang sau xuống dốc
-  /// là load-more, giữ thẳng khỏi phình đệm.
-  static const _readingsP1Ttl = Duration(seconds: 30);
+  /// Giới hạn số trang khi đồng bộ "Đang đọc" từ máy chủ — tránh vòng lặp vô
+  /// hạn nếu API trả dữ liệu lặp, vẫn đủ trọn lịch sử cho hầu hết người dùng.
+  static const _syncPageCap = 50;
 
-  /// Cache trang-1 "Đang đọc" theo nguồn để vào lại tab này khỏi gọi mạng thừa.
-  final Map<String, _Entry<List<Reading>>> _readingsP1Cache = {};
-
-  Future<List<Reading>> fetchReadings({int page = 1}) {
-    if (_syncsToServer) {
-      // Chỉ cache trang-1 (vòng tải); page sau giữ thẳng.
-      if (page == 1) {
-        final hit = _readingsP1Cache[_source.id];
-        if (hit != null && hit.fresh) return Future.value(hit.value);
-        return _impl.fetchReadings(page: 1).then((list) {
-          if (list.isNotEmpty) {
-            _readingsP1Cache[_source.id] =
-                _Entry(list, DateTime.now().add(_readingsP1Ttl));
-          }
-          return list;
-        });
+  /// Đồng bộ danh sách đọc của nguồn đang chọn từ máy chủ (thiết bị khác) vào
+  /// kho cục bộ chung, để cập nhật danh sách "Đang đọc". Trộn theo `updatedAt`
+  /// — luôn giữ bản mới nhất giữa máy chủ và cục bộ.
+  ///
+  /// Gọi ngay sau đăng nhập/khôi phục phiên của nguồn có khả năng đồng bộ.
+  /// Nuốt lỗi mạng — chưa đồng bộ được thì lần sau đăng nhập sẽ làm lại.
+  Future<void> syncReadings() async {
+    if (!_syncsToServer || _localReadings == null) return;
+    try {
+      for (var page = 1; page <= _syncPageCap; page++) {
+        final list = await _impl.fetchReadings(page: page);
+        if (list.isEmpty) break;
+        await _localReadings.merge(_source, list);
       }
-      return _impl.fetchReadings(page: page);
-    }
-    // Cục bộ trả trọn trong một trang -> trang sau rỗng để vòng tải dừng.
-    return Future.value(
-      page <= 1 ? (_localReadings?.list(_source) ?? const []) : const [],
-    );
+    } on ApiException {
+      // Không chặn luồng đăng nhập.
+    } catch (_) {}
   }
 
-  /// Máy chủ là nguồn ưu tiên (đồng bộ giữa nhiều máy), bản cục bộ đỡ phía sau
-  /// cho lúc chưa đăng nhập hoặc chương vừa đọc chưa kịp lên server.
-  /// Cache theo nguồn + truyện trong phiên: mở đi mở lại trang chi tiết / reader
-  /// của cùng một truyện thì khỏi gọi lại mạng cho tiến độ đọc. TTL ngắn để vẫn
-  /// nhận bản mới sau khi đọc tiếp chương không quá lâu.
-  static const _bookProgressTtl = Duration(seconds: 30);
+  /// Danh sách "Đang đọc" — đọc từ kho cục bộ chung nên gom được mọi nguồn,
+  /// không phụ thuộc tài khoản hay nguồn đang chọn. Trả trọn trong một trang;
+  /// trang sau rỗng để vòng tải dừng.
+  Future<List<Reading>> fetchReadings({int page = 1}) =>
+      Future.value(page <= 1 ? (_localReadings?.all() ?? const <Reading>[]) : const <Reading>[]);
 
-  /// Bộ nhớ đệm tiến độ đọc một truyện (theo nguồn + bookId).
-  final Map<String, Map<String, _Entry<Reading?>>> _bookProgressCache = {};
-
-  Future<Reading?> fetchBookProgress(String bookId) async {
-    final bySource = _bookProgressCache[_source.id];
-    final hit = bySource?[bookId];
-    if (hit != null && hit.fresh) return hit.value;
-    if (_syncsToServer) {
-      final remote = await _impl.fetchBookProgress(bookId);
-      (_bookProgressCache[_source.id] ??= {})[bookId] = _Entry(
-        remote,
-        DateTime.now().add(_bookProgressTtl),
-      );
-      if (remote != null) return remote;
-    }
-    final local = _localReadings?.progress(_source, bookId);
-    (_bookProgressCache[_source.id] ??= {})[bookId] = _Entry(
-      local,
-      DateTime.now().add(_bookProgressTtl),
-    );
-    return local;
-  }
+  /// Tiến độ đọc của [bookId] (thuộc nguồn đang chọn) — đọc từ kho cục bộ, là
+  /// nguồn sự thật cho mọi nguồn sau khi đã đồng bộ khi đăng nhập.
+  Future<Reading?> fetchBookProgress(String bookId) async =>
+      _localReadings?.progress(_source, bookId);
 
   void dispose() {
     _serverReadCooldown?.cancel();

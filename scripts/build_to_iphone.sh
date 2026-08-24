@@ -6,9 +6,10 @@
 #     device : tên/UDID iPhone (mặc định: tự dò máy đang cắm)
 #
 #   Cờ:
-#     --no-sync    Bỏ qua bước copy .epub sang máy
-#     --no-launch  Không tự mở app sau khi cài
-#     --clean      `flutter clean` trước khi build (chậm hơn; dùng khi build lỗi lạ)
+#     --no-sync            Bỏ qua bước copy .epub sang máy
+#     --no-readings-sync    Bỏ qua bước sync "Đang đọc" từ desktop
+#     --no-launch           Không tự mở app sau khi cài
+#     --clean               `flutter clean` trước khi build (chậm hơn; dùng khi build lỗi lạ)
 #     -h|--help    In hướng dẫn
 #
 #   Ghi đè bằng biến môi trường: DEVICE, BUNDLE_ID, BOOKS_DIR
@@ -34,12 +35,14 @@ usage() { sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 # --- Đọc tham số ---
 DEVICE_ARG=""
 DO_SYNC=1
+DO_READINGS_SYNC=1
 DO_LAUNCH=1
 DO_CLEAN=0
 for arg in "$@"; do
   case "$arg" in
-    --no-sync)   DO_SYNC=0 ;;
-    --no-launch) DO_LAUNCH=0 ;;
+    --no-sync)          DO_SYNC=0 ;;
+    --no-readings-sync) DO_READINGS_SYNC=0 ;;
+    --no-launch)        DO_LAUNCH=0 ;;
     --clean)     DO_CLEAN=1 ;;
     -h|--help)   usage; exit 0 ;;
     -*)          echo "❌ Cờ không hiểu: $arg" >&2; usage >&2; exit 1 ;;
@@ -104,6 +107,13 @@ if (( DO_SYNC )); then
   echo "📚 Sync sách đọc offline…"
   DEVICE="$DEVICE" bash "$SCRIPT_DIR/sync_epubs_to_iphone.sh" "$DEVICE" || \
     echo "   ⚠️  Sync gặp lỗi (bỏ qua) — mở app rồi thử lại sau nếu thiếu truyện."
+fi
+
+# --- Sync mục "Đang đọc" từ desktop (container đổi mỗi lần cài -> sync lại) ---
+if (( DO_READINGS_SYNC )); then
+  echo "📖 Sync \"Đang đọc\" từ desktop…"
+  DEVICE="$DEVICE" bash "$SCRIPT_DIR/sync_readings_to_iphone.sh" "$DEVICE" || \
+    echo "   ⚠️  Sync gặp lỗi (bỏ qua) — có thể chạy lại thủ công sau nếu thiếu."
 fi
 
 # --- Mở app ---

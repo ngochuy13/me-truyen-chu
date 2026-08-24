@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../models/epub_settings.dart';
 import '../../services/epub/epub_download_service.dart';
-import '../../services/source/source_registry.dart';
 import '../../widgets/status_views.dart';
 
 /// Một truyện đã tải về máy (đọc từ thư mục epub).
@@ -322,20 +321,15 @@ class _DownloadedTile extends StatelessWidget {
   }
 
   void _resume(BuildContext context) {
-    final ok = EpubDownloadService.instance.resume(
+    EpubDownloadService.instance.resume(
       bookId: book.bookId,
       title: book.title,
       author: book.author,
       coverUrl: book.coverUrl,
       source: book.source,
     );
-    final label = SourceRegistry.byId(book.source).label;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok
-            ? 'Đang tải tiếp…'
-            : 'Truyện thuộc nguồn "$label" — đổi sang nguồn đó rồi bấm lại.'),
-      ),
+      const SnackBar(content: Text('Đang tải tiếp…')),
     );
   }
 

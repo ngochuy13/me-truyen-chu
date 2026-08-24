@@ -10,12 +10,17 @@ class Reading {
   final DateTime? updatedAt;
   final Story book;
 
+  /// Nguồn truyện mà bản ghi thuộc về (khoá `NovelSource.id`). Rỗng với mục
+  /// đọc từ máy chủ chưa gắn nguồn — lớp facade điền khi lưu/trộn cục bộ.
+  final String source;
+
   const Reading({
     required this.bookId,
     required this.chapterId,
     required this.chapterIndex,
     required this.updatedAt,
     required this.book,
+    this.source = '',
   });
 
   /// Số chương còn lại chưa đọc (nếu biết tổng số chương).

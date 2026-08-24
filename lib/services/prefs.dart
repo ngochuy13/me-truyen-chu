@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,9 +35,55 @@ class Prefs {
   static const _kEpubEnabled = 'epub_auto_download';
   static const _kEpubPath = 'epub_download_path';
   static const _kSearchHistory = 'search_history';
+  // Khoá mới và cũ của danh sách "Đang đọc" cục bộ (để di chuyển dữ liệu cũ).
+  static const _kLocalReadings = 'local_readings';
+  static const _kLegacyReadingsPrefix = 'local_readings_';
 
   static Future<Prefs> load() async {
-    return Prefs._(await SharedPreferences.getInstance());
+    final sp = await SharedPreferences.getInstance();
+    await _migrateLocalReadings(sp);
+    return Prefs._(sp);
+  }
+
+  /// Di chuyển một lần kho "Đang đọc" cũ (tách theo từng nguồn
+  /// `local_readings_<sourceId>`) sang kho chung dùng cho mọi nguồn
+  /// (`local_readings`). Mỗi mục gắn thêm `source` để biết truyện thuộc nguồn
+  /// nào. Kho mới đã tồn tại (dù rỗng) thì coi là đã di chuyển, bỏ qua.
+  static Future<void> _migrateLocalReadings(SharedPreferences sp) async {
+    if (sp.containsKey(_kLocalReadings)) return;
+    final items = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    for (final s in SourceRegistry.all) {
+      final raw = sp.getString('$_kLegacyReadingsPrefix${s.id}');
+      if (raw == null || raw.isEmpty) continue;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! List) continue;
+        for (final m in decoded.whereType<Map>()) {
+          final map = Map<String, dynamic>.from(m);
+          final bookId = map['bookId']?.toString() ?? '';
+          if (bookId.isEmpty) continue;
+          if (!seen.add('${s.id}|$bookId')) continue;
+          map['source'] = s.id;
+          items.add(map);
+        }
+      } on FormatException {
+        // Dữ liệu cũ hỏng -> bỏ, không chặn khởi động.
+      }
+    }
+    if (items.isEmpty) return; // không có gì để di chuyển
+    items.sort((a, b) {
+      final ta = DateTime.tryParse(a['updatedAt']?.toString() ?? '');
+      final tb = DateTime.tryParse(b['updatedAt']?.toString() ?? '');
+      if (ta == null) return tb == null ? 0 : 1;
+      if (tb == null) return -1;
+      return tb.compareTo(ta);
+    });
+    await sp.setString(_kLocalReadings, jsonEncode(items));
+    // Xoá khoá cũ để không di chuyển lại vào lần chạy sau.
+    for (final s in SourceRegistry.all) {
+      await sp.remove('$_kLegacyReadingsPrefix${s.id}');
+    }
   }
 
   // ----- Lịch sử tìm kiếm -----

@@ -44,6 +44,8 @@ class AuthController extends ChangeNotifier {
     );
     try {
       _user = await api.fetchAccount();
+      // Đồng bộ "Đang đọc" của nguồn này từ máy chủ về kho cục bộ chung.
+      await api.syncReadings();
       notifyListeners();
     } on ApiException catch (e) {
       // CHỈ xoá phiên khi máy chủ thật sự từ chối token — lúc đó lớp HTTP đã
@@ -88,6 +90,7 @@ class AuthController extends ChangeNotifier {
         api.source,
         Session(token: token, refreshToken: '', userId: user.id),
       );
+      await api.syncReadings();
       notifyListeners();
     } finally {
       _setBusy(false);
@@ -109,6 +112,7 @@ class AuthController extends ChangeNotifier {
           userId: user.id,
         ),
       );
+      await api.syncReadings();
       notifyListeners();
     } finally {
       _setBusy(false);

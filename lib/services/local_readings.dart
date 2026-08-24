@@ -7,40 +7,45 @@ import '../models/story.dart';
 import 'json.dart';
 import 'source/novel_source.dart';
 
-/// Danh sách "Đang đọc" **lưu cục bộ** cho nguồn không đồng bộ máy chủ
-/// (`readingSync = false`). Nhờ đó tab "Đang đọc" của mọi nguồn trông như
-/// nhau — nguồn nào server tự giữ lịch sử thì đọc từ server, nguồn nào không
-/// thì đọc từ đây.
+/// Danh sách "Đang đọc" **cục bộ, dùng chung cho mọi nguồn**.
 ///
-/// Tách theo `NovelSource.id` (mỗi nguồn một không gian id riêng). Mới đọc nằm
-/// đầu danh sách; bảng bị cắt theo kiểu LRU để SharedPreferences không phình.
+/// Trước đây kho này tách theo từng `NovelSource.id` — mỗi nguồn một không
+/// gian id riêng — và chỉ là chỗ đỡ cho nguồn không đồng bộ máy chủ. Giờ nó là
+/// nguồn sự thật duy nhất cho mọi nguồn: bất kể đọc truyện từ nguồn nào, cũng
+/// được ghi vào một kho chung. Mỗi mục gắn `NovelSource.id` của nguồn mà truyện
+/// thuộc về — cùng một bookId ở hai nguồn khác nhau là hai bản ghi khác nhau.
+/// Nhờ vậy tab "Đang đọc" hiển thị chung mọi nguồn, không còn phụ thuộc tài
+/// khoản hay nguồn đang chọn.
 ///
-/// Mỗi mục lưu kèm ảnh chụp gọn của truyện ([Story.toStore]) để render thẻ
-/// "Đang đọc" mà khỏi gọi mạng lại.
+/// Mới đọc nằm đầu danh sách; bảng bị cắt theo kiểu LRU để SharedPreferences
+/// không phình.
 class LocalReadingsStore {
   LocalReadingsStore(this._sp);
 
   final SharedPreferences _sp;
 
-  static const _kPrefix = 'local_readings';
+  static const _kKey = 'local_readings';
   static const _maxEntries = 200;
 
-  String _key(NovelSource source) => '${_kPrefix}_${source.id}';
+  /// Toàn bộ "Đang đọc" của **mọi nguồn**, mới nhất trước.
+  List<Reading> all() => _raw().map(_toReading).toList();
 
-  /// Danh sách đang đọc, **mới nhất trước**.
+  /// "Đang đọc" riêng của một nguồn, mới nhất trước.
   List<Reading> list(NovelSource source) =>
-      _raw(source).map(_toReading).toList();
+      _raw().where((m) => m['source'] == source.id).map(_toReading).toList();
 
-  /// Tiến độ của một truyện, `null` nếu chưa đọc.
+  /// Tiến độ của một truyện thuộc [source], `null` nếu chưa đọc.
   Reading? progress(NovelSource source, String bookId) {
-    for (final m in _raw(source)) {
-      if (m['bookId'] == bookId) return _toReading(m);
+    for (final m in _raw()) {
+      if (m['source'] == source.id && m['bookId'] == bookId) {
+        return _toReading(m);
+      }
     }
     return null;
   }
 
-  /// Ghi nhận vừa đọc [chapterIndex] của [book]. Đưa truyện lên đầu, cập nhật
-  /// chương, và cắt bớt mục cũ nếu vượt hạn mức.
+  /// Ghi nhận vừa đọc [chapterIndex] của [book] ở [source]. Đưa truyện lên
+  /// đầu, cập nhật chương, và cắt bớt mục cũ nếu vượt hạn mức.
   Future<void> record(
     NovelSource source, {
     required Story book,
@@ -48,32 +53,104 @@ class LocalReadingsStore {
     required int chapterIndex,
   }) async {
     if (book.id.isEmpty) return;
-    final items = _raw(source)..removeWhere((m) => m['bookId'] == book.id);
+    await _upsert(
+      sourceId: source.id,
+      book: book,
+      chapterId: chapterId,
+      chapterIndex: chapterIndex,
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  /// Trộn danh sách đọc từ máy chủ của [source] (thiết bị khác) vào kho cục
+  /// bộ. Với mỗi cặp `(source, bookId)` giữ bản có [Reading.updatedAt] **mới
+  /// nhất** — "luôn lấy cái mới nhất"; bản chỉ có trên máy chủ thì thêm vào,
+  /// bản chỉ có cục bộ thì giữ nguyên.
+  Future<void> merge(NovelSource source, List<Reading> server) async {
+    final items = _raw();
+    for (final s in server) {
+      if (s.bookId.isEmpty) continue;
+      final src = s.source.isNotEmpty ? s.source : source.id;
+      final slot = items.indexWhere(
+        (m) => m['source'] == src && m['bookId'] == s.bookId,
+      );
+      if (slot < 0) {
+        items.add(_toMap(src, s));
+      } else if (_newer(s, _toReading(items[slot]))) {
+        items[slot] = _toMap(src, s);
+      }
+    }
+    items.sort(_byNewest);
+    if (items.length > _maxEntries) {
+      items.removeRange(_maxEntries, items.length);
+    }
+    await _sp.setString(_kKey, jsonEncode(items));
+  }
+
+  Future<void> _upsert({
+    required String sourceId,
+    required Story book,
+    required String chapterId,
+    required int chapterIndex,
+    required DateTime updatedAt,
+  }) async {
+    final items = _raw()
+      ..removeWhere((m) => m['source'] == sourceId && m['bookId'] == book.id);
     items.insert(0, {
+      'source': sourceId,
       'bookId': book.id,
       'chapterId': chapterId,
       'chapterIndex': chapterIndex,
-      'updatedAt': DateTime.now().toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
       'book': book.toStore(),
     });
     if (items.length > _maxEntries) {
       items.removeRange(_maxEntries, items.length);
     }
-    await _sp.setString(_key(source), jsonEncode(items));
+    await _sp.setString(_kKey, jsonEncode(items));
   }
 
-  List<Map<String, dynamic>> _raw(NovelSource source) {
-    final raw = _sp.getString(_key(source)) ?? '';
+  static Map<String, dynamic> _toMap(String sourceId, Reading r) => {
+    'source': sourceId,
+    'bookId': r.bookId,
+    'chapterId': r.chapterId,
+    'chapterIndex': r.chapterIndex,
+    'updatedAt': r.updatedAt?.toIso8601String(),
+    'book': r.book.toStore(),
+  };
+
+  /// Bản [a] có đáng thay thế [b] không — chỉ khi mới hơn (theo `updatedAt`).
+  static bool _newer(Reading a, Reading b) {
+    final ta = a.updatedAt;
+    final tb = b.updatedAt;
+    if (ta == null) return tb == null;
+    if (tb == null) return true;
+    return ta.isAfter(tb);
+  }
+
+  static int _byNewest(Map<String, dynamic> a, Map<String, dynamic> b) {
+    final ta = Json.date(a['updatedAt']);
+    final tb = Json.date(b['updatedAt']);
+    if (ta == null) return tb == null ? 0 : 1;
+    if (tb == null) return -1;
+    return tb.compareTo(ta);
+  }
+
+  List<Map<String, dynamic>> _raw() {
+    final raw = _sp.getString(_kKey) ?? '';
     if (raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw);
-      return decoded is List ? decoded.whereType<Map>().map(JsonMap.from).toList() : [];
+      return decoded is List
+          ? decoded.whereType<Map>().map(JsonMap.from).toList()
+          : [];
     } on FormatException {
       return []; // dữ liệu hỏng -> bỏ, ghi lại từ đầu
     }
   }
 
   static Reading _toReading(Map<String, dynamic> m) => Reading(
+    source: Json.text(m['source']),
     bookId: Json.text(m['bookId']),
     chapterId: Json.text(m['chapterId']),
     chapterIndex: Json.integer(m['chapterIndex']),
