@@ -21,7 +21,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
-APP_DIR="$REPO_DIR/metruyen_moi"
+APP_DIR="$REPO_DIR"
 APP_PATH="$APP_DIR/build/ios/iphoneos/Runner.app"
 
 BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenMoi}"
