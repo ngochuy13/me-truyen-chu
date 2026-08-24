@@ -34,10 +34,10 @@ class RelatedStories extends StatefulWidget {
 class _RelatedStoriesState extends State<RelatedStories> {
   static const double _cardWidth = 124;
 
-  /// Bìa 3:4 **cộng** một khoảng chữ cao cố định (tên 2 dòng + tác giả + điểm /
-  /// số chương + ngày). Không dùng tỉ lệ như lưới Home: chữ không co theo bề
-  /// ngang nên thẻ hẹp mà chia theo tỉ lệ là tràn.
-  static const double _rowHeight = _cardWidth * 4 / 3 + 112;
+  /// Khối chữ dưới bìa (tên 2 dòng + tác giả + điểm/chương + ngày). Là hằng
+  /// để cộng vào chiều cao hàng; khi build nhân với text scaler thật để font
+  /// hệ thống lớn thì hàng cao theo, không tràn (D8).
+  static const double _textBlock = 112;
 
   List<Story> _stories = const [];
 
@@ -64,12 +64,16 @@ class _RelatedStoriesState extends State<RelatedStories> {
   @override
   Widget build(BuildContext context) {
     if (_stories.isEmpty) return const SizedBox.shrink();
+    // Chiều cao hàng = bìa 3:4 + khối chữ, khối chữ co giãn theo cỡ chữ hệ
+    // thống (textScaler) để phóng chữ không tràn khối cố định.
+    final rowHeight =
+        _cardWidth * 4 / 3 + _textBlock * MediaQuery.textScalerOf(context).scale(1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(title: widget.title),
         SizedBox(
-          height: _rowHeight,
+          height: rowHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
