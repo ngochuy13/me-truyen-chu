@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import '../models/story.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
-import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
-import '../widgets/app_cover.dart';
 import '../widgets/load_more_footer.dart';
-import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
+import 'search/history_suggestion_chip.dart';
+import 'search/hot_story_card.dart';
+import 'search/search_skeleton_list.dart';
 
 /// Màn hình tìm truyện theo tên (endpoint `books/search`), gõ tới đâu tìm tới
 /// đó. Query rỗng thì hiện lịch sử tìm + truyện đọc nhiều để khởi động nhanh.
@@ -228,7 +228,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildBody() {
     if (_query.isEmpty) return _emptyBody();
     if (_results.isEmpty && _loading) {
-      return const _SearchSkeletonList();
+      return const SearchSkeletonList();
     }
     if (_results.isEmpty && _error != null) {
       return ErrorView(message: _error!, onRetry: _loadMore);
@@ -284,7 +284,7 @@ class _SearchPageState extends State<SearchPage> {
               runSpacing: 8,
               children: [
                 for (final q in _history)
-                  _HistorySuggestionChip(
+                  HistorySuggestionChip(
                     label: q,
                     onTap: () {
                       _controller.text = q;
@@ -309,7 +309,7 @@ class _SearchPageState extends State<SearchPage> {
                 scrollDirection: Axis.horizontal,
                 itemCount: _hot.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, i) => _HotStoryCard(
+                itemBuilder: (context, i) => HotStoryCard(
                   story: _hot[i],
                   onTap: () => _openDetail(_hot[i]),
                 ),
@@ -331,105 +331,6 @@ class _SearchPageState extends State<SearchPage> {
           fontWeight: FontWeight.w700,
         ),
       ),
-    );
-  }
-}
-
-/// Pill một từ khoá trong lịch sử tìm — biểu tượng lịch sử + bấm để chạy lại
-/// tìm kiếm. Riêng widget này (không tái dùng [ActiveFilterChip] ở home vốn
-/// mang icon "xoá") để không gây hiểu lầm là xoá mục lịch sử.
-class _HistorySuggestionChip extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _HistorySuggestionChip({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final radius = BorderRadius.circular(AppControl.pillRadius);
-    return Material(
-      color: palette.cardBg,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.history_rounded, size: 13, color: palette.textFaint),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: AppControl.pillFontSize - 1,
-                  color: palette.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Thẻ bìa nhỏ cho dải "Đọc nhiều" — cỡ cố định để dải luôn cao đều,
-/// không phụ thuộc tên truyện dài ngắn.
-class _HotStoryCard extends StatelessWidget {
-  final Story story;
-  final VoidCallback onTap;
-  const _HotStoryCard({required this.story, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final url = story.poster.cover ?? story.poster.list;
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: 118,
-              height: 157,
-              child: AppCover(url: url, fit: BoxFit.cover, placeholderIconSize: 28),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            story.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Khung xương cho kết quả tìm kiếm lúc đợi kết quả đầu tiên.
-class _SearchSkeletonList extends StatelessWidget {
-  const _SearchSkeletonList();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-      children: const [
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-      ],
     );
   }
 }
