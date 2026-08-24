@@ -86,7 +86,9 @@ print_expiry() {
   now_epoch="$(date +%s)"
   days=$(( (exp_epoch - now_epoch) / 86400 ))
   echo "🔑 Chữ ký hết hạn: $exp_raw  (còn ~${days} ngày)"
-  (( days <= 2 )) && echo "   ⚠️  Sắp hết hạn — cứ chạy lại script này để gia hạn."
+  if (( days <= 2 )); then
+    echo "   ⚠️  Sắp hết hạn — cứ chạy lại script này để gia hạn."
+  fi
 }
 
 # --- Cài lên máy ---
@@ -108,7 +110,8 @@ fi
 if (( DO_LAUNCH )); then
   echo "🚀 Mở app…"
   if ! xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID" >/dev/null 2>&1; then
-    echo "   (không tự mở được — có thể máy đang khoá; mở khoá rồi bấm icon app)"
+    echo "   (không tự mở được — máy đang khoá, hoặc profile dev chưa được tin tưởng:"
+    echo "    Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị → Tin cậy, rồi bấm icon app)"
   fi
 fi
 
