@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_cover.dart';
+import '../widgets/load_more_footer.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
@@ -249,13 +250,11 @@ class _SearchPageState extends State<SearchPage> {
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, i) {
           if (i == _results.length) {
-            if (_loading) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            return const SizedBox(height: 24);
+            return LoadMoreFooter(
+              loading: _loading,
+              error: _error,
+              onRetry: _loadMore,
+            );
           }
           final story = _results[i];
           return StoryListTile(story: story, onTap: () => _openDetail(story));

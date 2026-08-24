@@ -9,6 +9,7 @@ import '../utils/responsive.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
+import '../widgets/load_more_footer.dart';
 import 'detail_page.dart';
 
 /// Màn hình "Đang đọc": danh sách truyện người dùng đang theo dõi,
@@ -220,13 +221,11 @@ class _ReadingPageState extends State<ReadingPage> {
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
             if (index == _readings.length) {
-              if (_loading) {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return const SizedBox(height: 24);
+              return LoadMoreFooter(
+                loading: _loading,
+                error: _error,
+                onRetry: _loadMore,
+              );
             }
             final reading = _readings[index];
             return StoryListTile(
