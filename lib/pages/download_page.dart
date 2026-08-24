@@ -157,7 +157,10 @@ class _DownloadPageState extends State<DownloadPage> {
     try {
       await Directory(_settings.path).create(recursive: true);
       if (Platform.isMacOS) await Process.run('open', [_settings.path]);
-    } catch (_) {/* mở không được cũng thôi */}
+    } catch (e) {
+      // Không nuốt lỗi im lặng — cho người dùng biết tại sao không mở được.
+      if (mounted) _snack('Không mở được thư mục: $e');
+    }
   }
 
   /// Giải phóng bộ nhớ ảnh đã giải mã (đỡ phình RAM khi lướt nhiều bìa).
