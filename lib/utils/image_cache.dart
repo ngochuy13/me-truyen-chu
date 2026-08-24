@@ -24,16 +24,22 @@ int decodeWidth(BuildContext context, double logicalWidth, {int cap = 720}) {
 /// desktop / related. Màn hình danh sách mảnh (search) render `poster.list` cỡ
 /// nhỏ thì truyền [urlOf] + [width] để prefetch đúng biến thể đó, không tải thừa
 /// bản 720px cho một ô bìa bé.
+/// Tải trước bìa theo **đúng cỡ decode mà AppCover sẽ render** (xem
+/// [decodeWidth]) — prefetch bằng cùng công thức thì đụng đúng entry
+/// disk/memory cache, không lưu thừa một biến thể cỡ khác.
 void prefetchCovers(
+  BuildContext context,
   List<Story> stories, {
   int count = 10,
   int width = 720,
   String? Function(Story)? urlOf,
 }) {
   if (stories.isEmpty) return;
-  // Phải khớp trần decode của AppCover (xem decodeWidth) thì bìa lớn (hero/lưới
-  // desktop) render sau mới tái dùng đúng entry disk cache này — prefetch ở cỡ
-  // nhỏ hơn (250 trước đây) khiến hero decode 720px thì phải tải lại ảnh gốc.
+  // width là cỡ logic (giống đối số AppCover), decode theo DPR màn hình thật
+  // cho khớp AppCover render sau — trên dpr 3 một ô bìa 66px decode 198px, dpr 2
+  // decode 132px, không còn lệch khi đổi máy/đổi tỉ lệ. Mặc định 720 logic luôn
+  // ra 720px thật (trần của decodeWidth) — khớp hero/lưới desktop/related.
+  final decode = decodeWidth(context, width.toDouble());
   final pick = urlOf ?? _preferCover;
   final stop = count.clamp(0, stories.length);
   for (var i = 0; i < stop; i++) {
@@ -49,7 +55,7 @@ void prefetchCovers(
     // (<=10) nên việc giữ listener là phù hợp, không lo rò rỉ.
     final stream = CachedNetworkImageProvider(
       url,
-      maxWidth: width,
+      maxWidth: decode,
       errorListener: (_) {},
     ).resolve(const ImageConfiguration());
     stream.addListener(

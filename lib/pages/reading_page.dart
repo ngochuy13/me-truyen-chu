@@ -136,7 +136,7 @@ class _ReadingPageState extends State<ReadingPage> {
     // Nạp sẵn bìa số dòng đầu vào cache (cùng cache AppCover dùng) để cuộn tới
     // là hiện ngay, không nháy placeholder — đồng bộ với Home/Search.
     if (mounted && _current(generation)) {
-      prefetchCovers(_readings.take(8).map((r) => r.book).toList());
+      prefetchCovers(context, _readings.take(8).map((r) => r.book).toList());
     }
   }
 

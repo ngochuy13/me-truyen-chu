@@ -55,7 +55,7 @@ class _RelatedStoriesState extends State<RelatedStories> {
         _stories = list.where((s) => s.id != widget.excludeId).toList();
       });
       // Prefetch bìa dải related để kéo ngang là thấy ngay, không nháy placeholder.
-      prefetchCovers(_stories, count: 8);
+      prefetchCovers(context, _stories, count: 8);
     } on ApiException {
       // Ẩn dải, giữ nguyên phần còn lại của trang.
     }

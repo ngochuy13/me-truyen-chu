@@ -73,7 +73,7 @@ class _SearchPageState extends State<SearchPage> {
         _hot = list.take(12).toList();
         _hotLoading = false;
       });
-      prefetchCovers(_hot, count: 6);
+      prefetchCovers(context, _hot, count: 6);
     } on ApiException {
       if (mounted) setState(() => _hotLoading = false);
     }
@@ -147,10 +147,12 @@ class _SearchPageState extends State<SearchPage> {
       // placeholder phía trên danh sách vừa trả về. Kết quả render thành ô bìa
       // nhỏ (StoryListTile dùng poster.list) nên prefetch đúng biến thể nhỏ đó,
       // khỏi tải thừa bản 720px cho một bìa bẻ.
+      if (!mounted) return;
       prefetchCovers(
+        context,
         fresh,
         count: 8,
-        width: 198,
+        width: 66, // cỡ logic ô bìa StoryListTile — decode tự theo DPR cho khớp render
         urlOf: (s) => s.poster.list,
       );
     } on ApiException catch (e) {
