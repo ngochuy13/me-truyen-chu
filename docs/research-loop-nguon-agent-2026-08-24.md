@@ -7,3 +7,12 @@
 - **Lưu ý**: canonical dạng root gọn + og:url không query ⇒ routing slug-based phẳng, khả năng cao chapter là path con của story chứ không phải `?id=`.
 ```
 - Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.
+
+## 🔬 DEEP NGUỒN — truyennet.org · slot 331029 (2026-08-24 15:33 +07)
+```
+- **Engine**: không có marker WordPress/Madara (`wp-content`, `wp-json`), không Hako, không Laravel `csrf-token` → nhiều khả năng **PHP custom/MVC + template HTML thuần** (asset gốc `/images/`, `/favicon.ico`, JSON-LD `WebSite` tự chèn); chưa đủ dữ kiện để chốt vì mới có phần `<head>`.
+- **Fingerprint/JS-challenge**: **không** — trong đoạn này chỉ có 1 `<script type="application/ld+json">`; không thấy FingerprintJS, `/lander`, Cloudflare (`cdn-cgi`, `__cf_bm`), hay `window.location` redirect.
+- **URL đoán**: `https://truyennet.org/truyen/<slug>/` (trang truyện) · `https://truyennet.org/truyen/<slug>/chuong-1/` (chương) · `https://truyennet.org/the-loai/<slug>/` hoặc `?page=2` (list/phân trang).
+- **Lưu ý**: HTML bị cắt ở `<script ld+json>`, nên phần `<body>`/footer (nơi hay nhét anti-bot, ajax endpoint) chưa kiểm chứng được.
+```
+- Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.

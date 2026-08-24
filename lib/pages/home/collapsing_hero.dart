@@ -27,7 +27,16 @@ class CollapsingHeroDelegate extends SliverPersistentHeaderDelegate {
         opacity: fade,
         child: Transform.translate(
           offset: Offset(0, -progress * 24),
-          child: child,
+          // OverflowBox giữ con ở chiều cao full khi header co lại: SliverPersistentHeader
+          // truyền maxHeight = maxExtent - shrinkOffset, nếu để Column bị bóp theo thì nó
+          // overflow (nội dung cố định ~198px). OverflowBox rót constraint cao cố định để con
+          // layout ở kích thước tự nhiên, phần bị co được ClipRect cắt dần – hero co mượt, hết lỗi.
+          child: OverflowBox(
+            alignment: Alignment.bottomCenter,
+            minHeight: height,
+            maxHeight: height,
+            child: child,
+          ),
         ),
       ),
     );
