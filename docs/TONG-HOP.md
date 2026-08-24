@@ -86,3 +86,16 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 
 ## ⚠️ Cảnh báo chạy tới sáng (nhắc lại)
 **Research/background là session-only** — agent chỉ hoạt động khi có phiên/tin nhắn; không tự chạy nền tới sáng mai được. Muốn chạy thật sự lặp lại qua đêm phải **giữ terminal/phiên mở** (hoặc thiết lập scheduled run thủ công). Batch này đã giao đủ 5 loop + nguồn mới để bạn kiểm tra ngay trong phiên.
+
+---
+
+# Phiên 24-08 — đóng backlog UX im lặng (nhánh `opt/fix-silent-ux-bugs`, từ `main`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **D3** avatar lỗi = vòng trống | ✅ | `lib/pages/account_page.dart:65-74` | Đổi `backgroundImage` → `foregroundImage`, luôn đặt icon `person` làm `child` nên ảnh hỏng hiện icon thay vì vòng trống. Chỉ thay `CircleAvatar` (class `_ProfileHeader`, impact LOW 1 importer). |
+| **D2** `_loadList` thiếu in-flight guard | ✅ | `lib/pages/download_page.dart:63-75` | Bọc `_loadList` tái dùng future đang chạy thay vì chạy 2 lượt quét song song; body cũ chuyển `_doLoadList`. Impact MEDIUM (5 caller, 1 process) — không đổi signature/contract. |
+| **D5** `_openFolder` empty catch | ✅ | `lib/pages/download_page.dart:156-163` | Bỏ `catch (_)` im lặng → snackbar báo lỗi khi mở thất bại. Impact LOW (0 upstream). |
+
+**Bằng chứng:** `flutter analyze` = No issues found (3.6s) · `flutter test test/account_logged_in_test.dart test/capabilities_ui_test.dart` = pass · `dart format` vùng code sửa = sạch.
+**Ghi chú phát hiện:** toàn repo hiện **chưa format-sạch ở `main`** (`dart format .` đổi ~182 file — đa số file test/source, có thể do version format). Không trộn vào commit này; nên đóng bằng 1 commit "format" riêng ở phiên sau.
