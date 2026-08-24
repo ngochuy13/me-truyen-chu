@@ -1,0 +1,249 @@
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⛔ `truyenfull.today` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `truyencom.com` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `truyendichmienphi.com` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `truyenhay.co` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `kiemhiep.net` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `tienhieptruyen.com` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `truyenwikidich.net` → **blocked** (HTTP 000) — dừng probe đêm nay
+- ⛔ `royalroad.com` → **blocked** (HTTP 301) — dừng probe đêm nay
+- ⛔ `novgo.net` → **blocked** (HTTP 403) — dừng probe đêm nay
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelbin.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelbin.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelbin.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelbin.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `novelbin.net` → HTTP 302 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `doctruyenfree.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `khotruyenchu.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `webnovelonline.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `lightnovelheaven.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelsparadise.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `truyenchuan.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyenchuhay.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `doctruyenchunam.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenmoi.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyensieuhay2.net` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `ngontinh.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `docviettruyen.com` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `truyenchuonline.vn` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `viettruyen.me` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- 🆕 `truyendich.vn` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `novelbin.net` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- 🆕 `bestlightnovel.com` → HTTP 200 (200) — nguồn MỚI khả thi, cần fingerprint sâu
+- ⚠️ `webnovel.live` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `lightnovelworld.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau
+- ⚠️ `novelhall.cc` → HTTP 000 — chưa ra/CF-challenge, giữ probe tick sau

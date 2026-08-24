@@ -531,3 +531,241 @@ Các map liên quan: `_detailCache:44`, `_chapterListCache:153`, `_relatedCache:
 
 **Ngoài phạm vi câu hỏi nhưng cùng chủ đề:** `FeedCache` (`services/feed_cache.dart`) ghi SharedPreferences theo key `source × status × sex × sort × category` (`:29-32`) và cũng **không bao giờ dọn key cũ** — đó là rò *disk*, không phải RAM, nên tách khỏi P1 ở trên.
 
+## Vòng 6 — UI/UX scan (2026-08-21 17:34 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/home_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/source/source_http.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/sources/truyenchutop/truyenchutop_backend.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/sources/ztruyen/ztruyen_backend.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/firebase_auth_rest.dart
+- Topic vòng này: **Cache LRU/TTL**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 7 — UI/UX scan (2026-08-21 18:20 +07)
+- Topic vòng này: **slider/interaction state**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 0 — UI/UX scan (2026-08-21 19:05 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/detail_page.dart
+- Topic vòng này: **BackdropFilter blur**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 1 — UI/UX scan (2026-08-21 19:51 +07)
+      76
+- Topic vòng này: **setState liên tục / rebuild**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+
+## 🔬 DEEP UI/UX — ngày 2026-08-21 · slot 330984 (2026-08-21 20:12 +07)
+> Chủ đề: **Trong metruyen_moi/lib/pages/home_page.dart + services/source: đánh giá prefetch ảnh cover đúng cỡ, RepaintBoundary, Semantics. Cho file:line + còn thiếu gì.**
+# Review: prefetch cover · RepaintBoundary · Semantics
+
+Đọc thật: `metruyen_moi/lib/pages/home_page.dart`, `lib/utils/image_cache.dart`, `lib/widgets/{app_cover,story_cover,story_list_tile}.dart`, `lib/pages/home/collapsing_hero.dart`, `lib/services/source/*`, `lib/services/sources/*`. Đối chiếu với `cached_network_image-3.4.1`, `flutter_cache_manager-3.4.2`, Flutter SDK 3.44.4 trong `~/WorkPlace/Flutter/flutter`.
+
+**Có vấn đề thật.** 3 nhóm dưới đây, không phải nghi vấn.
+
+---
+
+## P1 — Prefetch ghim bitmap đã decode vĩnh viễn (rò RAM)
+
+`lib/utils/image_cache.dart:50-57` — `resolve()` rồi `addListener(...)` mà **không bao giờ `removeListener`**.
+
+Cơ chế (đã đọc SDK):
+- `ImageProvider.resolve` → `ImageCache.putIfAbsent` → `_trackLiveImage` (`painting/image_cache.dart:295-307`) tạo `_LiveImage`, giữ `completer.keepAlive()` (`:593`).
+- `_LiveImage` chỉ được gỡ qua `addOnLastListenerRemovedCallback`. Listener không gỡ → entry sống mãi.
+- `_checkCacheSize` (`:490-507`) **chỉ trim `_cache`, không đụng `_liveImages`** → `maximumSizeBytes` không cứu được.
+
+Tác động: mỗi bìa ~720×960×4 ≈ **2.7 MB** native, không bao giờ evict. `home_page.dart:172` gọi lại **mỗi trang** (`count: 6`), cộng `:79` + `:105` (10 mỗi lần). Cuộn 10 trang home ≈ 64 entry ≈ **~170 MB ghim**. Chỗ duy nhất giải phóng là `main.dart:84-85` (`clearLiveImages()`) — chỉ chạy khi **đổi nguồn**.
+
+Comment `image_cache.dart:47-49` ("Số prefetch có chặn (<=10) nên giữ listener là phù hợp, không lo rò rỉ") sai ở chỗ: chặn 10 là **mỗi lần gọi**, không phải mỗi phiên.
+
+Fix: dùng `precacheImage(provider, context)` — Flutter gỡ listener trong post-frame (`widgets/image.dart:139-142`, comment của chính Flutter trỏ thẳng vào `ImageCache._liveImages`). Ảnh vẫn nằm `_cache` (evict được), không ghim.
+
+---
+
+## P1 — Prefetch sai cỡ so với thứ home thật sự render trên điện thoại
+
+| | URL | width |
+|---|---|---|
+| Prefetch `home_page.dart:79`, `:105`, `:172` | `cover ?? list` | **720** (mặc định) |
+| Render mobile `home_page.dart:445-456` → `story_list_tile.dart:41-46` → `app_cover.dart:85` | `poster.list` | `decodeWidth(context, 66)` = 66×dpr ≈ **198** |
+
+Mobile là nhánh chính (`responsive.dart:30`: `columns == 1` khi width < 720dp).
+
+Hệ quả đã kiểm chứng:
+- **Memory cache trượt hoàn toàn**: key provider có `maxWidth` (`cached_network_image_provider.dart:181,187`) → `maxWidth:720` ≠ `maxWidth:198` → widget không bao giờ chạm entry vừa prefetch. Cái 2.7 MB ở P1 là RAM cho bitmap **không widget nào dùng**.
+- **Disk cache tách entry**: `resized_w720_<url>` vs `resized_w198_<url>` (`flutter_cache_manager/image_cache_manager.dart:38-41`) → tile phải decode full-res + resize + ghi PNG **lần hai**. Chỉ file gốc (`originalKey`) dùng chung (`:134-146`), nên lời hơn duy nhất là tiết kiệm request mạng.
+
+`search_page.dart:150-155` đã làm **đúng** (`width: 198, urlOf: poster.list`) — pattern có sẵn, home không dùng. `reading_page.dart:139` cũng sai y hệt (render `StoryListTile` ở `:194` nhưng prefetch mặc định 720).
+
+---
+
+## P2 — `720` là hằng số so với `logicalWidth × devicePixelRatio` → khớp do may
+
+`decodeWidth` (`image_cache.dart:11-14`) phụ thuộc dpr runtime; `prefetchCovers` nhận `int width` cứng. Nên ngay cả hero cũng không chắc khớp:
+
+- Hero card: `viewportFraction 0.92` (`home_page.dart:553`) − padding 6×2 → ~347 logical, `width == null` → `app_cover.dart:88-99` LayoutBuilder → `decodeWidth(347)`.
+  - dpr 3 → 1041 → clamp `cap: 720` → **720 ✓**
+  - dpr 2 → **694 ✗**; desktop dpr 1 → **347 ✗**
+- Lưới desktop 4 cột @1200: ô ≈ 282 logical → 282×dpr, **không bao giờ 720 ✗**
+- `related_stories.dart:58`: `_cardWidth = 124` → 124×dpr, prefetch 720 **✗**
+
+→ Comment `image_cache.dart:34-36` và `:40-43` khẳng định "khớp AppCover / hero / lưới desktop / related" là **không đúng** với chính code hiện tại, và sẽ dẫn sai người sửa sau.
+
+Fix gốc: cho `prefetchCovers` nhận width tính từ `decodeWidth(context, ...)` tại call-site (hero `take(6)` một cỡ, phần list một cỡ) thay vì hằng số.
+
+---
+
+## P2 — `CollapsingHeroDelegate` thiếu RepaintBoundary
+
+`lib/pages/home/collapsing_hero.dart:25-33`: `Opacity(opacity: fade)` + `Transform.translate` đổi giá trị **mỗi frame cuộn** trong vùng collapse.
+
+`RenderOpacity` không phải repaint boundary; boundary gần nhất là viewport → **toàn subtree hero được re-record picture mỗi frame**, cộng một offscreen composite của `OpacityLayer`. `RepaintBoundary` trong `app_cover.dart:107` chỉ cứu phần ảnh, còn `Material`/`InkWell`/gradient/2 `Text` của `_HeroCard` (`home_page.dart:707-786`) vẫn vẽ lại.
+
+Fix: `RepaintBoundary(child: child)` ngay trong `build` của delegate — cũng bao luôn `_HeroDots` `AnimatedContainer` (`home_page.dart:675`, animate width 200ms mỗi lần lật trang).
+
+**Còn lại RepaintBoundary thì ổn, không có vấn đề mới**: `SliverList.separated`/`SliverGrid.builder` (`home_page.dart:448,460`) và `PageView.builder` (`:622`) đều `addRepaintBoundaries: true` mặc định → item đã được cô lập đúng.
+
+---
+
+## P2 — Semantics: hero được chăm, list thì không
+
+`_HeroCard` làm đúng chuẩn (`home_page.dart:700-706`): `Semantics(button, label: 'Mở truyện …', hint, excludeSemantics: true)`. `_HeroDots` `ExcludeSemantics` (`:669`) cũng đúng.
+
+Nhưng `StoryListTile` (`story_list_tile.dart:33-81`) — **nội dung chính của home trên mobile** — không có gì. `InkWell` chỉ thêm `Semantics(onTap:)`, **không** `container`/merge (`material/ink_well.dart:1401-1405`). TalkBack đọc ~7 mảnh rời mỗi dòng:
+
+> "Tên truyện" · "Tác giả" · **"4.5"** · "C.1234" · **"12,3K"** · "3 giờ trước" · "Full"
+
+`_RatingRow` (`:242-262`) vẽ 5 `Icon` không `semanticLabel` → không phát ra gì, nên "4.5" trần trụi không rõ là điểm đánh giá; "12,3K" không có đơn vị (lượt xem).
+
+Fix: bê nguyên pattern của `_HeroCard` sang.
+
+## P2 — Hero tự lật 5s, bỏ qua preference trợ năng
+
+`home_page.dart:570-584`. `_paused` chỉ tắt khi người dùng **kéo** (`:588-592`) và bật lại ngay ở `onPageChanged` (`:627-631`) — không có cách dừng hẳn. Vi phạm WCAG 2.2.2 (Pause/Stop/Hide); bật TalkBack thì `_HeroCard` đang focus trôi đi mỗi 5s.
+
+Fix: bỏ qua `_restartTimer()` khi `MediaQuery.accessibleNavigationOf(context)` hoặc `disableAnimationsOf(context)`.
+
+---
+
+## P3 — Vụn
+
+- **Screen-reader nói tiếng Anh trong UI thuần Việt.** `main.dart:126-134` không có `localizationsDelegates`/`supportedLocales`, pubspec không có `flutter_localizations` → `DefaultMaterialLocalizations`. `_FilterMenu` (`home_page.dart:813`) không truyền `tooltip` → `PopupMenuButton` fallback `showMenuTooltip` = **"Show menu"** (`material/popup_menu.dart:1751-1753`). `RefreshIndicator` (`:268`) → **"Refresh"**.
+- **`selected:` dùng sai nghĩa.** `home_page.dart:812` `active = !isDefault(current)` đẩy vào `PillChoice` → `Semantics(selected: …)` (`pill_choice.dart:36-38`). Dropdown bị đọc là "selected" chỉ vì giá trị khác mặc định.
+
+---
+
+## Về `services/source` (mục bạn hỏi riêng)
+
+- `lib/services/source/` (`novel_source`, `source_mapper`, `source_http`, `source_capabilities`, `source_registry`, `html_text`): **không có một dòng nào liên quan cover/poster/ảnh**. Không có gì để review về prefetch ở tầng này.
+- Chỗ có thật là `lib/services/sources/` (số nhiều) — **P2**: `metruyencv_mapper.dart:138-145` nhận map biến thể `{'150','300','600','default'}` từ nguồn nhưng **luôn lấy `'600'`** rồi ép về một URL. `Poster.list` / `Poster.cover` (`models/story.dart:137-145`) chính là seam sinh ra cho việc này nhưng cả hai đang `=> url` ("hiện chỉ có 1 cỡ"). Kết quả: tile 66dp tải file 600px. Đây là nguồn **duy nhất** có biến thể — ~35 mapper còn lại chỉ có một field `cover`, không sửa được gì ở đó.
+
+---
+
+## Thứ tự nên sửa
+
+1. `precacheImage` thay `resolve+addListener` (P1 rò RAM) — 1 hàm, `image_cache.dart:50-57`.
+2. Truyền width theo `decodeWidth(context, …)` cho home/reading; tách hero (`take(6)`) khỏi list (P1 + P2 sai cỡ).
+3. `RepaintBoundary` trong `CollapsingHeroDelegate` (P2, 1 dòng).
+4. `Semantics` cho `StoryListTile` + tắt auto-advance khi `accessibleNavigation` (P2).
+5. Sửa lại 3 comment sai ở `image_cache.dart:34-36`, `:40-43`, `:47-49` — đang khẳng định điều code không làm.
+
+## Vòng 2 — UI/UX scan (2026-08-21 20:37 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/utils/image_cache.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/account_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/widgets/app_cover.dart
+- Topic vòng này: **Image decode / cache size**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 3 — UI/UX scan (2026-08-21 21:23 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/download_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/reader_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/feed_cache.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/sources/metruyenchu/metruyenchu_crypto.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/epub/epub_download_service.dart
+- Topic vòng này: **compute/Isolate CPU nặng**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 4 — UI/UX scan (2026-08-21 22:08 +07)
+- Topic vòng này: **TextStyle/layout reader**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 5 — UI/UX scan (2026-08-21 22:54 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/reader_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/download/download_sections.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/home_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/widgets/skeleton.dart
+- Topic vòng này: **FutureBuilder/builder rebuild**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+
+## 🔬 DEEP UI/UX — ngày 2026-08-21 · slot 330986 (2026-08-21 23:23 +07)
+> Chủ đề: **Trong metruyen_moi/lib/pages/reading_page.dart + search_page.dart + download_page.dart: load-more im lặng & thiếu in-flight guard — đề xuất skeleton/guard tại file:line.**
+Đã đọc code thật tại `/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi`.
+
+# Review: load-more & in-flight guard — 3 trang
+
+**Đính chính premise:** `reading_page` và `search_page` **có** in-flight guard (`reading_page.dart:119`, `search_page.dart:124`) và **có** skeleton first-load (`_ReadingSkeletonList:215`, `_SearchSkeletonList:415`). Phần đó không có vấn đề mới. Vấn đề thật nằm ở **error path** của load-more và ở **`download_page` — trang duy nhất không có guard nào**.
+
+---
+
+## P1
+
+### 1. `reading_page.dart:89-91` — `_loading` kẹt `true` vĩnh viễn, load-more chết hẳn
+`_revalidate()` bump `_generation` (`:76`), làm `finally` của `_loadMore` đang bay bị vô hiệu (`:134` check `_current(generation)` → false, **không** reset `_loading`). Nhánh success có gỡ hộ (`:87`), nhưng nhánh `ApiException` (`:90`) chỉ set `_error`.
+
+**Kịch bản:** user cuộn đáy → `_loadMore` chạy (`_loading = true`) → user bấm tab "Đang đọc" → `_revalidate` → mạng lỗi → `_loading` mãi `true`. Hậu quả: spinner đáy (`:185-189`) quay vô tận + `:119` return sớm mọi lần → **phân trang chết cho tới khi pull-to-refresh** (`:113` là chỗ duy nhất gỡ).
+
+```dart
+// :89 — thêm _loading vào nhánh lỗi
+} on ApiException catch (e) {
+  if (_current(generation)) setState(() { _error = e.message; _loading = false; });
+}
+```
+Thêm `catch (_)` bao ngoài: `_onRefreshTriggered` (`:68`) không await → non-`ApiException` thành unhandled async error + vẫn kẹt cờ.
+
+### 2. `download_page.dart:63-64` — không hề có in-flight guard, quét thư viện chồng nhau
+`_loadList()` không có cờ loading-guard lẫn generation counter (khác hẳn 2 trang kia). Ba nguồn gọi đồng thời: `_onStatus:53` (mỗi truyện tải xong), `_save:60` (**không await**), nút "Làm mới" `:301`.
+
+**Kịch bản:** đổi path → `_save` bắn `_loadList(path cũ đang đọc dở)`; user bấm Làm mới → scan path mới. `Isolate.run` (`:95`) chạy song song, thời gian tuỳ số/kích thước `.epub` → **scan path cũ về sau sẽ ghi đè** danh sách path mới. Bấm "Làm mới" N lần = N isolate cùng inflate toàn bộ thư viện.
+
+```dart
+bool _scanning = false;
+Future<void> _loadList() async {
+  if (_scanning) return;            // guard
+  final generation = ++_listGen;    // + chống stale-overwrite
+  _scanning = true;
+  ...
+  if (mounted && generation == _listGen) setState(...);
+}
+```
+
+---
+
+## P2
+
+### 3. `reading_page.dart:131-132` / `search_page.dart:156-157` — lỗi load-more im lặng, và tự spam lại
+`_error` được set nhưng `_buildBody` chỉ render `ErrorView` khi list **rỗng** (`reading_page.dart:158`, `search_page.dart:230`). Lỗi trang 2+ ⇒ spinner tắt, footer về `SizedBox(height: 24)` (`:191` / `:256`), **không một chữ nào**. Tệ hơn: `_hasMore` không đổi ⇒ `_onScroll` (`:101` / `:91`) bắn lại mỗi lần cuộn 1px → storm request vào endpoint đang lỗi.
+
+`home_page.dart:496-538` **đã làm đúng** (`_footer()` có dòng "Không tải thêm được." + nút Thử lại + `— Đã hết —`, kèm comment "thay vì câm lặng"). Hai trang này chỉ cần tách `_footer()` đó ra widget dùng chung — hiện là 4 bản copy của cùng một state machine (home/reading/search/detail).
+
+### 4. `download_page.dart:64` + `download/download_sections.dart:259` — list sập thành spinner mỗi lần có truyện tải xong
+`_loadList` set `_loadingList = true` **vô điều kiện**, kể cả revalidate nền. `DownloadedSection` (`:259-263`) thấy `loading` là thay cả list bằng `CircularProgressIndicator` ⇒ mỗi `EpubPhase.done` trong hàng đợi làm khối "Đã tải" nháy + nhảy layout.
+
+Đây mới là chỗ **thiếu skeleton thật**: dùng lại pattern `_revalidate` của `reading_page` (giữ list cũ, không bật cờ khi `_downloaded.isNotEmpty`) và thay spinner bằng `StoryListTileSkeleton` (`widgets/skeleton.dart:111`) cho đồng bộ với các trang còn lại.
+
+### 5. `reading_page.dart:80-88` — `_revalidate` cắt cụt list nhưng comment hứa giữ vị trí cuộn
+`_readings..clear()..addAll(list)` với `list` chỉ là page 1, `_page = 2`. User đã nạp 5 trang → còn 1 trang. Doc comment `:72-74` nói "không nhảy lên đầu trang", nhưng offset vượt `maxScrollExtent` mới sẽ bị clamp → giật, rồi `_onScroll` bắn `_loadMore` ngay. Nên merge theo id/giữ `_page`, hoặc chỉ patch phần tử trùng thay vì clear.
+
+### 6. `search_page.dart:139` — một trang trùng hoàn toàn là tắt phân trang vĩnh viễn
+`_hasMore = fresh.isNotEmpty && list.isNotEmpty` — `fresh` đã lọc qua `_ids` (`:135`). API trả page 2 trùng hết page 1 (sort không ổn định, chuyện thường) ⇒ `fresh` rỗng ⇒ `_hasMore = false`, page 3 có kết quả mới cũng không bao giờ tới. Nên tách: dừng theo `list.isEmpty`, còn `fresh.isEmpty` thì `_page++` rồi thử tiếp (giới hạn 1-2 lần).
+
+### 7. `download_page.dart:75-81` — quét thất bại báo cho `debugPrint`, không báo cho user
+Lỗi quyền thư mục / path rác ⇒ user thấy đúng câu "Chưa có truyện nào được tải về." (`download_sections.dart:265-270`) — **sai và gây hiểu nhầm**. Cần state `_listError` + `ErrorView`/`_snack`.
+
+---
+
+## P3
+
+- `reading_page.dart:138-140` — `prefetchCovers(_readings.take(8))` chạy lại sau **mỗi** trang nhưng luôn lấy 8 phần tử đầu ⇒ page 2+ là no-op. Nên prefetch phần vừa `addAll` (như `search_page.dart:150` làm đúng với `fresh`).
+- DRY: `_page/_loading/_hasMore/_error/_generation/_onScroll` lặp gần nguyên văn ở `home_page.dart:49-178`, `reading_page.dart:40-141`, `search_page.dart:36-163`, `detail_page.dart:132-149`. Tách `PaginatedListController` (hoặc mixin) + `PaginationFooter` widget → sửa P1/P2 một lần cho cả 4 trang.
+
+## Vòng 6 — UI/UX scan (2026-08-21 23:40 +07)
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/pages/home_page.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/source/source_http.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/sources/truyenchutop/truyenchutop_backend.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/sources/ztruyen/ztruyen_backend.dart
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi/lib/services/firebase_auth_rest.dart
+- Topic vòng này: **Cache LRU/TTL**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.

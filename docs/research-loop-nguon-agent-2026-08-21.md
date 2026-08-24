@@ -40,3 +40,25 @@
 4. **Độ tin cậy**: mục 1 cao, mục 2 trung bình (head bị cắt), mục 3 là suy đoán theo convention site truyện VN — cần 1 trang chi tiết thật để chốt.
 ```
 - Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.
+
+## 🔬 DEEP NGUỒN — truyennet.org · slot 330983 (2026-08-21 18:42 +07)
+```
+**1) Engine:** HTML thuần render server-side (custom PHP, non-CMS) — không có dấu vết `wp-content`/`wp-json`/Madara, không có `<meta name="csrf-token">` kiểu Laravel, không có `data-*` của Hako; head viết tay (whitespace lộn xộn, `/images/default.jpg`, `/favicon.ico` ở root).
+
+**2) Fingerprint/JS-challenge:** Không có trong phần head này — chỉ 1 `<script type="application/ld+json">` (schema WebSite). Không thấy FingerprintJS, `/lander`, `cf-chl`/`__cf_bm`, hay `window.location` redirect. Lưu ý: mới chỉ đọc head, challenge có thể nằm ở cuối `<body>` hoặc ở tầng CDN (response header).
+
+**3) URL đoán:** `https://truyennet.org/<story-slug>/` · `https://truyennet.org/<story-slug>/chuong-1/` · `https://truyennet.org/the-loai/<genre-slug>/` (biến thể hay gặp: `/truyen/<slug>`, `/<slug>/chapter-1`).
+
+**4) Kết luận:** Site tĩnh-hoá đơn giản, khả năng cao chỉ cần GET + parse HTML (đặt User-Agent thật, throttle); chưa cần headless browser trừ khi test thấy 403/JS-gate ở tầng CDN.
+```
+- Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.
+
+## 🔬 DEEP NGUỒN — truyennet.org · slot 330985 (2026-08-21 21:52 +07)
+```
+Phần HTML sau `HTML đầu:` bị rỗng — không có nội dung nào được gửi kèm, nên mình không bóc được gì (và bạn yêu cầu *chỉ* dựa vào HTML mẫu, nên mình không đoán từ trí nhớ).
+
+Bạn dán lại giúp phần `<head>` + vài trăm dòng đầu `<body>` (giữ nguyên các thẻ `<script>`, `<link>`, `<meta name="generator">`, và các `href` trong menu/danh sách truyện) — mình trả về đúng 4 dòng markdown như yêu cầu.
+
+Nếu muốn, mình có thể tự `WebFetch` https://truyennet.org để lấy HTML rồi phân tích — nói một tiếng là mình chạy.
+```
+- Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.
