@@ -169,3 +169,6 @@ API Error: 529 Overloaded. This is a server-side issue, usually temporary — tr
        0
 - Topic vòng này: **setState liên tục / rebuild**
 - Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 2 — UI/UX scan (2026-08-24 14:56 +07)
+- Topic vòng này: **Image decode / cache size**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
