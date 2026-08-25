@@ -105,10 +105,11 @@ class DownloadSettingsSection extends StatelessWidget {
         Text(
           editable
               ? 'Bấm biểu tượng thư mục để chọn, hoặc gõ đường dẫn rồi nhấn Enter. '
-                  'Thư mục sẽ được tạo nếu chưa có.'
+                    'Thư mục sẽ được tạo nếu chưa có.'
               : 'Thư mục do app quản lý. Xem file trong app Files → Metruyen Moi → books.',
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.outline),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.outline,
+          ),
         ),
       ],
     );
@@ -117,7 +118,10 @@ class DownloadSettingsSection extends StatelessWidget {
 
 /// Khối truyện đang tải / chờ tải — lắng nghe trực tiếp service.
 class DownloadingSection extends StatelessWidget {
-  const DownloadingSection({super.key});
+  /// Huỷ một truyện theo [bookId] — do `download_page` cấp để section gọn.
+  final ValueChanged<String> onCancel;
+
+  const DownloadingSection({super.key, required this.onCancel});
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +134,7 @@ class DownloadingSection extends StatelessWidget {
           valueListenable: service.status,
           builder: (context, s, _) {
             final active = s != null && s.phase != EpubPhase.done;
-            return ValueListenableBuilder<List<String>>(
+            return ValueListenableBuilder<List<EpubPendingJob>>(
               valueListenable: service.pending,
               builder: (context, queued, _) {
                 if (!active && queued.isEmpty) {
@@ -138,8 +142,13 @@ class DownloadingSection extends StatelessWidget {
                 }
                 return Column(
                   children: [
-                    if (active) _ActiveCard(status: s),
-                    for (final t in queued) _QueuedTile(title: t),
+                    if (active)
+                      _ActiveCard(
+                        status: s,
+                        onCancel: () => onCancel(s.bookId),
+                      ),
+                    for (final t in queued)
+                      _QueuedTile(job: t, onCancel: () => onCancel(t.bookId)),
                   ],
                 );
               },
@@ -153,7 +162,8 @@ class DownloadingSection extends StatelessWidget {
 
 class _ActiveCard extends StatelessWidget {
   final EpubJobStatus status;
-  const _ActiveCard({required this.status});
+  final VoidCallback onCancel;
+  const _ActiveCard({required this.status, required this.onCancel});
 
   @override
   Widget build(BuildContext context) {
@@ -167,21 +177,39 @@ class _ActiveCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              s.title.isEmpty ? 'Truyện' : s.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.title.isEmpty ? 'Truyện' : s.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                // Huỷ truyện đang tải (không đụng các mục chờ phía sau).
+                IconButton(
+                  tooltip: 'Huỷ',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: onCancel,
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Row(
               children: [
                 if (s.phase == EpubPhase.waitingWifi) ...[
-                  Icon(Icons.wifi_off,
-                      size: 15, color: theme.colorScheme.outline),
+                  Icon(
+                    Icons.wifi_off,
+                    size: 15,
+                    color: theme.colorScheme.outline,
+                  ),
                   const SizedBox(width: 6),
                 ],
-                Expanded(child: Text(_label(s), style: theme.textTheme.bodySmall)),
+                Expanded(
+                  child: Text(_label(s), style: theme.textTheme.bodySmall),
+                ),
               ],
             ),
             // Chờ WiFi thì chưa có tiến độ để hiện.
@@ -189,8 +217,10 @@ class _ActiveCard extends StatelessWidget {
               const SizedBox(height: 10),
               LinearProgressIndicator(value: value),
               const SizedBox(height: 6),
-              Text('${s.done}/${s.total} chương',
-                  style: theme.textTheme.bodySmall),
+              Text(
+                '${s.done}/${s.total} chương',
+                style: theme.textTheme.bodySmall,
+              ),
             ],
           ],
         ),
@@ -208,16 +238,23 @@ class _ActiveCard extends StatelessWidget {
 }
 
 class _QueuedTile extends StatelessWidget {
-  final String title;
-  const _QueuedTile({required this.title});
+  final EpubPendingJob job;
+  final VoidCallback onCancel;
+  const _QueuedTile({required this.job, required this.onCancel});
 
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
     dense: true,
     leading: const Icon(Icons.schedule),
-    title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    title: Text(job.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     subtitle: const Text('Chờ tải'),
+    trailing: IconButton(
+      tooltip: 'Huỷ',
+      visualDensity: VisualDensity.compact,
+      icon: const Icon(Icons.close, size: 20),
+      onPressed: onCancel,
+    ),
   );
 }
 
@@ -300,7 +337,9 @@ class _DownloadedTile extends StatelessWidget {
         color: book.complete ? Colors.green : theme.colorScheme.outline,
       ),
       title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${book.done}/${book.total} chương · ${_size(book.sizeBytes)}'),
+      subtitle: Text(
+        '${book.done}/${book.total} chương · ${_size(book.sizeBytes)}',
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -328,9 +367,9 @@ class _DownloadedTile extends StatelessWidget {
       coverUrl: book.coverUrl,
       source: book.source,
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đang tải tiếp…')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Đang tải tiếp…')));
   }
 
   String _size(int bytes) {
@@ -376,8 +415,9 @@ class CleanupSection extends StatelessWidget {
         Text(
           'Xoá cache ảnh giải phóng RAM khi app phình vì lướt nhiều bìa; '
           'xoá truyện giải phóng dung lượng máy.',
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.outline),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.outline,
+          ),
         ),
       ],
     );
@@ -393,10 +433,9 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       text,
-      style: Theme.of(context)
-          .textTheme
-          .titleMedium
-          ?.copyWith(fontWeight: FontWeight.w700),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -408,8 +447,11 @@ class _Muted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Text(text,
-        style: theme.textTheme.bodyMedium
-            ?.copyWith(color: theme.colorScheme.outline));
+    return Text(
+      text,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.outline,
+      ),
+    );
   }
 }

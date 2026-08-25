@@ -38,6 +38,13 @@ class EpubJobStatus {
   });
 }
 
+/// Một truyện đang chờ tới lượt trong hàng đợi (chưa gồm truyện đang xử lý).
+class EpubPendingJob {
+  final String bookId;
+  final String title;
+  const EpubPendingJob({required this.bookId, required this.title});
+}
+
 /// Tự tải các chương của truyện đang đọc về file EPUB, theo hàng đợi, mỗi vòng
 /// tối đa 10 chương, chương đã tải thì bỏ qua, còn thiếu thì tải tiếp.
 ///
@@ -71,15 +78,21 @@ class EpubDownloadService {
   /// Trạng thái công việc hiện tại (null = rảnh).
   final ValueNotifier<EpubJobStatus?> status = ValueNotifier(null);
 
-  /// Tên các truyện đang chờ tới lượt tải (không gồm truyện đang tải).
-  final ValueNotifier<List<String>> pending = ValueNotifier(const []);
+  /// Các truyện đang chờ tới lượt tải (không gồm truyện đang tải). Mang cả id
+  /// để UI huỷ đúng một mục, không chỉ là tên hiển thị.
+  final ValueNotifier<List<EpubPendingJob>> pending = ValueNotifier(const []);
 
   MeTruyenApi? _api;
   Prefs? _prefs;
 
   final List<_Job> _queue = [];
-  final Set<String> _queued = {}; // '<source>:<bookId>' trong hàng đợi/đang chạy
+  final Set<String> _queued =
+      {}; // '<source>:<bookId>' trong hàng đợi/đang chạy
   bool _running = false;
+
+  /// Truyện đang được xử lý (nằm ngoài [_queue]) — để biết mục nào đang chạy
+  /// khi huỷ đơn lẻ.
+  _Job? _current;
 
   /// Facade tạm cho nguồn không phải nguồn đang chọn — dựng lúc tải, giải
   /// phóng ngay sau công việc, để "tự tải" chạy bất kể nguồn nào đang chọn.
@@ -97,15 +110,18 @@ class EpubDownloadService {
     _prefs = prefs;
     // Nếu plugin connectivity thiếu/lỗi (MissingPluginException...), coi như có
     // mạng (_wifi = true) để không chặn tải, và nuốt lỗi cho khỏi spam.
-    _connSub ??= _connectivity.onConnectivityChanged
-        .listen(_onConnectivity, onError: (_) => _wifi = true);
+    _connSub ??= _connectivity.onConnectivityChanged.listen(
+      _onConnectivity,
+      onError: (_) => _wifi = true,
+    );
     _connectivity.checkConnectivity().then(_onConnectivity).catchError((_) {});
   }
 
   bool get _hasWifi => _wifi;
 
   void _onConnectivity(List<ConnectivityResult> results) {
-    final wifi = results.contains(ConnectivityResult.wifi) ||
+    final wifi =
+        results.contains(ConnectivityResult.wifi) ||
         results.contains(ConnectivityResult.ethernet);
     final regained = wifi && !_wifi;
     _wifi = wifi;
@@ -175,6 +191,25 @@ class EpubDownloadService {
     _tempApis.clear();
   }
 
+  /// Huỷ một truyện đang chờ/chạy theo [bookId], không đụng các mục khác.
+  ///
+  /// Nếu đúng truyện đang xử lý thì bump [gen] để in-flight tự dừng sớm qua các
+  /// kiểm tra gen (bỏ kết quả cũ, không ghi đè), rồi chạy lại pipeline cho phần
+  /// hàng đợi còn lại — không như [cancelAll] làm kẹt toàn bộ.
+  void cancel(String bookId) {
+    final before = _queue.length;
+    _queue.removeWhere((j) => j.book.id == bookId);
+    final removedWaiting = _queue.length < before;
+    _queued.removeWhere((k) => k.endsWith(':$bookId'));
+    final isActive = _current?.book.id == bookId;
+    if (removedWaiting || isActive) {
+      _gen++;
+      _running = false;
+    }
+    _syncPending();
+    _process();
+  }
+
   /// Dừng và xoá hàng đợi (tắt tính năng). Không còn huỷ khi đổi nguồn — "tự
   /// tải" phải chạy tiếp bất kể nguồn nào đang được chọn.
   void cancelAll() {
@@ -187,8 +222,10 @@ class EpubDownloadService {
     _syncPending();
   }
 
-  void _syncPending() =>
-      pending.value = [for (final j in _queue) j.book.name];
+  void _syncPending() => pending.value = [
+    for (final j in _queue)
+      EpubPendingJob(bookId: j.book.id, title: j.book.name),
+  ];
 
   void _emitWaiting() {
     if (_queue.isEmpty) return;
@@ -214,6 +251,7 @@ class EpubDownloadService {
           return;
         }
         final job = _queue.removeAt(0);
+        _current = job;
         _syncPending();
         _BookResult result;
         try {
@@ -222,6 +260,7 @@ class EpubDownloadService {
           _emit(job.book, EpubPhase.error, message: '$e');
           result = _BookResult.error;
         }
+        _current = null;
         if (gen != _gen) return; // đã bị huỷ
         if (result == _BookResult.pausedNoWifi) {
           _queue.insert(0, job); // trả lại đầu hàng đợi, chờ WiFi
@@ -233,6 +272,7 @@ class EpubDownloadService {
         _syncPending();
       }
     } finally {
+      _current = null;
       if (gen == _gen) _running = false;
     }
   }
@@ -261,9 +301,7 @@ class EpubDownloadService {
       final manifest = loaded?.manifest ?? EpubManifest.fresh(sourceId, book);
       final bodies = loaded?.chapters ?? <int, String>{};
       Uint8List? cover = loaded?.coverBytes;
-      final coverMime = (manifest.coverUrl ?? '')
-              .toLowerCase()
-              .endsWith('.png')
+      final coverMime = (manifest.coverUrl ?? '').toLowerCase().endsWith('.png')
           ? 'image/png'
           : 'image/jpeg';
 
@@ -301,7 +339,8 @@ class EpubDownloadService {
             book,
             EpubPhase.error,
             m: manifest,
-            message: 'Tạm dừng ở chương ${batch.first.index} (máy chủ giới hạn '
+            message:
+                'Tạm dừng ở chương ${batch.first.index} (máy chủ giới hạn '
                 'tần suất). Bấm Tải tiếp / mở đọc lại để tải nốt.',
           );
           return _BookResult.error;
@@ -407,24 +446,21 @@ class EpubDownloadService {
     // không làm giật frame trong lúc đang cuộn/xem màn hình tải xuống.
     // EpubManifest/EpubBuilder là lớp thuần Dart (không nắm tài nguyên hệ
     // thống) nên isolate copy được nguyên vẹn.
-    final bytes = await Isolate.run(() => EpubBuilder.build(
-      manifest: manifest,
-      chapters: bodies,
-      coverBytes: cover,
-      coverMime: coverMime,
-      modified: DateTime.now(),
-    ));
+    final bytes = await Isolate.run(
+      () => EpubBuilder.build(
+        manifest: manifest,
+        chapters: bodies,
+        coverBytes: cover,
+        coverMime: coverMime,
+        modified: DateTime.now(),
+      ),
+    );
     await _store.write(file, bytes);
   }
 
   bool _stale(int gen) => gen != _gen;
 
-  void _emit(
-    Story book,
-    EpubPhase phase, {
-    EpubManifest? m,
-    String? message,
-  }) {
+  void _emit(Story book, EpubPhase phase, {EpubManifest? m, String? message}) {
     status.value = EpubJobStatus(
       bookId: book.id,
       title: book.name,

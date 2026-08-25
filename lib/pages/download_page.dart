@@ -27,8 +27,9 @@ class DownloadPage extends StatefulWidget {
 
 class _DownloadPageState extends State<DownloadPage> {
   late EpubSettings _settings = widget.prefs.epubSettings;
-  late final TextEditingController _path =
-      TextEditingController(text: _settings.path);
+  late final TextEditingController _path = TextEditingController(
+    text: _settings.path,
+  );
   final _service = EpubDownloadService.instance;
 
   List<DownloadedBook> _downloaded = const [];
@@ -112,17 +113,19 @@ class _DownloadPageState extends State<DownloadPage> {
           if (e is! File || !e.path.toLowerCase().endsWith('.epub')) continue;
           final m = store.readManifestSync(e);
           if (m == null) continue;
-          result.add(DownloadedBook(
-            title: m.title,
-            author: m.author,
-            bookId: m.bookId,
-            source: m.source,
-            coverUrl: m.coverUrl,
-            done: m.doneCount,
-            total: m.totalCount,
-            path: e.path,
-            sizeBytes: e.lengthSync(),
-          ));
+          result.add(
+            DownloadedBook(
+              title: m.title,
+              author: m.author,
+              bookId: m.bookId,
+              source: m.source,
+              coverUrl: m.coverUrl,
+              done: m.doneCount,
+              total: m.totalCount,
+              path: e.path,
+              sizeBytes: e.lengthSync(),
+            ),
+          );
         }
       }
       result.sort(
@@ -173,8 +176,10 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 
   Future<void> _deleteAll() async {
-    if (await _confirm('Xoá tất cả truyện đã tải?',
-            'Mọi file .epub trong thư mục sẽ bị xoá, không thể hoàn tác.') !=
+    if (await _confirm(
+          'Xoá tất cả truyện đã tải?',
+          'Mọi file .epub trong thư mục sẽ bị xoá, không thể hoàn tác.',
+        ) !=
         true) {
       return;
     }
@@ -196,7 +201,8 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 
   Future<void> _deleteBook(DownloadedBook book) async {
-    if (await _confirm('Xoá "${book.title}"?', 'File .epub sẽ bị xoá.') != true) {
+    if (await _confirm('Xoá "${book.title}"?', 'File .epub sẽ bị xoá.') !=
+        true) {
       return;
     }
     try {
@@ -244,7 +250,11 @@ class _DownloadPageState extends State<DownloadPage> {
       _snack('Truyện này chưa có chương nào để đọc.');
       return;
     }
-    final startId = await _resumeChapterId(book.bookId, manifest, done.first.id);
+    final startId = await _resumeChapterId(
+      book.bookId,
+      manifest,
+      done.first.id,
+    );
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -268,16 +278,19 @@ class _DownloadPageState extends State<DownloadPage> {
   ) async {
     try {
       final cid = (await widget.api.fetchBookProgress(bookId))?.chapterId;
-      if (cid != null && cid.isNotEmpty &&
+      if (cid != null &&
+          cid.isNotEmpty &&
           manifest.chapters.any((c) => c.id == cid)) {
         return cid;
       }
-    } catch (_) {/* offline / lỗi -> dùng fallback */}
+    } catch (_) {
+      /* offline / lỗi -> dùng fallback */
+    }
     return fallback;
   }
 
-  void _snack(String msg) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(msg)));
+  void _snack(String msg) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
   Story _storyOf(EpubManifest m) => Story(
     id: m.bookId,
@@ -330,7 +343,7 @@ class _DownloadPageState extends State<DownloadPage> {
             onPickPath: _pickPath,
           ),
           const SizedBox(height: 24),
-          const DownloadingSection(),
+          DownloadingSection(onCancel: _service.cancel),
           const SizedBox(height: 24),
           DownloadedSection(
             books: _downloaded,

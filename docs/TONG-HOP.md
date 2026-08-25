@@ -132,3 +132,12 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 | **R4** Semantics `_TapZone` + icon chương trước/sau | ✅ | `lib/pages/reader/reader_view.dart` (`_navBar`, ~295) | Kiến trúc `_TapZone` + chevron mờ đã bỏ từ lúc simplify → vùng chạm lật chương giờ là `GestureDetector` body touch-only, **không thêm semantics giả** (tránh nút "ma" — bottom bar là đường accessible chuẩn). Nút **Trước/Sau** là `OutlinedButton.icon`/`FilledButton.icon` có nhãn chữ `Trước`/`Sau` → đã accessible. Khe còn lại: nút **Mục lục** icon-only (`Icons.format_list_bulleted`) thiếu nhãn → bọc `Tooltip(message: 'Mục lục')` làm nhãn semantic. |
 
 **Bằng chứng:** `flutter analyze` = No issues found (3.0s) · `dart format` sạch · diff chỉ đúng nút `_navBar` (~10 dòng, không đổi hành vi) · `detect_changes` không process ảnh hưởng.
+# Phiên 25-08 — download: P1 xác nhận đã đóng + D6 huỷ 1 download đơn lẻ (nhánh `opt/d6-cancel-single-download`, từ `main`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **P1** blur `BackdropFilter` sigma 24/30 | ✅ (đã đóng trong code) | `lib/pages/detail_page.dart:504,619` | Xác minh: **chỉ còn 2 `BackdropFilter` toàn app, cả hai sigma 10** (đã hạ từ 24/30 kèm comment giải thích) — code đã commit từ trước, chỉ TONG-HOP chưa ghi. Không còn sigma cao nào. |
+| **D6** không huỷ được 1 download đơn lẻ | ✅ | `lib/services/epub/epub_download_service.dart` (thêm `cancel`), `lib/pages/download/download_sections.dart`, `lib/pages/download_page.dart` | Thêm `cancel(bookId)` vào service (queue-remove + nếu là job đang chạy thì bump `_gen` để in-flight dừng sớm & chạy lại pipeline phần còn lại, không kẹt như `cancelAll`). `pending` đổi `List<String>` → `List<EpubPendingJob>` mang id để UI huỷ đúng mục. UI thêm nút `✕` (tooltip 'Huỷ') cho cả card đang tải lẫn từng mục chờ. Impact LOW (0 process). |
+
+**Bằng chứng:** `flutter analyze` = No issues found (2.8s) · `flutter test` (không-mạng, bỏ live_smoke + api_smoke) = 356 pass · `dart format` vùng sửa sạch · `detect_changes` risk LOW, 0 process ảnh hưởng · diff `download_page.dart` chỉ 1 dòng logic (không kèm churn format).
+**Lưu ý:** `EpubDownloadService` là singleton gắn HTTP/connectivity — không có harness test sẵn, nên `cancel` chưa có unit test trực tiếp (logic bám đúng cơ chế `_gen` sẵn có). Chưa đo mượt thật.
