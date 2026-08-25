@@ -99,3 +99,14 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 
 **Bằng chứng:** `flutter analyze` = No issues found (3.6s) · `flutter test test/account_logged_in_test.dart test/capabilities_ui_test.dart` = pass · `dart format` vùng code sửa = sạch.
 **Ghi chú phát hiện:** toàn repo hiện **chưa format-sạch ở `main`** (`dart format .` đổi ~182 file — đa số file test/source, có thể do version format). Không trộn vào commit này; nên đóng bằng 1 commit "format" riêng ở phiên sau.
+
+---
+
+# Phiên 25-08 — mượt reader: R3 tách pane text (nhánh `opt/r3-reader-text-pane`, từ `main`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **R3** slider cỡ chữ rebuild toàn reader | ✅ | `lib/pages/reader/reader_text_pane.dart` (mới, 137 dòng) + `lib/pages/reader_page.dart` (_openSettings, _buildBody) | Tách cột chữ (Scrollbar + ListView + end-cap) thành `ReaderTextPane` lắng nghe `ValueNotifier<ReaderSettings>` preview. Kéo slider cỡ chữ/giãn dòng giờ chỉ relayout pane, không rebuild appbar/chrome/vùng tap; đổi nền/font (rời rạc) vẫn rebuild cả trang. Commit giá trị khi nhả tay rồi lưu + restore vị trí. `reader_page.dart` giảm 869 → 827 dòng. |
+
+**Bằng chứng:** `flutter analyze` = No issues found (3.3s) · `flutter test test/reader_settings_sheet_test.dart test/reader_scroll_keeper_test.dart test/reader_settings_test.dart` = pass (17 tests) · `dart format` 2 file = sạch · `detect_changes` risk LOW, 0 process ảnh hưởng.
+**Chưa đo mượt thật:** chưa chạy timeline DevTools trên chương dài; kỳ vọng hết giật khi kéo slider vì phạm vi rebuild giảm từ cả Scaffold xuống còn cột chữ.
