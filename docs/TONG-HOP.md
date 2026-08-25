@@ -141,3 +141,13 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 
 **Bằng chứng:** `flutter analyze` = No issues found (2.8s) · `flutter test` (không-mạng, bỏ live_smoke + api_smoke) = 356 pass · `dart format` vùng sửa sạch · `detect_changes` risk LOW, 0 process ảnh hưởng · diff `download_page.dart` chỉ 1 dòng logic (không kèm churn format).
 **Lưu ý:** `EpubDownloadService` là singleton gắn HTTP/connectivity — không có harness test sẵn, nên `cancel` chưa có unit test trực tiếp (logic bám đúng cơ chế `_gen` sẵn có). Chưa đo mượt thật.
+
+---
+
+# Phiên 25-08 — chẻ `download_sections.dart` 457 → barrel (gate 4, nhánh `opt/split-reader-page`)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **Gate 4** `download_sections.dart` > 400 | ✅ | `lib/pages/download/download_sections.dart` (457→**7**) | Dời 6 section/helper sang `lib/pages/download/sections/`: `book.dart` (DownloadedBook), `section_shared.dart` (`SectionTitle`/`Muted`), `settings_section.dart`, `downloading_section.dart` (+`_ActiveCard`/`_QueuedTile`), `downloaded_section.dart` (+`_DownloadedTile`), `cleanup_section.dart`. `download_sections.dart` thành barrel `export`. `download_page.dart` **không đổi** (import barrel giữ nguyên). Mỗi file < 150 dòng. Logic dời nguyên, không viết lại. Impact `DownloadingSection`/`DownloadedSection` LOW (1 importer). |
+
+**Bằng chứng:** `flutter analyze` = No issues found (2.9s) · `flutter test` (không-mạng) = **366 pass** · `dart format` sạch.
