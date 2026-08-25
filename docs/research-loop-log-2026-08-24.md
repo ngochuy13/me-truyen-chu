@@ -553,3 +553,5 @@
 - ✅ `sangtacviet.com` → HTTP 200
 - ✅ `truyenaz.net` → HTTP 200
 - (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+- DEEP UI/UX slot=331032 topic=2 — xem research-loop-uiux-2026-08-24.md
+- (deep research xong · chu kỳ kế ~90 phút · launchd com.metruyen.research)

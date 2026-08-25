@@ -114,9 +114,8 @@ class _ReaderPageState extends State<ReaderPage> {
   /// thị luôn vì mang % tiến độ + nút cài đặt.
   bool _chromeVisible = true;
 
-  /// Vị trí + loại thiết bị của tap gần nhất (từ [onTapDown]) — `onTap`
-  /// không mang chi tiết, nên giữ tạm để lọc touch và chia vùng trái/giữa/phải.
-  Offset? _lastTapPos;
+  /// Loại thiết bị của tap gần nhất (từ [onTapDown]) — `onTap` không còn chi
+  /// tiết nên giữ tạm để chỉ nhận tap cảm ứng (desktop giữ nguyên giao diện).
   PointerDeviceKind? _lastTapKind;
 
   int get _navIndex => _nav.indexWhere((c) => c.id == _chapterId);
@@ -186,14 +185,14 @@ class _ReaderPageState extends State<ReaderPage> {
     super.dispose();
   }
 
-  /// Chia vùng chạm: 35% mép trái = chương trước, 35% mép phải = chương sau,
-  /// dải giữa = ẩn/hiện thanh điều hướng dưới (nút Trước/Mục lục/Sau).
+  /// Tap bất kỳ đâu trên màn (cảm ứng) chỉ ẩn/hiện thanh điều hướng dưới — đã
+  /// **bỏ** tap mép trái/phải để lật chương (lỡ đụng 2 lần vào màn là nhảy
+  /// chương khác, dễ ức chế). Chuyển chương chỉ qua mục lục / nav bar / mũi tên.
   ///
   /// Chỉ nhận tap **chạm** (pointer đơn, không kéo): bàn phím/mouse không
   /// có tap nên desktop giữ nguyên giao diện, và chạm nhầm vào chữ khi đang
   /// cuộn (finger lift sau drag) không kích hoạt nhầm vùng.
   void _handleTapDown(TapDownDetails details) {
-    _lastTapPos = details.globalPosition;
     _lastTapKind = details.kind;
   }
 
@@ -201,20 +200,10 @@ class _ReaderPageState extends State<ReaderPage> {
     // Chỉ nhận tap bằng **chạm**: bàn phím/mouse không có tap nên desktop giữ
     // nguyên giao diện. `kind` lấy từ tap-down (onTap không còn chi tiết).
     if (_lastTapKind != PointerDeviceKind.touch) return;
-    final pos = _lastTapPos;
-    if (pos == null) return;
-    final width = MediaQuery.sizeOf(context).width;
-    final x = pos.dx;
-    if (x < width * 0.35) {
-      _goTo(_prevId);
-    } else if (x > width * 0.65) {
-      _goTo(_nextId);
-    } else {
-      _toggleChrome();
-    }
+    _toggleChrome();
   }
 
-  /// Bật/tắt thanh UI (tap giữa màn). Giữ nguyên trạng thái sau lần tap —
+  /// Bật/tắt thanh UI dưới (tap cảm ứng ở đâu cũng được). Giữ nguyên trạng thái sau lần tap —
   /// giống các app đọc truyện phổ biến (Webtoon, Tapas): tap lại để gọi về.
   void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
 
@@ -379,8 +368,9 @@ class _ReaderPageState extends State<ReaderPage> {
       _loading = true;
       _error = null;
     });
+    ChapterContent? content;
     try {
-      final content = await _fetchContent(_chapterId);
+      content = await _fetchContent(_chapterId);
       if (!mounted) return;
       setState(() => _content = content);
       // Nhớ chương vừa đọc trong phiên (kể cả bản offline) để bấm "Sau/Trước"
@@ -397,15 +387,21 @@ class _ReaderPageState extends State<ReaderPage> {
       // Prefetch chương kế tiếp: tải trước trong nền để bấm "Sau" là có ngay,
       // không phải chờ mạng + khung xương. Nuốt lỗi — đây chỉ là tối ưu.
       unawaited(_prefetchNeighbors());
-      // Cố ý không `await`: khung hình chỉ dựng được sau khi `_load` nhả
-      // luồng và `_loading` về false — chờ ở đây là kẹt cứng ở vòng quay.
-      unawaited(_keeper.restore(_chapterId));
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       if (mounted) setState(() => _error = 'Lỗi tải chương: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+    // Phục hồi chỗ đọc dở / đưa chương mới về đầu SAU khi `_loading` về `false`:
+    // trước đây gọi trong try (lúc _loading còn true) nên body vẫn là khung
+    // xương, ListView chưa gắn -> ReaderScrollKeeper.restore thấy `_alive==false`
+    // và return sớm, không `jumpTo(0)`; ScrollController dùng chung giữ nguyên
+    // offset chương cũ -> chương mới mở ra lệch ~100px so với đầu bài.
+    if (content != null && mounted) {
+      // Cố ý không `await`: restore tự chờ một khung hình cho ListView gắn xong.
+      unawaited(_keeper.restore(_chapterId));
     }
   }
 

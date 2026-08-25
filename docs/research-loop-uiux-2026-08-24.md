@@ -306,3 +306,48 @@ Không đề xuất động vào `_sendOverHosts` cho POST — comment `source_h
 ## Vòng 5 — UI/UX scan (2026-08-24 23:18 +07)
 - Topic vòng này: **FutureBuilder/builder rebuild**
 - Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+# Review: TTL-cache `_Entry` — `metruyen_moi/lib/services/metruyen_api.dart`
+
+## Trả lời trực tiếp
+**Có prune**, nhưng là *lazy, chỉ khi đọc, chỉ cho nguồn hiện tại*: `_pruneSource` (`:270-280`) và `_pruneSingle` (`:283-286`) được gọi ở mọi read path (`:173, 185, 203, 221, 237, 257`). Cross-source **không** rò vì `switchSource` (`:74-79`) clear cả 6 map.
+
+Vấn đề nằm ở chỗ khác: prune chỉ xoá entry **hết hạn**, không có **trần số lượng**, và không bao giờ chạy ở write path hay lúc idle.
+
+---
+
+## P1 — `_chapterContentCache` không giới hạn: tải EPUB nhét trọn nội dung truyện vào RAM
+
+`fetchChapterContent` (`:256-265`) ghi vào cache mọi chương, **không cap, không LRU**. `_pruneSource` chỉ bỏ entry quá `_chapterContentTtl = 10 phút` (`:250`).
+
+Đường dẫn thật:
+- `epub_download_service.dart:333` gọi `api.fetchChapterContent(ch.id)` trong vòng lặp **mọi chương của cả truyện**, nghỉ `_throttle = 40ms` (`:62`), batch 10 (`:50`).
+- `_apiFor` (`:158-160`) trả về **api đang dùng chung** khi `sourceId` trùng nguồn đang chọn — đây là case phổ biến (tải truyện đang xem), và instance đó sống suốt đời app (`main.dart:72, 77`).
+- Trong 10 phút TTL, ở tốc độ ~300ms/chương → ~2000 chương cùng nằm trong map. Ước tính ~5-10KB text/chương (Dart string UTF-16) ⇒ **hàng chục MB** giữ nguyên, cộng thêm map `bodies` của epub builder.
+
+Bằng chứng đây là thiếu sót chứ không phải chủ ý: lớp trên đã tự cap — `reader_page.dart:70` `static const _maxCached = 12` với LRU thủ công (`:72-78`). Facade bên dưới thì không có gì.
+
+**Tác động:** OOM / bị hệ điều hành kill khi tải truyện dài trên máy RAM thấp.
+**Hướng:** thêm cap (vd. 20-30 entry, evict theo insertion order như `_cacheChapter`), hoặc cho epub service một đường `fetchChapterContent(..., cache: false)`.
+
+## P2 — Prune chỉ chạy khi đọc ⇒ đỉnh RAM giữ vĩnh viễn, không phải 10 phút
+
+`_pruneSource` chỉ được kích hoạt bởi chính lời gọi fetch. Tải EPUB xong, người dùng đóng reader và lướt Home tới hết phiên ⇒ **không còn ai gọi `fetchChapterContent`** ⇒ toàn bộ entry đã hết hạn nằm lại RAM đến khi đổi nguồn hoặc thoát app. `dispose()` (`:379-382`) cũng không clear map nào.
+
+Điều này biến đỉnh RAM tạm thời ở P1 thành mức giữ thường trực. **Hướng:** clear 6 map trong `dispose()`, và/hoặc prune ở write path thay vì chỉ read path.
+
+## P2 — Cache cả chương bị khoá VIP ⇒ đăng nhập xong vẫn thấy "cần mở khoá" 10 phút
+
+`fetchChapterContent` (`:260-264`) ghi cache **không guard**, khác hẳn 3 chỗ còn lại vốn chỉ giữ khi có dữ liệu: `:207` `if (list.isNotEmpty)`, `:225`, `:240` `if (nav.isNotEmpty)`.
+
+`ChapterContent` khoá VIP có `isLocked = true` / `paragraphs` rỗng (`models/chapter_content.dart:11, 26`) nhưng vẫn vào cache. `login` (`:288-289`) và `restoreSession` (`:104-112`) **không** invalidate cache nào.
+
+**Kịch bản hỏng:** khách chạm chương VIP → `reader_page.dart:694-698` hiện "Chương này cần mở khoá (VIP)" (nhánh này không có nút retry, khác `ErrorView` ở `:690`) → đăng nhập → mở lại đúng chương → vẫn nhận bản locked từ cache tới 10 phút. Người dùng tưởng mua/đăng nhập không ăn.
+**Hướng:** thêm `if (!content.isLocked && !content.isEmpty)` trước khi ghi, và clear cache trong `login`/`restoreSession`.
+
+## P3 — Comment sai so với code
+`:170-171` viết "Hết TTL thì gọi lại **nền** để lấy bản mới" — gợi ý stale-while-revalidate. Code `:176` `await _impl.fetchStoryDetail(id)` chặn hoàn toàn, không có refresh nền. Sửa comment hoặc làm đúng như comment.
+
+## P3 — Style
+- `_pruneSource`/`_pruneSingle` (`:268-286`) khai báo ở cột 0 giữa thân class ⇒ `dart format` sẽ đổi; static nằm chen giữa các instance method.
+- `hit.fresh` (`:175, 187, 204, 223, 238, 259`) thừa: prune ngay trước đó đã xoá hết entry hết hạn. Giữ được như lớp phòng thủ, nhưng nên nói rõ trong comment kẻo đọc nhầm là prune không đáng tin.
+

@@ -42,3 +42,6 @@
 ## Vòng 2 — UI/UX scan (2026-08-25 09:14 +07)
 - Topic vòng này: **Image decode / cache size**
 - Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 4 — UI/UX scan (2026-08-25 09:59 +07)
+- Topic vòng này: **TextStyle/layout reader**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
