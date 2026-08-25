@@ -16,3 +16,12 @@
 - **Lưu ý**: HTML bị cắt ở `<script ld+json>`, nên phần `<body>`/footer (nơi hay nhét anti-bot, ajax endpoint) chưa kiểm chứng được.
 ```
 - Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.
+
+## 🔬 DEEP NGUỒN — truyennet.org · slot 331031 (2026-08-24 18:42 +07)
+```
+- **Engine**: không phải WordPress/Madara (không có `wp-content`, `wp-json`, generator, hay class Madara) — head viết tay, asset ở root (`/favicon.ico`, `/images/default.jpg`), JSON-LD tự chèn → nhiều khả năng **PHP MVC tự viết / Laravel-style template**, không phải Hako.
+- **Fingerprint/JS-challenge**: trong đoạn head này **không có** — chỉ 1 `<script type="application/ld+json">` (data thuần, không thực thi). Chưa thấy FingerprintJS, `/lander`, `cf_chl`/`__cf_bm`, hay `window.location` redirect. Lưu ý: đây mới là phần đầu head, challenge có thể nằm cuối `<body>`.
+- **URL đoán**: `https://truyennet.org/truyen/<slug>/` (trang truyện) · `https://truyennet.org/truyen/<slug>/chuong-1` (chương) · `https://truyennet.org/the-loai/<slug>` (danh mục).
+- **Cách xác minh**: xin thêm phần cuối HTML (trước `</body>`) + 1 link truyện thật từ trang chủ để chốt pattern thay vì đoán.
+```
+- Còn probe sâu selector/chương vào phiên sáng. Tình trạng: chưa tích hợp.

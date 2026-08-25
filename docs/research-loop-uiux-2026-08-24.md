@@ -278,3 +278,31 @@ Không đề xuất động vào `_sendOverHosts` cho POST — comment `source_h
 ## Vòng 5 — UI/UX scan (2026-08-24 17:13 +07)
 - Topic vòng này: **FutureBuilder/builder rebuild**
 - Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 6 — UI/UX scan (2026-08-24 17:59 +07)
+- Topic vòng này: **Cache LRU/TTL**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 7 — UI/UX scan (2026-08-24 18:44 +07)
+- Topic vòng này: **slider/interaction state**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 0 — UI/UX scan (2026-08-24 19:30 +07)
+- Topic vòng này: **BackdropFilter blur**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+
+## 🔬 DEEP UI/UX — ngày 2026-08-24 · slot 331032 (2026-08-24 20:13 +07)
+> Chủ đề: **Trong metruyen_moi/lib/services/metruyen_api.dart: đánh giá bộ TTL-cache _Entry — có prune entry hết hạn không? Rò RAM phiên? Cho file:line + P1/P2/P3.**
+## Vòng 1 — UI/UX scan (2026-08-24 20:15 +07)
+       0
+- Topic vòng này: **setState liên tục / rebuild**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 2 — UI/UX scan (2026-08-24 21:01 +07)
+- Topic vòng này: **Image decode / cache size**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 3 — UI/UX scan (2026-08-24 21:47 +07)
+- Topic vòng này: **compute/Isolate CPU nặng**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 4 — UI/UX scan (2026-08-24 22:32 +07)
+- Topic vòng này: **TextStyle/layout reader**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
+## Vòng 5 — UI/UX scan (2026-08-24 23:18 +07)
+- Topic vòng này: **FutureBuilder/builder rebuild**
+- Đọc + đề xuất cụ thể (file:line, tác động, P1/P2/P3) trong phiên Claude sáng — đây là pointer scan.
