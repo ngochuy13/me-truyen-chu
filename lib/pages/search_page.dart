@@ -8,6 +8,7 @@ import '../services/prefs.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/load_more_footer.dart';
+import '../widgets/paginated_list_controller.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
@@ -28,16 +29,13 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
-  final ScrollController _scroll = ScrollController();
-  final List<Story> _results = [];
-  final Set<String> _ids = {}; // chống trùng khi API lặp trang
 
   Timer? _debounce;
   String _query = '';
-  int _page = 1;
-  bool _loading = false;
-  bool _hasMore = false;
-  String? _error;
+
+  /// Bộ phân trang kết quả tìm — giữ list, cờ page/loading/hasMore/error, dedup
+  /// theo id + thế hệ (bỏ kết quả request cũ khi đổi từ khoá).
+  late final PaginatedListController<Story> _pageCtrl;
 
   /// Từ khoá tìm gần đây (mới nhất trước) — bấm chip là tìm lại ngay.
   List<String> _history = const [];
@@ -46,16 +44,22 @@ class _SearchPageState extends State<SearchPage> {
   List<Story> _hot = const [];
   bool _hotLoading = false;
 
-  /// Đánh dấu thế hệ tìm kiếm hiện tại: đổi từ khoá mới thì bump lên để mọi
-  /// request cũ của từ khoá cũ bị coi là hết hạn (bỏ kết quả + không ghi đè state).
-  int _generation = 0;
-
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
+    _pageCtrl = PaginatedListController<Story>(
+      loadPage: (page) => widget.api.searchStories(_query, page: page),
+      idOf: (s) => s.id,
+      onPageLoaded: _onPageLoaded,
+    )
+      ..start()
+      ..addListener(_onPageChanged);
     _history = widget.prefs.searchHistory;
     _loadHot();
+  }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Tải sẵn truyện đọc nhiều (một lần khi mở màn). Nguồn nào không hỗ trợ
@@ -83,15 +87,10 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _pageCtrl.removeListener(_onPageChanged);
+    _pageCtrl.dispose();
     _controller.dispose();
-    _scroll.dispose();
     super.dispose();
-  }
-
-  void _onScroll() {
-    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
-      _loadMore();
-    }
   }
 
   /// Gõ phím -> chờ 350ms mới gọi API để khỏi spam mỗi ký tự. Cố ý KHÔNG
@@ -105,73 +104,41 @@ class _SearchPageState extends State<SearchPage> {
   void _search(String value) {
     final q = value.trim();
     if (q == _query) return;
-    setState(() {
-      _query = q;
-      _results.clear();
-      _ids.clear();
-      _page = 1;
-      _hasMore = q.isNotEmpty;
-      _error = null;
-    });
+    _query = q;
+    // Bắt đầu lượt mới: xoá kết quả, về trang 1, chỉ tải tiếp nếu có từ khoá.
+    _pageCtrl.reset(hasMore: q.isNotEmpty);
     if (q.isEmpty) return;
-    // Force: chạy ngay cả khi request cũ đang bay (đang _loading) để không bỏ
+    // Force: chạy ngay cả khi request cũ đang bay (đang loading) để không bỏ
     // mất từ khoá mới — request cũ bị thế hệ mới làm hết hạn, kết quả bị bỏ.
-    unawaited(_loadMore(force: true));
+    unawaited(_pageCtrl.loadMore(force: true));
   }
 
-  Future<void> _loadMore({bool force = false}) async {
-    // Cuộn tới đáy đang load rồi thì thôi (không duplicate request), trừ khi là
-    // lần tìm với từ khoá mới (force) — lúc đó phải chạy dù request cũ còn bay.
-    if (_loading && !force) return;
-    if (!_hasMore || _query.isEmpty) return;
-    // Bump thế hệ: mọi request cũ đang bay (từ khoá cũ) coi như hết hạn — bỏ kết
-    // quả lẫn không để finally của nó ghi đè _loading của lần tìm mới.
-    final generation = ++_generation;
-    final pageAtCall = _page;
-    setState(() => _loading = true);
-    try {
-      final list = await widget.api.searchStories(_query, page: pageAtCall);
-      // Từ khoá đổi giữa chừng -> kết quả này thuộc lần tìm cũ, bỏ.
-      if (!_current(generation)) return;
-      final fresh = list.where((s) => _ids.add(s.id)).toList();
-      final remember = pageAtCall == 1 && _query.isNotEmpty;
-      setState(() {
-        _results.addAll(fresh);
-        _hasMore = fresh.isNotEmpty && list.isNotEmpty;
-        _page++;
-        _error = null;
-        if (remember) _history = _nextHistory(_query);
-      });
+  /// Side-effect sau mỗi trang tìm đổ về: lưu từ khoá (trang 1) vào lịch sử +
+  /// đĩa, và nạp sẵn bìa vài kết quả đầu (đúng biến thể nhỏ StoryListTile) để
+  /// cuộn tới là hiện ngay, không nháy placeholder.
+  void _onPageLoaded(int page, List<Story> list) {
+    final remember = page == 1 && _query.isNotEmpty;
+    if (remember) {
+      setState(() => _history = _nextHistory(_query));
       // Ghi đĩa ngoài updater (side effect không chạy trong setState).
-      if (remember) widget.prefs.addSearchHistory(_query);
-      // Nạp sẵn bìa vài kết quả đầu vào cache để hiện ngay khi cuộn, không nháy
-      // placeholder phía trên danh sách vừa trả về. Kết quả render thành ô bìa
-      // nhỏ (StoryListTile dùng poster.list) nên prefetch đúng biến thể nhỏ đó,
-      // khỏi tải thừa bản 720px cho một bìa bẻ.
-      if (!mounted) return;
-      prefetchCovers(
-        context,
-        fresh,
-        count: 8,
-        width: 66, // cỡ logic ô bìa StoryListTile — decode tự theo DPR cho khớp render
-        urlOf: (s) => s.poster.list,
-      );
-    } on ApiException catch (e) {
-      if (_current(generation)) setState(() => _error = e.message);
-    } finally {
-      // Chỉ request mới nhất được xoá cờ loading; request cũ bị hết hạn thì để
-      // nguyên (loading đã được request mới đặt lại cho chính nó).
-      if (_current(generation)) setState(() => _loading = false);
+      widget.prefs.addSearchHistory(_query);
     }
+    if (!mounted) return;
+    prefetchCovers(
+      context,
+      list,
+      count: 8,
+      width: 66, // cỡ logic ô bìa StoryListTile — decode tự theo DPR cho khớp render
+      urlOf: (s) => s.poster.list,
+    );
   }
+
 
   /// Lịch sử mới: từ khoá hiện tại lên đầu, bỏ trùng (bỏ dấu không so — chấp
   /// nhận vì gõ trùng chỉ khác hoa/thường là hiếm). Dùng chung helper với
   /// [Prefs.addSearchHistory] để bản trong bộ nhớ khớp bản ghi trên đĩa.
   List<String> _nextHistory(String q) =>
       Prefs.mergeSearchHistory(_history, q);
-
-  bool _current(int generation) => mounted && generation == _generation;
 
   void _openDetail(Story story) {
     Navigator.of(context).push(
@@ -227,13 +194,13 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildBody() {
     if (_query.isEmpty) return _emptyBody();
-    if (_results.isEmpty && _loading) {
+    if (_pageCtrl.items.isEmpty && _pageCtrl.loading) {
       return const SearchSkeletonList();
     }
-    if (_results.isEmpty && _error != null) {
-      return ErrorView(message: _error!, onRetry: _loadMore);
+    if (_pageCtrl.items.isEmpty && _pageCtrl.error != null) {
+      return ErrorView(message: _pageCtrl.error!, onRetry: () => _pageCtrl.loadMore());
     }
-    if (_results.isEmpty) {
+    if (_pageCtrl.items.isEmpty) {
       return EmptyView(
         icon: Icons.search_off_rounded,
         message: 'Không tìm thấy truyện cho "$_query".',
@@ -242,21 +209,21 @@ class _SearchPageState extends State<SearchPage> {
     return ContentWidth(
       maxWidth: 900,
       child: ListView.separated(
-        controller: _scroll,
+        controller: _pageCtrl.scroll,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         // Cuộn là tắt bàn phím — còn máy nhìn kết quả, không bị phím che.
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        itemCount: _results.length + 1,
+        itemCount: _pageCtrl.items.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, i) {
-          if (i == _results.length) {
+          if (i == _pageCtrl.items.length) {
             return LoadMoreFooter(
-              loading: _loading,
-              error: _error,
-              onRetry: _loadMore,
+              loading: _pageCtrl.loading,
+              error: _pageCtrl.error,
+              onRetry: () => _pageCtrl.loadMore(),
             );
           }
-          final story = _results[i];
+          final story = _pageCtrl.items[i];
           return StoryListTile(story: story, onTap: () => _openDetail(story));
         },
       ),
