@@ -254,3 +254,105 @@
 - ✅ `sangtacviet.com` → HTTP 200
 - ✅ `truyenaz.net` → HTTP 200
 - (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+
+## 🕐 Chu kỳ — 2026-08-25 11:31 +07 (PID 79681)
+## 🖥️ UI/UX · flutter analyze — 2026-08-25 11:31 +07
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/scripts/night_loop.sh: line 37: cd: /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi: No such file or directory
+- LỖI: không vào được /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi
+- ✅ `truyennet.org` → HTTP 200
+- ✅ `medoctruyenchu.net` → HTTP 200
+- ✅ `truyensach.com` → HTTP 200
+- ✅ `docln.sbs` → HTTP 200
+- ✅ `wikicv.org` → HTTP 200
+- ✅ `saytruyen.vn` → HTTP 200
+- ✅ `metruyenhot.me` → HTTP 200
+- ✅ `truyentv.online` → HTTP 200
+- ✅ `sangtacviet.com` → HTTP 200
+- ✅ `truyenaz.net` → HTTP 200
+- (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+
+## 🕐 Chu kỳ — 2026-08-25 12:17 +07 (PID 8331)
+## 🖥️ UI/UX · flutter analyze — 2026-08-25 12:17 +07
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/scripts/night_loop.sh: line 37: cd: /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi: No such file or directory
+- LỖI: không vào được /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi
+- ✅ `truyennet.org` → HTTP 200
+- ✅ `medoctruyenchu.net` → HTTP 200
+- ✅ `truyensach.com` → HTTP 200
+- ✅ `docln.sbs` → HTTP 200
+- ✅ `wikicv.org` → HTTP 200
+- ✅ `saytruyen.vn` → HTTP 200
+- ✅ `metruyenhot.me` → HTTP 200
+- ✅ `truyentv.online` → HTTP 200
+- ✅ `sangtacviet.com` → HTTP 200
+- ✅ `truyenaz.net` → HTTP 200
+- (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+- DEEP nguồn: fingerprint truyennet.org — xem research-loop-nguon-agent-2026-08-25.md
+- (deep research xong · chu kỳ kế ~90 phút · launchd com.metruyen.research)
+
+## 🕐 Chu kỳ — 2026-08-25 13:02 +07 (PID 17625)
+## 🖥️ UI/UX · flutter analyze — 2026-08-25 13:02 +07
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/scripts/night_loop.sh: line 37: cd: /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi: No such file or directory
+- LỖI: không vào được /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi
+- ✅ `truyennet.org` → HTTP 200
+- ✅ `medoctruyenchu.net` → HTTP 200
+- ✅ `truyensach.com` → HTTP 200
+- ✅ `docln.sbs` → HTTP 200
+- ✅ `wikicv.org` → HTTP 200
+- ✅ `saytruyen.vn` → HTTP 200
+- ✅ `metruyenhot.me` → HTTP 200
+- ✅ `truyentv.online` → HTTP 200
+- ⚠️ `sangtacviet.com` → HTTP 000 (thử 1/2)
+- ✅ `truyenaz.net` → HTTP 200
+- (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+
+## 🕐 Chu kỳ — 2026-08-25 13:48 +07 (PID 22217)
+## 🖥️ UI/UX · flutter analyze — 2026-08-25 13:48 +07
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/scripts/night_loop.sh: line 37: cd: /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi: No such file or directory
+- LỖI: không vào được /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi
+- ✅ `truyennet.org` → HTTP 200
+- ✅ `medoctruyenchu.net` → HTTP 200
+- ✅ `truyensach.com` → HTTP 200
+- ✅ `docln.sbs` → HTTP 200
+- ✅ `wikicv.org` → HTTP 200
+- ✅ `saytruyen.vn` → HTTP 200
+- ✅ `metruyenhot.me` → HTTP 200
+- ✅ `truyentv.online` → HTTP 200
+- ✅ `sangtacviet.com` → HTTP 200
+- ✅ `truyenaz.net` → HTTP 200
+- (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+- DEEP UI/UX slot=331044 topic=4 — xem research-loop-uiux-2026-08-25.md
+- (deep research xong · chu kỳ kế ~90 phút · launchd com.metruyen.research)
+
+## 🕐 Chu kỳ — 2026-08-25 14:34 +07 (PID 38793)
+## 🖥️ UI/UX · flutter analyze — 2026-08-25 14:34 +07
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/scripts/night_loop.sh: line 37: cd: /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi: No such file or directory
+- LỖI: không vào được /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi
+- ✅ `truyennet.org` → HTTP 200
+- ✅ `medoctruyenchu.net` → HTTP 200
+- ✅ `truyensach.com` → HTTP 200
+- ✅ `docln.sbs` → HTTP 200
+- ✅ `wikicv.org` → HTTP 200
+- ✅ `saytruyen.vn` → HTTP 200
+- ✅ `metruyenhot.me` → HTTP 200
+- ✅ `truyentv.online` → HTTP 200
+- ✅ `sangtacviet.com` → HTTP 200
+- ✅ `truyenaz.net` → HTTP 200
+- (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+
+## 🕐 Chu kỳ — 2026-08-25 15:19 +07 (PID 59858)
+## 🖥️ UI/UX · flutter analyze — 2026-08-25 15:19 +07
+/Users/macbook/WorkPlace/Hackathon/me-truyen-chu/scripts/night_loop.sh: line 37: cd: /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi: No such file or directory
+- LỖI: không vào được /Users/macbook/WorkPlace/Hackathon/me-truyen-chu/metruyen_moi
+- ✅ `truyennet.org` → HTTP 200
+- ✅ `medoctruyenchu.net` → HTTP 200
+- ✅ `truyensach.com` → HTTP 200
+- ✅ `docln.sbs` → HTTP 200
+- ✅ `wikicv.org` → HTTP 200
+- ✅ `saytruyen.vn` → HTTP 200
+- ✅ `metruyenhot.me` → HTTP 200
+- ✅ `truyentv.online` → HTTP 200
+- ✅ `sangtacviet.com` → HTTP 200
+- ✅ `truyenaz.net` → HTTP 200
+- (chu kỳ kế tiếp sau ~45 phút · launchd com.metruyen.nightloop)
+- DEEP nguồn: fingerprint truyennet.org — xem research-loop-nguon-agent-2026-08-25.md
+- (deep research xong · chu kỳ kế ~90 phút · launchd com.metruyen.research)
