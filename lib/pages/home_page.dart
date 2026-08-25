@@ -13,6 +13,7 @@ import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_cover.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/paginated_list_controller.dart';
 import '../widgets/pill_choice.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
@@ -38,24 +39,32 @@ class _HomePageState extends State<HomePage> {
   /// Cao đúng một hero: 8 + 176 (PageView) + 8 + 6 (hàng chấm) + 2 dự phòng.
   static const double _heroHeight = 200;
 
-  final ScrollController _scroll = ScrollController();
-
-  final List<Story> _stories = [];
-  final Set<String> _ids = {}; // chống trùng khi API lặp trang
+  /// Bộ phân trang feed — giữ list, cờ page/loading/hasMore/error, dedup theo
+  /// id + thế hệ (bỏ kết quả request cũ khi đổi bộ lọc / tải lại trang-1).
+  late final PaginatedListController<Story> _pageCtrl;
   List<Category> _categories = const [];
   late StoryFilter _filter = _supported(widget.prefs.filter);
-  int _page = 1;
-  bool _loading = false;
-  bool _hasMore = true;
-  String? _error;
   DateTime? _lastRefreshed;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
+    _pageCtrl =
+        PaginatedListController<Story>(
+            loadPage: (page) =>
+                widget.api.fetchStories(filter: _filter, page: page),
+            idOf: (s) => s.id,
+            onPageLoaded: _onPageLoaded,
+            onFirstPageReplaced: _onFirstPageReplaced,
+          )
+          ..start()
+          ..addListener(_onPageChanged);
     _loadCategories();
     _bootstrap();
+  }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Mở app là render cache cũ ngay (stale-while-revalidate) rồi mới tải nền.
@@ -64,15 +73,9 @@ class _HomePageState extends State<HomePage> {
     if (cached != null && cached.canRender) {
       // Hiện dữ liệu cũ ngay lập tức — không skeleton, không trống màn hình.
       setState(() {
-        _stories
-          ..clear()
-          ..addAll(cached.stories);
-        _ids
-          ..clear()
-          ..addAll(cached.stories.map((s) => s.id));
+        // trang-1 đã "nạp" tương đương -> scroll tới thì tải trang 2
+        _pageCtrl.primeFromCache(cached.stories);
         _categories = cached.categories;
-        _page = 2; // trang-1 đã "nạp" tương đương -> scroll tới thì tải trang 2
-        _hasMore = true;
         _lastRefreshed = cached.fetchedAt;
       });
       // Tải trước bìa hero + dòng đầu từ cache để không chờ mạng ngay frame sau.
@@ -86,27 +89,19 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Tải bản mới trang-1 trong nền, **giữ nguyên** danh sách đang hiển thị
-  /// (cache cũ) — thay thế khi về. Lỗi mạng thì cứ giữ cache cũ, chỉ báo lỗi.
-  Future<void> _refreshInBackground() async {
-    try {
-      final list = await widget.api.fetchStories(filter: _filter, page: 1);
-      if (!mounted) return;
-      setState(() {
-        _stories
-          ..clear()
-          ..addAll(list);
-        _ids
-          ..clear()
-          ..addAll(list.map((s) => s.id));
-        _page = 2;
-        _hasMore = true;
-        _lastRefreshed = DateTime.now();
-      });
-      prefetchCovers(context, list); // tải trước bìa trang-1 vừa về
-      _writeFeedCache();
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    }
+  /// (cache cũ) — thay thế khi về (qua [PaginatedListController.replaceFirstPage]).
+  /// Lỗi mạng thì cứ giữ cache cũ, chỉ báo lỗi.
+  Future<void> _refreshInBackground() {
+    return _pageCtrl.replaceFirstPage(hasMore: (_) => true);
+  }
+
+  /// Side-effect sau khi thay trang-1 trong nền: cập nhật mốc "làm mới", nạp
+  /// sẵn bìa trang-1 vừa về và snapshot lại feed cache để lần sau render ngay.
+  void _onFirstPageReplaced(List<Story> list) {
+    if (!mounted) return;
+    setState(() => _lastRefreshed = DateTime.now());
+    prefetchCovers(context, list); // tải trước bìa trang-1 vừa về
+    _writeFeedCache();
   }
 
   /// Snapshot trang-1 hiện tại vào cache — mở app lần sau render ngay.
@@ -114,14 +109,15 @@ class _HomePageState extends State<HomePage> {
     FeedCache.instance.write(
       widget.api.source.id,
       _filter,
-      _stories,
+      _pageCtrl.items,
       _categories,
     );
   }
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _pageCtrl.removeListener(_onPageChanged);
+    _pageCtrl.dispose();
     super.dispose();
   }
 
@@ -134,51 +130,20 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _onScroll() {
-    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 500) {
-      _loadMore();
-    }
-  }
-
   Future<void> _loadFirstPage() async {
-    setState(() {
-      _stories.clear();
-      _ids.clear();
-      _page = 1;
-      _hasMore = true;
-      _error = null;
-    });
-    await _loadMore();
+    // Lượt mới: xoá list + dedup, về trang-1, bỏ lỗi cũ — rồi tải trang-1 ngay
+    // (force để chạy dù request cũ còn bay; thế hệ mới làm request cũ hết hạn).
+    _pageCtrl.reset();
+    await _pageCtrl.loadMore(force: true);
   }
 
-  Future<void> _loadMore() async {
-    if (_loading || !_hasMore) return;
-    setState(() => _loading = true);
-    try {
-      final list = await widget.api.fetchStories(filter: _filter, page: _page);
-      if (!mounted) return;
-      final fresh = list.where((s) => _ids.add(s.id)).toList();
-      // Gộp append + nới lỏng cờ loading vào MỘT setState (giữa chúng không còn
-      // await) — trước đây là hai lần rebuild cả CustomScrollView cho mỗi trang.
-      setState(() {
-        _stories.addAll(fresh);
-        _hasMore = fresh.isNotEmpty && list.isNotEmpty;
-        _page++;
-        _error = null;
-        _lastRefreshed = DateTime.now();
-        _loading = false;
-      });
-      // Prefetch bìa trang mới đổ vào (người dùng đang cuộn tới đó).
-      prefetchCovers(context, fresh, count: 6);
-      // Chỉ snapshot trang-1 — đủ để mở app render ngay bản lần sau.
-      if (_page == 2) _writeFeedCache();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _loading = false;
-      });
-    }
+  /// Side-effect sau mỗi trang feed đổ vào: cập nhật mốc "làm mới", nạp sẵn bìa
+  /// trang vừa về và snapshot cache khi xong trang-1 (để mở app lần sau render ngay).
+  void _onPageLoaded(int page, List<Story> list) {
+    if (!mounted) return;
+    setState(() => _lastRefreshed = DateTime.now());
+    prefetchCovers(context, list, count: 6);
+    if (page == 1) _writeFeedCache();
   }
 
   /// Bộ lọc lưu từ nguồn trước có thể chứa kiểu sắp xếp nguồn hiện tại không
@@ -192,7 +157,7 @@ class _HomePageState extends State<HomePage> {
     setState(() => _filter = next);
     widget.prefs.saveFilter(next);
     _loadFirstPage();
-    _scroll.animateTo(
+    _pageCtrl.scroll.animateTo(
       0,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
@@ -218,27 +183,27 @@ class _HomePageState extends State<HomePage> {
   /// Mỗi chiều lọc đang active thành một chip xoá được — lọc nhanh liên tục
   /// thì nhìn là biết danh sách đang bị giới hạn bởi gì (và xoá từng cái).
   List<ActiveFilterChip> get _activeFilterChips => [
-        if (_filter.category.id.isNotEmpty)
-          ActiveFilterChip(
-            label: _filter.category.name,
-            onClear: () => _applyFilter(_filter.copyWith(category: kAllCategories)),
-          ),
-        if (_filter.status != StatusFilter.all)
-          ActiveFilterChip(
-            label: _filter.status.label,
-            onClear: () => _applyFilter(_filter.copyWith(status: StatusFilter.all)),
-          ),
-        if (_filter.sex != SexFilter.all)
-          ActiveFilterChip(
-            label: _filter.sex.label,
-            onClear: () => _applyFilter(_filter.copyWith(sex: SexFilter.all)),
-          ),
-        if (_filter.sort != SortOption.latest)
-          ActiveFilterChip(
-            label: _filter.sort.label,
-            onClear: () => _applyFilter(_filter.copyWith(sort: SortOption.latest)),
-          ),
-      ];
+    if (_filter.category.id.isNotEmpty)
+      ActiveFilterChip(
+        label: _filter.category.name,
+        onClear: () => _applyFilter(_filter.copyWith(category: kAllCategories)),
+      ),
+    if (_filter.status != StatusFilter.all)
+      ActiveFilterChip(
+        label: _filter.status.label,
+        onClear: () => _applyFilter(_filter.copyWith(status: StatusFilter.all)),
+      ),
+    if (_filter.sex != SexFilter.all)
+      ActiveFilterChip(
+        label: _filter.sex.label,
+        onClear: () => _applyFilter(_filter.copyWith(sex: SexFilter.all)),
+      ),
+    if (_filter.sort != SortOption.latest)
+      ActiveFilterChip(
+        label: _filter.sort.label,
+        onClear: () => _applyFilter(_filter.copyWith(sort: SortOption.latest)),
+      ),
+  ];
 
   void _openDetail(Story story) {
     Navigator.of(context).push(
@@ -270,22 +235,20 @@ class _HomePageState extends State<HomePage> {
         child: ContentWidth(
           maxWidth: 1200,
           child: CustomScrollView(
-            controller: _scroll,
+            controller: _pageCtrl.scroll,
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: [
               _appBar(),
-              if (_stories.isEmpty && _loading)
+              if (_pageCtrl.items.isEmpty && _pageCtrl.loading)
                 // hasScrollBody phải để mặc định (true): HomeSkeleton là
                 // ListView/GridView, tức một viewport. Đặt false thì
                 // SliverFillRemaining đi đo intrinsic height của con và
                 // RenderViewport ném "does not support returning intrinsic
                 // dimensions" ngay frame đầu -> layout trang chủ hỏng.
-                SliverFillRemaining(
-                  child: HomeSkeleton(columns: columns),
-                )
-              else if (_stories.isEmpty)
+                SliverFillRemaining(child: HomeSkeleton(columns: columns))
+              else if (_pageCtrl.items.isEmpty)
                 SliverFillRemaining(child: _listEmpty())
               else ...[
                 // Hero thu gọn khi cuộn — danh sách chiếm trọn màn hình
@@ -294,13 +257,13 @@ class _HomePageState extends State<HomePage> {
                   delegate: CollapsingHeroDelegate(
                     height: _heroHeight,
                     child: _HeroCarousel(
-                      stories: _stories.take(6).toList(),
+                      stories: _pageCtrl.items.take(6).toList(),
                       onTap: _openDetail,
                     ),
                   ),
                 ),
                 SliverToBoxAdapter(child: _listControls()),
-                _storySliver(_stories, columns),
+                _storySliver(_pageCtrl.items, columns),
                 SliverToBoxAdapter(child: _footer()),
               ],
             ],
@@ -474,8 +437,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _listEmpty() {
-    if (_error != null) {
-      return ErrorView(message: _error!, onRetry: _loadFirstPage);
+    if (_pageCtrl.error != null) {
+      return ErrorView(message: _pageCtrl.error!, onRetry: _loadFirstPage);
     }
     // Đang lọc mà không khớp -> cho xoá lọc ngay tại chỗ. Không lọc gì mà
     // rỗng thì là feed thật sự trống (hiện thông thường, không có nút).
@@ -484,8 +447,10 @@ class _HomePageState extends State<HomePage> {
         message: 'Không có truyện phù hợp bộ lọc.',
         action: OutlinedButton.icon(
           onPressed: _resetFilters,
-          icon: const Icon(Icons.filter_alt_off_rounded,
-              size: AppControl.iconSize),
+          icon: const Icon(
+            Icons.filter_alt_off_rounded,
+            size: AppControl.iconSize,
+          ),
           label: const Text('Xoá bộ lọc'),
         ),
       );
@@ -494,7 +459,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _footer() {
-    if (_loading) {
+    if (_pageCtrl.loading) {
       return const Padding(
         padding: EdgeInsets.all(20),
         child: Center(child: CircularProgressIndicator()),
@@ -503,7 +468,7 @@ class _HomePageState extends State<HomePage> {
     // Lỗi khi đang tải thêm (page 2+): có list dài đang hiển thị, đáy phải báo
     // rõ + cho thử lại ngay thay vì câm lặng (khác lỗi trang-đầu — đã có
     // ErrorView ở _listEmpty).
-    if (_error != null) {
+    if (_pageCtrl.error != null) {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -514,17 +479,14 @@ class _HomePageState extends State<HomePage> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             TextButton(
-              onPressed: () {
-                setState(() => _error = null);
-                _loadMore();
-              },
+              onPressed: () => _pageCtrl.loadMore(),
               child: const Text('Thử lại'),
             ),
           ],
         ),
       );
     }
-    if (!_hasMore) {
+    if (!_pageCtrl.hasMore) {
       return Padding(
         padding: const EdgeInsets.all(20),
         child: Center(
@@ -669,20 +631,20 @@ class _HeroDotsState extends State<_HeroDots> {
     return ExcludeSemantics(
       // Hàng chấm chỉ là trang trí — không để TalkBack đọc từng chấm.
       child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < widget.count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == _index ? 18 : 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: i == _index ? scheme.primary : scheme.outlineVariant,
-              borderRadius: BorderRadius.circular(3),
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < widget.count; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _index ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: i == _index ? scheme.primary : scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(3),
+              ),
             ),
-          ),
-      ],
+        ],
       ),
     );
   }
@@ -705,83 +667,82 @@ class _HeroCard extends StatelessWidget {
       hint: 'Xem chi tiết và đọc',
       excludeSemantics: true,
       child: Material(
-      color: scheme.surfaceContainerHigh,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (url != null && url.isNotEmpty)
-              AppCover(
-                url: url,
-                fit: BoxFit.cover,
-                placeholderIconSize: 40,
-              ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [Color(0xE6000000), Color(0x33000000)],
+        color: scheme.surfaceContainerHigh,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (url != null && url.isNotEmpty)
+                AppCover(url: url, fit: BoxFit.cover, placeholderIconSize: 40),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xE6000000), Color(0x33000000)],
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    // Dùng onPrimary thay hardcode trắng: primary có thể sáng
-                    // trong dark theme -> chữ trắng tụt tương phản.
-                    child: Text(
-                      'Nổi bật',
-                      style: TextStyle(
-                        color: scheme.onPrimary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      // Dùng onPrimary thay hardcode trắng: primary có thể sáng
+                      // trong dark theme -> chữ trắng tụt tương phản.
+                      child: Text(
+                        'Nổi bật',
+                        style: TextStyle(
+                          color: scheme.onPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    story.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
+                    const SizedBox(height: 8),
+                    Text(
+                      story.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${story.author} · ${story.latestIndex} chương',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '${story.author} · ${story.latestIndex} chương',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

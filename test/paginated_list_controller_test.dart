@@ -12,10 +12,12 @@ class _Item {
 void main() {
   test('loadMore appends page và bump page', () async {
     final calls = <int>[];
-    final c = PaginatedListController<int>(loadPage: (p) async {
-      calls.add(p);
-      return [p * 10, p * 10 + 1];
-    });
+    final c = PaginatedListController<int>(
+      loadPage: (p) async {
+        calls.add(p);
+        return [p * 10, p * 10 + 1];
+      },
+    );
     await c.loadMore();
     expect(c.page, 2);
     expect(c.items, [10, 11]);
@@ -25,30 +27,34 @@ void main() {
     c.dispose();
   });
 
-  test('guard in-flight: gọi lại lúc đang load không chạy loader lần nữa', () async {
-    final gate = Completer<List<int>>();
-    var calls = 0;
-    final c = PaginatedListController<int>(
-      loadPage: (p) {
-        calls++;
-        return gate.future;
-      },
-    );
-    final first = c.loadMore();
-    // Đang loading — loadMore thứ 2 bị chặn.
-    await c.loadMore();
-    expect(calls, 1);
-    expect(c.loading, isTrue);
-    gate.complete([1, 2]);
-    await first;
-    expect(c.loading, isFalse);
-    expect(c.items, [1, 2]);
-    c.dispose();
-  });
+  test(
+    'guard in-flight: gọi lại lúc đang load không chạy loader lần nữa',
+    () async {
+      final gate = Completer<List<int>>();
+      var calls = 0;
+      final c = PaginatedListController<int>(
+        loadPage: (p) {
+          calls++;
+          return gate.future;
+        },
+      );
+      final first = c.loadMore();
+      // Đang loading — loadMore thứ 2 bị chặn.
+      await c.loadMore();
+      expect(calls, 1);
+      expect(c.loading, isTrue);
+      gate.complete([1, 2]);
+      await first;
+      expect(c.loading, isFalse);
+      expect(c.items, [1, 2]);
+      c.dispose();
+    },
+  );
 
   test('dedup theo id loại bỏ trùng khi API lặp trang', () async {
     final c = PaginatedListController<_Item>(
-      loadPage: (p) async => p == 1 ? const [_Item(1), _Item(2)] : const [_Item(2), _Item(3)],
+      loadPage: (p) async =>
+          p == 1 ? const [_Item(1), _Item(2)] : const [_Item(2), _Item(3)],
       idOf: (x) => x.id,
     );
     await c.loadMore();
@@ -81,10 +87,12 @@ void main() {
 
   test('thế hệ: kết quả request cũ bị bỏ sau reset', () async {
     final gate = Completer<List<int>>();
-    final c = PaginatedListController<int>(loadPage: (p) async {
-      if (p == 1) return gate.future;
-      return [99];
-    });
+    final c = PaginatedListController<int>(
+      loadPage: (p) async {
+        if (p == 1) return gate.future;
+        return [99];
+      },
+    );
     final pending = c.loadMore();
     c.reset(); // bump thế hệ — request cũ hết hạn
     gate.complete([1, 2]);
@@ -112,15 +120,18 @@ void main() {
     c.dispose();
   });
 
-  test('replaceFirstPage thay items bằng trang-1, page=2, giữ hasMore', () async {
-    final c = PaginatedListController<int>(loadPage: (p) async => [7, 8]);
-    await c.loadMore(); // items = [7,8], page=2
-    await c.replaceFirstPage();
-    expect(c.items, [7, 8]);
-    expect(c.page, 2);
-    expect(c.hasMore, isTrue);
-    c.dispose();
-  });
+  test(
+    'replaceFirstPage thay items bằng trang-1, page=2, giữ hasMore',
+    () async {
+      final c = PaginatedListController<int>(loadPage: (p) async => [7, 8]);
+      await c.loadMore(); // items = [7,8], page=2
+      await c.replaceFirstPage();
+      expect(c.items, [7, 8]);
+      expect(c.page, 2);
+      expect(c.hasMore, isTrue);
+      c.dispose();
+    },
+  );
 
   test('onPageLoaded chạy sau khi đổ trang với số trang 1-based', () async {
     final seen = <int>[];

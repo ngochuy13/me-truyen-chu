@@ -47,13 +47,14 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    _pageCtrl = PaginatedListController<Story>(
-      loadPage: (page) => widget.api.searchStories(_query, page: page),
-      idOf: (s) => s.id,
-      onPageLoaded: _onPageLoaded,
-    )
-      ..start()
-      ..addListener(_onPageChanged);
+    _pageCtrl =
+        PaginatedListController<Story>(
+            loadPage: (page) => widget.api.searchStories(_query, page: page),
+            idOf: (s) => s.id,
+            onPageLoaded: _onPageLoaded,
+          )
+          ..start()
+          ..addListener(_onPageChanged);
     _history = widget.prefs.searchHistory;
     _loadHot();
   }
@@ -117,28 +118,27 @@ class _SearchPageState extends State<SearchPage> {
   /// đĩa, và nạp sẵn bìa vài kết quả đầu (đúng biến thể nhỏ StoryListTile) để
   /// cuộn tới là hiện ngay, không nháy placeholder.
   void _onPageLoaded(int page, List<Story> list) {
+    if (!mounted) return;
     final remember = page == 1 && _query.isNotEmpty;
     if (remember) {
       setState(() => _history = _nextHistory(_query));
       // Ghi đĩa ngoài updater (side effect không chạy trong setState).
       widget.prefs.addSearchHistory(_query);
     }
-    if (!mounted) return;
     prefetchCovers(
       context,
       list,
       count: 8,
-      width: 66, // cỡ logic ô bìa StoryListTile — decode tự theo DPR cho khớp render
+      width:
+          66, // cỡ logic ô bìa StoryListTile — decode tự theo DPR cho khớp render
       urlOf: (s) => s.poster.list,
     );
   }
 
-
   /// Lịch sử mới: từ khoá hiện tại lên đầu, bỏ trùng (bỏ dấu không so — chấp
   /// nhận vì gõ trùng chỉ khác hoa/thường là hiếm). Dùng chung helper với
   /// [Prefs.addSearchHistory] để bản trong bộ nhớ khớp bản ghi trên đĩa.
-  List<String> _nextHistory(String q) =>
-      Prefs.mergeSearchHistory(_history, q);
+  List<String> _nextHistory(String q) => Prefs.mergeSearchHistory(_history, q);
 
   void _openDetail(Story story) {
     Navigator.of(context).push(
@@ -198,7 +198,10 @@ class _SearchPageState extends State<SearchPage> {
       return const SearchSkeletonList();
     }
     if (_pageCtrl.items.isEmpty && _pageCtrl.error != null) {
-      return ErrorView(message: _pageCtrl.error!, onRetry: () => _pageCtrl.loadMore());
+      return ErrorView(
+        message: _pageCtrl.error!,
+        onRetry: () => _pageCtrl.loadMore(),
+      );
     }
     if (_pageCtrl.items.isEmpty) {
       return EmptyView(
@@ -258,7 +261,10 @@ class _SearchPageState extends State<SearchPage> {
                       _search(q);
                     },
                   ),
-                TextButton(onPressed: _clearHistory, child: const Text('Xoá lịch sử')),
+                TextButton(
+                  onPressed: _clearHistory,
+                  child: const Text('Xoá lịch sử'),
+                ),
               ],
             ),
             if (_hot.isNotEmpty || _hotLoading) const SizedBox(height: 22),

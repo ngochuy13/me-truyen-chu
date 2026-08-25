@@ -34,6 +34,7 @@ class PaginatedListController<T> extends ChangeNotifier {
   bool _hasMore = true;
   String? _error;
   int _generation = 0;
+  bool _disposed = false;
 
   PaginatedListController({
     required this.loadPage,
@@ -53,8 +54,20 @@ class PaginatedListController<T> extends ChangeNotifier {
   /// Mở cuộn — gọi trong initState của màn.
   void start() => scroll.addListener(_onScroll);
 
+  bool get disposed => _disposed;
+
+  @override
+  void notifyListeners() {
+    // Request đang bay có thể quay về sau khi màn đã bị dispose — không được
+    // notify lên ChangeNotifier đã dispose (ném assertion) cũng như không gọi
+    // hook của màn (setState sau unmount).
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     scroll.dispose();
     super.dispose();
   }

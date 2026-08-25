@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/reading.dart';
@@ -10,6 +12,7 @@ import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import '../widgets/load_more_footer.dart';
+import '../widgets/paginated_list_controller.dart';
 import 'detail_page.dart';
 
 /// Màn hình "Đang đọc": danh sách truyện người dùng đang theo dõi,
@@ -35,25 +38,23 @@ class ReadingPage extends StatefulWidget {
 }
 
 class _ReadingPageState extends State<ReadingPage> {
-  final ScrollController _scroll = ScrollController();
-  final List<Reading> _readings = [];
-
-  int _page = 1;
-  bool _loading = false;
-  bool _hasMore = true;
-  String? _error;
-
-  /// Đếm số lượt nạp lại. Kết quả của lượt cũ về muộn thì bị bỏ, khỏi đổ lịch
-  /// sử của phiên trước vào danh sách vừa xoá.
-  int _generation = 0;
+  /// Bộ phân trang danh sách "Đang đọc" — giữ list, cờ page/loading/hasMore/error,
+  /// guard in-flight + thế hệ (bỏ kết quả request cũ khi refresh/auth đổi nguồn).
+  late final PaginatedListController<Reading> _pageCtrl;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
+    _pageCtrl =
+        PaginatedListController<Reading>(
+            loadPage: (page) => widget.api.fetchReadings(page: page),
+            onPageLoaded: _onPageLoaded,
+          )
+          ..start()
+          ..addListener(_onPageChanged);
     widget.auth.addListener(_onAuthChanged);
     // Luôn nạp: chưa đăng nhập thì facade trả lịch sử đọc cục bộ.
-    _loadMore();
+    _pageCtrl.loadMore();
     // Bấm vào tab -> revalidate ngầm giữ list + vị trí cuộn hiện có.
     widget.refreshTrigger?.addListener(_onRefreshTriggered);
   }
@@ -62,8 +63,13 @@ class _ReadingPageState extends State<ReadingPage> {
   void dispose() {
     widget.refreshTrigger?.removeListener(_onRefreshTriggered);
     widget.auth.removeListener(_onAuthChanged);
-    _scroll.dispose();
+    _pageCtrl.removeListener(_onPageChanged);
+    _pageCtrl.dispose();
     super.dispose();
+  }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onRefreshTriggered() {
@@ -73,23 +79,8 @@ class _ReadingPageState extends State<ReadingPage> {
   /// Revalidate ngầm: giữ nguyên danh sách đang hiển thị và vị trí cuộn, chỉ
   /// làm mới dữ liệu phía sau. Khác [_refresh] (kéo tay) — không clear list đầu
   /// tiên nên không nháy khung xương lẫn không nhảy lên đầu trang.
-  Future<void> _revalidate() async {
-    final generation = ++_generation;
-    try {
-      final list = await widget.api.fetchReadings(page: 1);
-      if (!_current(generation)) return;
-      setState(() {
-        _readings
-          ..clear()
-          ..addAll(list);
-        _page = 2;
-        _hasMore = list.isNotEmpty;
-        _error = null;
-        _loading = false; // nhả nếu lượt load đang chạy (đã bị generation này thay thế)
-      });
-    } on ApiException catch (e) {
-      if (_current(generation)) setState(() => _error = e.message);
-    }
+  Future<void> _revalidate() {
+    return _pageCtrl.replaceFirstPage(hasMore: (list) => list.isNotEmpty);
   }
 
   /// Đăng nhập lẫn đăng xuất đều đổi nguồn của danh sách (máy chủ <-> cục bộ),
@@ -98,51 +89,21 @@ class _ReadingPageState extends State<ReadingPage> {
     if (mounted) _refresh();
   }
 
-  void _onScroll() {
-    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
-      _loadMore();
-    }
-  }
-
+  /// Kéo tay / đổi nguồn: xoá list, về trang-1 rồi tải lại từ đầu.
   Future<void> _refresh() async {
-    _generation++;
-    setState(() {
-      _readings.clear();
-      _page = 1;
-      _hasMore = true;
-      _error = null;
-      _loading = false; // nhả chỗ cho lượt mới; lượt cũ tự bỏ kết quả
-    });
-    await _loadMore();
+    _pageCtrl.reset();
+    await _pageCtrl.loadMore();
   }
 
-  Future<void> _loadMore() async {
-    if (_loading || !_hasMore) return;
-    final generation = _generation;
-    setState(() => _loading = true);
-    try {
-      final list = await widget.api.fetchReadings(page: _page);
-      if (!_current(generation)) return;
-      setState(() {
-        _readings.addAll(list);
-        _hasMore = list.isNotEmpty;
-        _page++;
-        _error = null;
-      });
-    } on ApiException catch (e) {
-      if (_current(generation)) setState(() => _error = e.message);
-    } finally {
-      if (_current(generation)) setState(() => _loading = false);
-    }
-    // Nạp sẵn bìa số dòng đầu vào cache (cùng cache AppCover dùng) để cuộn tới
-    // là hiện ngay, không nháy placeholder — đồng bộ với Home/Search.
-    if (mounted && _current(generation)) {
-      prefetchCovers(context, _readings.take(8).map((r) => r.book).toList());
-    }
+  /// Nạp sẵn bìa số dòng đầu vào cache (cùng cache AppCover dùng) để cuộn tới
+  /// là hiện ngay, không nháy placeholder — đồng bộ với Home/Search.
+  void _onPageLoaded(int page, List<Reading> list) {
+    if (!mounted) return;
+    prefetchCovers(
+      context,
+      _pageCtrl.items.take(8).map((r) => r.book).toList(),
+    );
   }
-
-  /// Lượt tải này còn là lượt đang hiển thị không.
-  bool _current(int generation) => mounted && generation == _generation;
 
   /// Mở truyện từ danh sách "Đang đọc". Danh sách gom mọi nguồn, nên mục đến
   /// từ nguồn khác với nguồn đang chọn được mở bằng một facade riêng của đúng
@@ -153,11 +114,8 @@ class _ReadingPageState extends State<ReadingPage> {
         : _apiForSource(reading.source);
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => DetailPage(
-          api: api,
-          prefs: widget.prefs,
-          story: reading.book,
-        ),
+        builder: (_) =>
+            DetailPage(api: api, prefs: widget.prefs, story: reading.book),
       ),
     );
     if (api != widget.api) api.dispose();
@@ -191,13 +149,13 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Widget _buildBody() {
-    if (_readings.isEmpty && _loading) {
+    if (_pageCtrl.items.isEmpty && _pageCtrl.loading) {
       return const _ReadingSkeletonList();
     }
-    if (_readings.isEmpty && _error != null) {
-      return ErrorView(message: _error!, onRetry: _refresh);
+    if (_pageCtrl.items.isEmpty && _pageCtrl.error != null) {
+      return ErrorView(message: _pageCtrl.error!, onRetry: _refresh);
     }
-    if (_readings.isEmpty) {
+    if (_pageCtrl.items.isEmpty) {
       // Không còn chặn bằng tường đăng nhập: khách vẫn có lịch sử đọc cục bộ,
       // đăng nhập chỉ thêm phần đồng bộ giữa các máy.
       final canSync = widget.api.can.readingSync && !widget.auth.isLoggedIn;
@@ -215,19 +173,19 @@ class _ReadingPageState extends State<ReadingPage> {
       child: ContentWidth(
         maxWidth: 900,
         child: ListView.separated(
-          controller: _scroll,
+          controller: _pageCtrl.scroll,
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-          itemCount: _readings.length + 1,
+          itemCount: _pageCtrl.items.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
-            if (index == _readings.length) {
+            if (index == _pageCtrl.items.length) {
               return LoadMoreFooter(
-                loading: _loading,
-                error: _error,
-                onRetry: _loadMore,
+                loading: _pageCtrl.loading,
+                error: _pageCtrl.error,
+                onRetry: () => _pageCtrl.loadMore(),
               );
             }
-            final reading = _readings[index];
+            final reading = _pageCtrl.items[index];
             return StoryListTile(
               story: reading.book,
               trailing: _ProgressBadge(reading: reading),
