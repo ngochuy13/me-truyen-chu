@@ -167,3 +167,10 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 **Bằng chứng:** `flutter analyze` = No issues found (3.3s) · `flutter test` (bộ không-mạng) = **356 pass** · `dart format` vùng sửa = sạch.
 **Dòng thật:** `detail_page.dart` 200 · `detail/detail_view.dart` 352 · các widget con 25–115.
 **Ghi chú:** `lib/pages/` giờ không còn file nào > 400 dòng (detail 200, reader 869 vẫn còn — R3 đã tách text pane trên nhánh `opt/r3-reader-text-pane` chưa merge; chẻ tiếp trên main sẽ trùng công).
+# Phiên 25-08 — gate #4: chẻ file page >400 — home (nhánh `opt/split-home-page`, từ `main`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **Chẻ `home_page.dart`** 848 → 296 dòng (gate <400 ✅) | ✅ | `lib/pages/home/hero_carousel.dart` (mới 256d: `HeroCarousel`+`_HeroDots`+`_HeroCard`), `filter_menu.dart` (mới 63d: `FilterMenu`), `home_feed_view.dart` (mới 325d: `HomeFeedView` — appbar/listControls/storySliver/listEmpty/footer + CustomScrollView) | Dời nguyên văn, không đổi logic. `_HomePageState` giờ chỉ lo dữ liệu/lấy tin + build dựng `HomeFeedView` (nhận data + callbacks). `_HeroCarousel`→`HeroCarousel`, `_FilterMenu`→`FilterMenu` (public để page dùng). |
+
+**Bằng chứng:** `flutter analyze` = No issues found (3.1s) · `flutter test` (không-mạng) = 356 pass · `detect_changes` risk LOW, 0 process ảnh hưởng.
