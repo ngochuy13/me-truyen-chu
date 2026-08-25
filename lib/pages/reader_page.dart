@@ -15,11 +15,11 @@ import '../services/epub/epub_store.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
-import '../utils/responsive.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_chapter_list_sheet.dart';
 import 'reader/reader_scroll_keeper.dart';
 import 'reader/reader_settings_sheet.dart';
+import 'reader/reader_text_pane.dart';
 
 /// Trình đọc chương native: tải + giải mã nội dung ngay trong app, cho phép
 /// chỉnh cỡ chữ, chế độ nền và chuyển chương trước/sau.
@@ -76,6 +76,7 @@ class _ReaderPageState extends State<ReaderPage> {
       _contentCache.remove(_contentCache.keys.first);
     }
   }
+
   // Seed từ danh sách đã tải sẵn; select-list (nếu có) sẽ thay bằng bản đầy đủ.
   late List<ChapterNavItem> _nav = widget.chapters
       .map(ChapterNavItem.fromChapter)
@@ -83,6 +84,12 @@ class _ReaderPageState extends State<ReaderPage> {
   bool _loading = true;
   String? _error;
   late ReaderSettings _settings = widget.prefs.readerSettings;
+
+  /// Settings đang preview khi kéo slider cỡ chữ/giãn dòng — pane text
+  /// ([ReaderTextPane]) lắng nghe cái này nên chỉ nó relayout theo từng
+  /// nấc, còn "chrome" (appbar/nav/vùng tap) giữ nguyên. Khởi tạo trong
+  /// initState vì [_settings] là late.
+  late final ValueNotifier<ReaderSettings> _liveSettings;
 
   /// Giữ phím cho cả trang đọc: mũi tên trái/phải lật chương, lên/xuống cuộn.
   /// Đặt ở đây (không phải trong [build]) để node sống suốt vòng đời trang.
@@ -140,6 +147,7 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void initState() {
     super.initState();
+    _liveSettings = ValueNotifier<ReaderSettings>(_settings);
     _keeper = ReaderScrollKeeper(
       controller: _scroll,
       store: widget.prefs.progress,
@@ -154,7 +162,10 @@ class _ReaderPageState extends State<ReaderPage> {
     // xuống" đang lắng nghe; gọi thẳng trong initState (đang lúc build) sẽ gây
     // "setState() called during build" -> vỡ khung hình (màn trắng).
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => EpubDownloadService.instance.onRead(widget.api.source.id, widget.book),
+      (_) => EpubDownloadService.instance.onRead(
+        widget.api.source.id,
+        widget.book,
+      ),
     );
     _loadNav();
     _load();
@@ -168,6 +179,7 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _liveSettings.dispose();
     _keeper.dispose();
     _keyboardFocus.dispose();
     _scroll.dispose();
@@ -209,11 +221,11 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Thanh UI ẩn khi người dùng tap giữa màn. Giữ [child] trong AnimatedSize
   /// để chiều cao co giãn nhẹ, không giật layout.
   Widget _chrome(Widget child) => AnimatedSize(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: _chromeVisible ? child : const SizedBox.shrink(),
-      );
+    duration: const Duration(milliseconds: 180),
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.topCenter,
+    child: _chromeVisible ? child : const SizedBox.shrink(),
+  );
 
   /// Bề ngang thật của cột chữ. Chữ ký bố cục phải tính theo đây chứ không phải
   /// bề ngang màn hình: cột chữ đã bị chặn ở [_columnWidth], nên trên desktop
@@ -292,14 +304,16 @@ class _ReaderPageState extends State<ReaderPage> {
       if (prev != null && !_contentCache.containsKey(prev)) prev,
     ];
     if (targets.isEmpty) return;
-    await Future.wait(targets.map((id) async {
-      try {
-        final content = await widget.api.fetchChapterContent(id);
-        if (mounted) _cacheChapter(id, content);
-      } catch (_) {
-        // Prefetch không bắt buộc — lỗi thì thôi, "Sau" vẫn hoạt động bình thường.
-      }
-    }));
+    await Future.wait(
+      targets.map((id) async {
+        try {
+          final content = await widget.api.fetchChapterContent(id);
+          if (mounted) _cacheChapter(id, content);
+        } catch (_) {
+          // Prefetch không bắt buộc — lỗi thì thôi, "Sau" vẫn hoạt động bình thường.
+        }
+      }),
+    );
   }
 
   /// Nạp epub đã tải (nếu có) trong isolate để không giật khung hình. Manifest
@@ -467,13 +481,24 @@ class _ReaderPageState extends State<ReaderPage> {
   void _openSettings() => showReaderSettings(
     context,
     settings: _settings,
-    // Kéo slider: chỉ setState để thấy ngay cỡ chữ/giãn dòng mới — không ghi
-    // đĩa mỗi nấc (saveReaderSettings là I/O) để tránh giật khi lướt nhanh.
-    onChanged: (next) => setState(() => _settings = next),
-    // Nhả tay: lưu một lần + khôi phục vị trí đọc cho bố cục mới. Thiếu bước
-    // này thì đổi cỡ chữ giữa chương nhảy sang paragraph khác (giữ offset pixel
-    // cũ trong khi layout đã đổi).
+    // Kéo slider cỡ chữ/giãn dòng: chỉ cập nhật _liveSettings để pane text
+    // relayout theo, KHÔNG setState cả trang mỗi nấc — không ghi đĩa mỗi nấc
+    // (saveReaderSettings là I/O) để tránh giật khi lướt nhanh.
+    onChanged: (next) {
+      _liveSettings.value = next;
+      // Đổi nền/font thì "chrome" (màu scaffold/appbar/nav) cũng phải dựng lại
+      // — còn riêng cỡ chữ/giãn dòng thì pane text là đủ.
+      if (next.themeId != _settings.themeId ||
+          next.fontId != _settings.fontId) {
+        setState(() => _settings = next);
+      }
+    },
+    // Nhả tay: chốt settings đang preview làm giá trị cam kết, lưu một lần +
+    // khôi phục vị trí đọc cho bố cục mới. Thiếu bước này thì đổi cỡ chữ giữa
+    // chương nhảy sang paragraph khác (giữ offset pixel cũ trong khi layout đã
+    // đổi).
     onCommitted: () {
+      setState(() => _settings = _liveSettings.value);
       widget.prefs.saveReaderSettings(_settings);
       unawaited(_keeper.restore(_chapterId));
     },
@@ -560,19 +585,12 @@ class _ReaderPageState extends State<ReaderPage> {
             ),
             // Thanh tiến độ mảnh dưới topbar — trực quan hơn số % cô đơn.
             if (content != null)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: _progressLine(onBg),
-              ),
+              Positioned(top: 0, left: 0, right: 0, child: _progressLine(onBg)),
           ],
         ),
       ),
       // Nav bar dưới cũng ẩn/hiện theo vùng chạm — đọc liền mạch hơn.
-      bottomNavigationBar: content == null
-          ? null
-          : _chrome(_navBar()),
+      bottomNavigationBar: content == null ? null : _chrome(_navBar()),
     );
   }
 
@@ -654,35 +672,6 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  /// "Điểm dừng cuối chương": dòng khép + nút chương sau ngay trong nội
-  /// dung — đọc tới đáy là thấy lối ra, khỏi phải với xuống nav bar.
-  Widget _chapterEndCap(ChapterContent content) {
-    final nextId = _nextId;
-    return Column(
-      children: [
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            nextId == null ? '— Hết truyện —' : '— Hết chương ${content.index} —',
-            style: TextStyle(
-              fontSize: 14,
-              color: _t.text.withValues(alpha: 0.5),
-            ),
-          ),
-        ),
-        if (nextId != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 18, bottom: 28),
-            child: FilledButton.icon(
-              onPressed: () => _goTo(nextId),
-              icon: const Icon(Icons.chevron_right),
-              label: const Text('Chương sau'),
-            ),
-          ),
-      ],
-    );
-  }
-
   Widget _buildBody(ChapterContent? content) {
     if (_loading) {
       // Khung xương tông theo nền trình đọc (không theo theme app).
@@ -699,49 +688,12 @@ class _ReaderPageState extends State<ReaderPage> {
             : 'Chương chưa có nội dung.',
       );
     }
-    // TextStyle title/đoạn văn đắt (mỗi cái gọi font.apply) — hoist lên để tính
-    // một lần mỗi rebuild thay vì trong itemBuilder (chương dài = hàng trăm lần
-    // dựng lại TextStyle thừa cho từng paragraph).
-    final titleStyle = _settings.titleStyle;
-    final paragraphStyle = _settings.paragraphStyle;
-    return Scrollbar(
-      controller: _scroll,
-      child: ContentWidth(
-        maxWidth: _columnWidth,
-        child: ListView.builder(
-          controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(
-            _columnPadding,
-            12,
-            _columnPadding,
-            40,
-          ),
-          // +2 = dòng tiêu đề (i=0) + các đoạn (i=1..N) + cap cuối chương
-          // (i=N+1). Nhầm index cap sang N là rơi ra paragraphs[N] (vượt range).
-          itemCount: content.paragraphs.length + 2,
-          itemBuilder: (context, i) {
-            if (i == content.paragraphs.length + 1) return _chapterEndCap(content);
-            if (i == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Text(
-                  content.name.isEmpty
-                      ? 'Chương ${content.index}'
-                      : content.name,
-                  style: titleStyle,
-                ),
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 18),
-              child: Text(
-                content.paragraphs[i - 1],
-                style: paragraphStyle,
-              ),
-            );
-          },
-        ),
-      ),
+    final nextId = _nextId;
+    return ReaderTextPane(
+      content: content,
+      liveSettings: _liveSettings,
+      scrollController: _scroll,
+      onOpenNext: nextId == null ? null : () => _goTo(nextId),
     );
   }
 
@@ -808,7 +760,14 @@ class _ReaderSkeleton extends StatelessWidget {
         _ReaderPara(opacity: onBg, width: 180, height: 22),
         const SizedBox(height: 28),
         for (final w in const [
-          290.0, 380.0, 340.0, 300.0, 370.0, 320.0, 350.0, 280.0,
+          290.0,
+          380.0,
+          340.0,
+          300.0,
+          370.0,
+          320.0,
+          350.0,
+          280.0,
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -854,8 +813,7 @@ class _ReaderParaState extends State<_ReaderPara>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _ctrl,
-      builder: (context, child) =>
-          Opacity(opacity: _ctrl.value, child: child),
+      builder: (context, child) => Opacity(opacity: _ctrl.value, child: child),
       child: Container(
         width: widget.width,
         height: widget.height,
