@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -9,17 +7,16 @@ import 'package:flutter/services.dart';
 import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../models/story.dart';
-import '../services/epub/epub_builder.dart';
 import '../services/epub/epub_download_service.dart';
 import '../services/epub/epub_store.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
-import '../widgets/status_views.dart';
-import 'reader/reader_chapter_list_sheet.dart';
+import 'reader/reader_content_service.dart';
+import 'reader/reader_epub_loader.dart';
+import 'reader/reader_key_handler.dart';
 import 'reader/reader_scroll_keeper.dart';
-import 'reader/reader_settings_sheet.dart';
-import 'reader/reader_text_pane.dart';
+import 'reader/reader_view.dart';
 
 /// Trình đọc chương native: tải + giải mã nội dung ngay trong app, cho phép
 /// chỉnh cỡ chữ, chế độ nền và chuyển chương trước/sau.
@@ -53,29 +50,10 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
-  /// Bề ngang tối đa của cột chữ và padding ngang của nó. Để ở đây vì chữ ký bố
-  /// cục phải tính từ đúng hai số này — lệch là mất chỗ đọc dở.
-  static const double _columnWidth = 760;
-  static const double _columnPadding = 22;
-
   final ScrollController _scroll = ScrollController();
 
   late String _chapterId = widget.chapterId;
   ChapterContent? _content;
-
-  /// Bộ nhớ đệm nội dung chương trong phiên đọc: đã đọc rồi hoặc đã prefetch thì
-  /// bấm "Sau/Trước" hiện ra ngay, khỏi gọi mạng lại. Giới hạn số chương để
-  /// đọc nối tiếp không phình vô hạn (mỗi chương có thể vài trăm KB).
-  final Map<String, ChapterContent> _contentCache = {};
-  static const _maxCached = 12;
-
-  void _cacheChapter(String id, ChapterContent content) {
-    _contentCache[id] = content;
-    // Map giữ thứ tự chèn -> bỏ cái cũ nhất khi đầy (LRU đơn giản).
-    if (_contentCache.length > _maxCached) {
-      _contentCache.remove(_contentCache.keys.first);
-    }
-  }
 
   // Seed từ danh sách đã tải sẵn; select-list (nếu có) sẽ thay bằng bản đầy đủ.
   late List<ChapterNavItem> _nav = widget.chapters
@@ -86,18 +64,34 @@ class _ReaderPageState extends State<ReaderPage> {
   late ReaderSettings _settings = widget.prefs.readerSettings;
 
   /// Settings đang preview khi kéo slider cỡ chữ/giãn dòng — pane text
-  /// ([ReaderTextPane]) lắng nghe cái này nên chỉ nó relayout theo từng
+  /// (ReaderTextPane) lắng nghe cái này nên chỉ nó relayout theo từng
   /// nấc, còn "chrome" (appbar/nav/vùng tap) giữ nguyên. Khởi tạo trong
   /// initState vì [_settings] là late.
   late final ValueNotifier<ReaderSettings> _liveSettings;
 
   /// Giữ phím cho cả trang đọc: mũi tên trái/phải lật chương, lên/xuống cuộn.
-  /// Đặt ở đây (không phải trong [build]) để node sống suốt vòng đời trang.
+  /// Đặt ở đây (không phải trong build) để node sống suốt vòng đời trang.
   final FocusNode _keyboardFocus = FocusNode(debugLabel: 'reader-keyboard');
 
   /// Bản epub đã tải (nếu có) — để đọc offline khỏi cần mạng. Nạp một lần.
+  late final ReaderEpubLoader _epub = ReaderEpubLoader(
+    widget.prefs,
+    widget.book,
+  );
   LoadedEpub? _offline;
-  late final Future<void> _offlineReady = _openOffline();
+  late final Future<void> _offlineReady = _bootstrapOffline();
+
+  /// Nạp + nhớ nội dung chương (offline-first + cache phiên + prefetch) — tách
+  /// logic này khỏi state để reader_page gọn.
+  late final ReaderContentService _contentService = ReaderContentService(
+    api: widget.api,
+    offlineReady: _offlineReady,
+    offlineChapter: _offlineChapter,
+    isOffline: () => _offline != null,
+    mountedOk: () => mounted,
+    nextId: () => _nextId,
+    prevId: () => _prevId,
+  );
 
   /// Nhớ chỗ đọc dở trong chương; `keeper.ratio` cũng là nguồn của số % trên
   /// thanh tiêu đề — tách riêng để chỉ vẽ lại con số đó, không rebuild cả trang.
@@ -114,7 +108,7 @@ class _ReaderPageState extends State<ReaderPage> {
   /// thị luôn vì mang % tiến độ + nút cài đặt.
   bool _chromeVisible = true;
 
-  /// Loại thiết bị của tap gần nhất (từ [onTapDown]) — `onTap` không còn chi
+  /// Loại thiết bị của tap gần nhất (từ onTapDown) — `onTap` không còn chi
   /// tiết nên giữ tạm để chỉ nhận tap cảm ứng (desktop giữ nguyên giao diện).
   PointerDeviceKind? _lastTapKind;
 
@@ -132,15 +126,6 @@ class _ReaderPageState extends State<ReaderPage> {
     final i = _navIndex;
     if (i >= 0 && i < _nav.length - 1) return _nav[i + 1].id;
     return _content?.nextId;
-  }
-
-  /// Nhãn chương trên thanh tiêu đề: "Chương N · Tên". Nếu tên đã tự mang sẵn
-  /// chữ "Chương" thì dùng luôn tên cho khỏi lặp; tên rỗng thì chỉ hiện số.
-  String _chapterLabel(ChapterContent content) {
-    final name = content.name.trim();
-    if (name.isEmpty) return 'Chương ${content.index}';
-    if (name.toLowerCase().startsWith('chương')) return name;
-    return 'Chương ${content.index} · $name';
   }
 
   @override
@@ -170,7 +155,7 @@ class _ReaderPageState extends State<ReaderPage> {
     _load();
     // Làm nóng pipeline offline sớm: bắt đầu mở/giải nén epub (nếu có) ngay từ
     // frame đầu, song song với nav + khung hình — thay vì chỉ chạy khi
-    // `_fetchContent` gặp `await _offlineReady` rồi mới chờ nó trước lời gọi
+    // `ReaderContentService.fetch` gặp `await _offlineReady` rồi mới chờ nó trước lời gọi
     // mạng (cứu độ trễ chương đầu cho người đã tải epub).
     _offlineReady;
   }
@@ -207,24 +192,14 @@ class _ReaderPageState extends State<ReaderPage> {
   /// giống các app đọc truyện phổ biến (Webtoon, Tapas): tap lại để gọi về.
   void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
 
-  /// Thanh UI ẩn khi người dùng tap giữa màn. Giữ [child] trong AnimatedSize
-  /// để chiều cao co giãn nhẹ, không giật layout.
-  Widget _chrome(Widget child) => AnimatedSize(
-    duration: const Duration(milliseconds: 180),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    child: _chromeVisible ? child : const SizedBox.shrink(),
+  /// Xử lý bàn phím trang đọc (mũi tên lật chương / cuộn) — tách logic phím
+  /// ra khỏi state để reader_page gọn.
+  late final ReaderKeyHandler _keys = ReaderKeyHandler(
+    scroll: _scroll,
+    goTo: _goTo,
+    prevId: () => _prevId,
+    nextId: () => _nextId,
   );
-
-  /// Bề ngang thật của cột chữ. Chữ ký bố cục phải tính theo đây chứ không phải
-  /// bề ngang màn hình: cột chữ đã bị chặn ở [_columnWidth], nên trên desktop
-  /// kéo cửa sổ 1400 -> 1000 chữ vẫn ngắt dòng y hệt — ký theo màn hình là vứt
-  /// oan offset chính xác rồi tụt về nhắm áng chừng theo tỉ lệ.
-  double _textWidth(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context).width;
-    final column = screen < _columnWidth ? screen : _columnWidth;
-    return column - _columnPadding * 2;
-  }
 
   /// Lần tải select-list đang chạy (nếu có) — mở mục lục ngay sau khi vào reader
   /// sẽ đợi cái này thay vì lấy list chỉ-số-có-chương rồi nháy lên tên sau.
@@ -259,108 +234,31 @@ class _ReaderPageState extends State<ReaderPage> {
     ];
   }
 
-  /// Đọc offline-first: chương đã có trong epub thì lấy thẳng từ file (nhanh +
-  /// không tốn mạng), chưa có mới gọi API. Bộ nhớ đệm phiên được ưu tiên trên
-  /// hết — chương đã đọc / đã prefetch thì hiện ngay, khỏi chờ mạng.
-  Future<ChapterContent> _fetchContent(String id) async {
-    final cached = _contentCache[id];
-    if (cached != null) return cached;
-    await _offlineReady;
-    final offline = await _offlineChapter(id);
-    if (offline != null) {
-      // Giữ vào bộ nhớ đệm phiên để mở lại / lật "Sau/Trước" khỏi parse đúp.
-      _cacheChapter(id, offline);
-      return offline;
-    }
-    final content = await widget.api.fetchChapterContent(id);
-    _cacheChapter(id, content);
-    return content;
-  }
-
-  /// Tải trước chương liền kề (kế tiếp trước tiên) cho chắc đọc nối tiếp không
-  /// phải chờ. Chỉ prefetch chương chưa có trong bộ nhớ đệm phiên; bỏ qua khi
-  /// đang đọc offline (nội dung đã có sẵn trong file rồi). Lỗi mạng bị nuốt.
-  ///
-  /// Hai chương (kế + trước) chạy **song song** — không nối đuôi để chương trước
-  /// không phải chờ chương kế (thường xuyên lật về đọc lại đoạn đã qua).
-  Future<void> _prefetchNeighbors() async {
-    if (_offline != null) return;
-    final next = _nextId;
-    final prev = _prevId;
-    // Chỉ prefetch những chương chưa có trong bộ nhớ đệm phiên.
-    final targets = <String>[
-      if (next != null && !_contentCache.containsKey(next)) next,
-      if (prev != null && !_contentCache.containsKey(prev)) prev,
-    ];
-    if (targets.isEmpty) return;
-    await Future.wait(
-      targets.map((id) async {
-        try {
-          final content = await widget.api.fetchChapterContent(id);
-          if (mounted) _cacheChapter(id, content);
-        } catch (_) {
-          // Prefetch không bắt buộc — lỗi thì thôi, "Sau" vẫn hoạt động bình thường.
-        }
-      }),
-    );
-  }
-
-  /// Nạp epub đã tải (nếu có) trong isolate để không giật khung hình. Manifest
-  /// trong epub cũng là danh sách chương đầy đủ -> seed điều hướng khi offline.
-  Future<void> _openOffline() async {
-    try {
-      final path = widget.prefs.epubSettings.path;
-      final file = const EpubStore().epubFile(
-        Directory(path),
-        widget.book.name,
-        widget.book.id,
-      );
-      if (!await file.exists()) return;
-      final loaded = await Isolate.run(() => const EpubStore().load(file));
-      if (!mounted || loaded == null) return;
-      _offline = loaded;
-      if (_nav.isEmpty && loaded.manifest.chapters.isNotEmpty) {
-        setState(() {
-          _nav = [
-            for (final c in loaded.manifest.chapters)
-              ChapterNavItem(
-                id: c.id,
-                number: c.index,
-                isLocked: c.locked,
-                name: c.name,
-              ),
-          ];
-        });
-      }
-    } catch (_) {
-      // Không đọc được epub cũng chẳng sao — vẫn tải mạng như thường.
+  /// Mở epub đã tải (nếu có). Manifest trong epub cũng là danh sách chương đầy
+  /// đủ -> seed điều hướng khi offline.
+  Future<void> _bootstrapOffline() async {
+    final loaded = await _epub.load();
+    if (!mounted || loaded == null) return;
+    _offline = loaded;
+    if (_nav.isEmpty && loaded.manifest.chapters.isNotEmpty) {
+      setState(() {
+        _nav = [
+          for (final c in loaded.manifest.chapters)
+            ChapterNavItem(
+              id: c.id,
+              number: c.index,
+              isLocked: c.locked,
+              name: c.name,
+            ),
+        ];
+      });
     }
   }
 
-  /// Dựng lại [ChapterContent] từ epub cho chương [id], `null` nếu chưa tải.
-  ///
-  /// Giải mã xhtml chương (regex quét toàn bộ html) là CPU nặng theo từng chương
-  /// — chạy trong isolate để không giật khung hình khi mở chương offline.
   Future<ChapterContent?> _offlineChapter(String id) async {
     final loaded = _offline;
     if (loaded == null) return null;
-    for (final c in loaded.manifest.chapters) {
-      if (c.id != id || !c.downloaded) continue;
-      final xhtml = loaded.chapters[c.index];
-      if (xhtml == null) return null;
-      final paragraphs = await Isolate.run(
-        () => EpubBuilder.parseParagraphs(xhtml),
-      );
-      return ChapterContent(
-        id: id,
-        bookId: loaded.manifest.bookId,
-        name: c.name,
-        index: c.index,
-        paragraphs: paragraphs,
-        isLocked: c.locked,
-      );
-    }
-    return null;
+    return _epub.chapter(loaded, id);
   }
 
   Future<void> _load() async {
@@ -370,12 +268,12 @@ class _ReaderPageState extends State<ReaderPage> {
     });
     ChapterContent? content;
     try {
-      content = await _fetchContent(_chapterId);
+      content = await _contentService.fetch(_chapterId);
       if (!mounted) return;
       setState(() => _content = content);
       // Nhớ chương vừa đọc trong phiên (kể cả bản offline) để bấm "Sau/Trước"
       // lần tới hiện ngay.
-      _cacheChapter(_chapterId, content);
+      _contentService.cache(_chapterId, content);
       // Ghi nhận "đang đọc". Facade luôn lưu bản cục bộ rồi mới đẩy lên máy chủ
       // nếu có phiên đăng nhập. Bọc nuốt lỗi vì đọc offline thì lời gọi mạng
       // này có thể hỏng — không được làm sập trang.
@@ -386,7 +284,7 @@ class _ReaderPageState extends State<ReaderPage> {
       );
       // Prefetch chương kế tiếp: tải trước trong nền để bấm "Sau" là có ngay,
       // không phải chờ mạng + khung xương. Nuốt lỗi — đây chỉ là tối ưu.
-      unawaited(_prefetchNeighbors());
+      unawaited(_contentService.prefetchNeighbors());
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -418,7 +316,7 @@ class _ReaderPageState extends State<ReaderPage> {
     _keeper.flush(); // chốt tiến độ chương hiện tại trước khi rời đi
     // Chương đã có trong bộ nhớ đệm phiên (đọc rồi hoặc prefetch xong) thì hiện
     // ngay, không nháy khung xương: gắn nội dung luôn, rồi restore chỗ đọc sau.
-    final cached = _contentCache[id];
+    final cached = _contentService.get(id);
     setState(() {
       _chapterId = id;
       if (cached != null) {
@@ -436,388 +334,59 @@ class _ReaderPageState extends State<ReaderPage> {
       unawaited(_keeper.restore(id));
       // Duy trì mạch prefetch: nhảy tới chương đã cache thì kéo luôn chương kế
       // tiếp (bỏ sót ở nhánh này sẽ làm lật chương toàn khung xương xen kẽ).
-      unawaited(_prefetchNeighbors());
+      unawaited(_contentService.prefetchNeighbors());
       return;
     }
     _load();
   }
 
-  Future<void> _openChapterList() async {
-    // Đợi select-list đang tải (nếu có) để mục lục mở ra là có sẵn tên chương,
-    // không lấy bản chỉ-số rồi mới nháy tên. Nếu chưa có lần tải nào thì chạy
-    // ngay một lần ở đây cho nút không bị "chết".
-    if (_nav.isEmpty || _navFuture != null) {
-      try {
-        await (_navFuture ?? _loadNav());
-      } on ApiException catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
-        return;
-      }
-    }
-    if (_nav.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Truyện này chưa có danh sách chương')),
-      );
-      return;
-    }
-    if (!mounted) return; // sau await ở trên, cùng gap async
-    final id = await showReaderChapterList(
-      context,
-      nav: _nav,
-      currentId: _chapterId,
-      theme: _t,
-    );
-    if (id != null && id != _chapterId) _goTo(id);
+  /// Đổi nền/font mà slider cài đặt preview setState cả trang (chrome). Còn
+  /// riêng cỡ chữ/giãn dòng thì chỉ pane text tự relayout — không động tới đây.
+  void _liveSettingsChanged(ReaderSettings next) {
+    if (!mounted) return;
+    setState(() => _settings = next);
   }
 
-  void _openSettings() => showReaderSettings(
-    context,
-    settings: _settings,
-    // Kéo slider cỡ chữ/giãn dòng: chỉ cập nhật _liveSettings để pane text
-    // relayout theo, KHÔNG setState cả trang mỗi nấc — không ghi đĩa mỗi nấc
-    // (saveReaderSettings là I/O) để tránh giật khi lướt nhanh.
-    onChanged: (next) {
-      _liveSettings.value = next;
-      // Đổi nền/font thì "chrome" (màu scaffold/appbar/nav) cũng phải dựng lại
-      // — còn riêng cỡ chữ/giãn dòng thì pane text là đủ.
-      if (next.themeId != _settings.themeId ||
-          next.fontId != _settings.fontId) {
-        setState(() => _settings = next);
-      }
-    },
-    // Nhả tay: chốt settings đang preview làm giá trị cam kết, lưu một lần +
-    // khôi phục vị trí đọc cho bố cục mới. Thiếu bước này thì đổi cỡ chữ giữa
-    // chương nhảy sang paragraph khác (giữ offset pixel cũ trong khi layout đã
-    // đổi).
-    onCommitted: () {
-      setState(() => _settings = _liveSettings.value);
-      widget.prefs.saveReaderSettings(_settings);
-      unawaited(_keeper.restore(_chapterId));
-    },
-  );
+  /// Nhả tay trên sheet cài đặt: chốt settings đang preview làm giá trị cam kết,
+  /// lưu một lần + khôi phục vị trí đọc cho bố cục mới. Thiếu bước này thì đổi
+  /// cỡ chữ giữa chương nhảy sang paragraph khác (giữ offset pixel cũ trong khi
+  /// layout đã đổi).
+  void _settingsCommitted() {
+    setState(() => _settings = _liveSettings.value);
+    widget.prefs.saveReaderSettings(_settings);
+    unawaited(_keeper.restore(_chapterId));
+  }
 
   @override
   Widget build(BuildContext context) {
     final content = _content;
-    final onBg = _t.text;
     // Chỗ đọc dở tính theo pixel nên chỉ đúng với đúng bố cục đang hiển thị.
-    _keeper.useLayout(_settings.layoutSignature(_textWidth(context)));
-    return Scaffold(
-      backgroundColor: _t.bg,
-      // AppBar giữ hiển thị luôn (mỏng, có % tiến độ). Vùng tap giữa màn chỉ
-      // ẩn/hiện nav bar dưới — không đụng layout [PreferredSizeWidget] của
-      // Scaffold.appBar, an toàn cho cả desktop lẫn mobile.
-      appBar: AppBar(
-        backgroundColor: _t.bg,
-        foregroundColor: onBg,
-        surfaceTintColor: Colors.transparent,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.book.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: onBg),
-            ),
-            if (content != null)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _chapterLabel(content),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.normal,
-                        color: onBg.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder<double>(
-                    valueListenable: _keeper.ratio,
-                    builder: (context, p, _) => Text(
-                      '${(p * 100).round()}%',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: onBg.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Cài đặt hiển thị',
-            onPressed: _openSettings,
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
-      // Bọc thân trang bằng Focus để đọc bằng bàn phím: trái/phải lật chương,
-      // lên/xuống cuộn. autofocus để vào trang là bấm được ngay, khỏi click.
-      // Ngoài ra chia vùng chạm trái/giữa/phải cho mobile: lật chương + ẩn UI.
-      body: GestureDetector(
-        onTapDown: _handleTapDown,
-        onTap: _handleTap,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Focus(
-                focusNode: _keyboardFocus,
-                autofocus: true,
-                onKeyEvent: _handleKey,
-                child: _buildBody(content),
-              ),
-            ),
-            // Thanh tiến độ mảnh dưới topbar — trực quan hơn số % cô đơn.
-            if (content != null)
-              Positioned(top: 0, left: 0, right: 0, child: _progressLine(onBg)),
-          ],
-        ),
-      ),
-      // Nav bar dưới cũng ẩn/hiện theo vùng chạm — đọc liền mạch hơn.
-      bottomNavigationBar: content == null ? null : _chrome(_navBar()),
-    );
-  }
-
-  /// Một nhịp cuộn của mũi tên lên/xuống — nửa khung nhìn: đủ dài để đọc nhanh
-  /// mà vẫn chừa nửa màn cũ làm mốc mắt, giữ nhịp khi bấm liên tục.
-  static const _arrowScrollFactor = 0.5;
-
-  /// Nhịp cuộn của Page Up/Page Down — gần trọn một màn.
-  static const _pageScrollFactor = 0.9;
-
-  /// Trái/phải lật chương, lên/xuống + PageUp/PageDown cuộn nội dung.
-  ///
-  /// Lật chương chỉ nhận [KeyDownEvent] (giữ phím không được bắn hàng loạt
-  /// chương), còn cuộn thì nhận cả [KeyRepeatEvent] để giữ phím là cuộn đều.
-  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    final repeat = event is KeyRepeatEvent;
-    if (event is! KeyDownEvent && !repeat) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-
-    if (key == LogicalKeyboardKey.arrowLeft) {
-      if (!repeat) _goTo(_prevId);
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.arrowRight) {
-      if (!repeat) _goTo(_nextId);
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.arrowUp) {
-      return _scrollByViewport(-_arrowScrollFactor);
-    }
-    if (key == LogicalKeyboardKey.arrowDown) {
-      return _scrollByViewport(_arrowScrollFactor);
-    }
-    if (key == LogicalKeyboardKey.pageUp) {
-      return _scrollByViewport(-_pageScrollFactor);
-    }
-    if (key == LogicalKeyboardKey.pageDown) {
-      return _scrollByViewport(_pageScrollFactor);
-    }
-    return KeyEventResult.ignored;
-  }
-
-  /// Cuộn [factor] lần chiều cao khung nhìn (âm = lên). Kẹp trong biên cuộn nên
-  /// bấm tiếp ở đầu/cuối chương là vô hại.
-  KeyEventResult _scrollByViewport(double factor) {
-    if (!_scroll.hasClients) return KeyEventResult.ignored;
-    final pos = _scroll.position;
-    final target = (pos.pixels + pos.viewportDimension * factor).clamp(
-      pos.minScrollExtent,
-      pos.maxScrollExtent,
-    );
-    // Đã ở sát biên -> không animate (khỏi nuốt phím một cách vô nghĩa), nhưng
-    // vẫn báo handled để mũi tên không rơi xuống ScrollAction mặc định.
-    if (target != pos.pixels) {
-      pos.animateTo(
-        target,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-      );
-    }
-    return KeyEventResult.handled;
-  }
-
-  /// Thanh tiến độ 2px theo vị trí đọc trong chương ([_keeper.ratio] —
-  /// nguồn số % trên thanh tiêu đề, nên không rebuild cả trang).
-  Widget _progressLine(Color onBg) {
-    return ValueListenableBuilder<double>(
-      valueListenable: _keeper.ratio,
-      builder: (context, p, _) => IgnorePointer(
-        child: SizedBox(
-          width: double.infinity,
-          height: 2,
-          child: FractionallySizedBox(
-            widthFactor: p,
-            child: ColoredBox(color: onBg.withValues(alpha: 0.35)),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(ChapterContent? content) {
-    if (_loading) {
-      // Khung xương tông theo nền trình đọc (không theo theme app).
-      return _ReaderSkeleton(onBg: _t.text.withValues(alpha: 0.18));
-    }
-    if (_error != null) return ErrorView(message: _error!, onRetry: _load);
-    if (content == null || content.isEmpty) {
-      return EmptyView(
-        icon: content?.isLocked == true
-            ? Icons.lock_outline
-            : Icons.article_outlined,
-        message: content?.isLocked == true
-            ? 'Chương này cần mở khoá (VIP).'
-            : 'Chương chưa có nội dung.',
-      );
-    }
-    final nextId = _nextId;
-    return ReaderTextPane(
+    _keeper.useLayout(_settings.layoutSignature(readerTextWidth(context)));
+    return ReaderView(
+      book: widget.book,
+      theme: _t,
       content: content,
+      chromeVisible: _chromeVisible,
+      progressRatio: _keeper.ratio,
       liveSettings: _liveSettings,
       scrollController: _scroll,
-      onOpenNext: nextId == null ? null : () => _goTo(nextId),
-    );
-  }
-
-  Widget _navBar() {
-    final prevId = _prevId;
-    final nextId = _nextId;
-    return Container(
-      color: _t.bg,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: _t.text),
-                  onPressed: prevId == null ? null : () => _goTo(prevId),
-                  icon: const Icon(Icons.chevron_left),
-                  label: const Text('Trước'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 52,
-                height: 44,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _t.text,
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: _openChapterList,
-                  child: const Icon(Icons.format_list_bulleted),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: nextId == null ? null : () => _goTo(nextId),
-                  icon: const Icon(Icons.chevron_right),
-                  label: const Text('Sau'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Khung xương cho nội dung chương lúc đang tải — vài dòng văn giả theo độ rộng
-/// khác nhau, tông theo nền trình đọc ([onBg] = màu chữ bị làm trong suốt) để
-/// không lệch với nền văn bản sáng/tối của người dùng.
-class _ReaderSkeleton extends StatelessWidget {
-  final Color onBg;
-  const _ReaderSkeleton({required this.onBg});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 40),
-      children: [
-        _ReaderPara(opacity: onBg, width: 180, height: 22),
-        const SizedBox(height: 28),
-        for (final w in const [
-          290.0,
-          380.0,
-          340.0,
-          300.0,
-          370.0,
-          320.0,
-          350.0,
-          280.0,
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _ReaderPara(opacity: onBg, width: w, height: 14),
-          ),
-      ],
-    );
-  }
-}
-
-/// Một dòng văn giả cho [_ReaderSkeleton], tự nhấp nháy bằng opacity.
-class _ReaderPara extends StatefulWidget {
-  final Color opacity;
-  final double width;
-  final double height;
-
-  const _ReaderPara({
-    required this.opacity,
-    required this.width,
-    required this.height,
-  });
-
-  @override
-  State<_ReaderPara> createState() => _ReaderParaState();
-}
-
-class _ReaderParaState extends State<_ReaderPara>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-    lowerBound: 0.35,
-    upperBound: 0.75,
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) => Opacity(opacity: _ctrl.value, child: child),
-      child: Container(
-        width: widget.width,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: widget.opacity,
-          borderRadius: BorderRadius.circular(6),
-        ),
-      ),
+      loading: _loading,
+      error: _error,
+      prevId: _prevId,
+      nextId: _nextId,
+      keyboardFocus: _keyboardFocus,
+      onTapDown: _handleTapDown,
+      onTap: _handleTap,
+      onKey: _keys.handle,
+      onGoTo: _goTo,
+      onRetry: _load,
+      nav: _nav,
+      currentChapterId: _chapterId,
+      navHasFuture: _navFuture != null,
+      loadNav: _loadNav,
+      currentSettings: () => _settings,
+      onLiveSettingsChange: _liveSettingsChanged,
+      onSettingsCommitted: _settingsCommitted,
     );
   }
 }
