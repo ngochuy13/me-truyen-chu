@@ -174,3 +174,20 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 | **Chẻ `home_page.dart`** 848 → 296 dòng (gate <400 ✅) | ✅ | `lib/pages/home/hero_carousel.dart` (mới 256d: `HeroCarousel`+`_HeroDots`+`_HeroCard`), `filter_menu.dart` (mới 63d: `FilterMenu`), `home_feed_view.dart` (mới 325d: `HomeFeedView` — appbar/listControls/storySliver/listEmpty/footer + CustomScrollView) | Dời nguyên văn, không đổi logic. `_HomePageState` giờ chỉ lo dữ liệu/lấy tin + build dựng `HomeFeedView` (nhận data + callbacks). `_HeroCarousel`→`HeroCarousel`, `_FilterMenu`→`FilterMenu` (public để page dùng). |
 
 **Bằng chứng:** `flutter analyze` = No issues found (3.1s) · `flutter test` (không-mạng) = 356 pass · `detect_changes` risk LOW, 0 process ảnh hưởng.
+
+---
+
+# Phiên 25-08 — đóng 4 mục backlog còn sót trong TONG-HOP (nhánh `opt/tong-hop-close-backlog`, từ `main`, chưa push/merge)
+
+> **Phát hiện:** 4 mục cuối trong gate **đã làm & commit xong trên `main` từ trước** nhưng TONG-HOP chưa ghi nhận → phiên này **chỉ cập nhật doc**, không sửa code (tránh làm lại, đúng luật "đừng làm lại"). Cả 5 gate đã verify xanh trên `main`.
+
+| Mục | Trạng thái | Commit | Vị trí | Ghi chú |
+|-----|-----------|--------|--------|---------|
+| **R1** load-more im lặng (reading + search) | ✅ (đã xong, ghi nhận lại) | `9477dc6e` | `lib/widgets/load_more_footer.dart` (mới, 40d) + `lib/pages/reading_page.dart` + `lib/pages/search_page.dart` | Thêm `LoadMoreFooter` chung: spinner khi đang tải, nút **"Tải thêm thất bại — thử lại"** khi load-more lỗi, khoảng trống khi xong. Cả 2 màn đều đã cắm footer vào trailing item, đọc `error`/`loading` từ `PaginatedListController`. Không còn im lặng khi tải thêm thất bại. |
+| **D8** text block cố định 112px vỡ khi phóng chữ hệ thống | ✅ (đã xong, ghi nhận lại) | `79d3dddd` | `lib/widgets/related_stories.dart:71-74` | `rowHeight = _cardWidth*4/3 + _textBlock * MediaQuery.textScalerOf(context).scale(1)` — khối chữ co giãn theo textScaler, phóng chữ hệ thống không tràn khối cố định. |
+| **P2** thống nhất decode-width prefetch/render | ✅ (đã xong, ghi nhận lại) | `32d87ed9` | `lib/utils/image_cache.dart` + `lib/widgets/app_cover.dart` | `app_cover.dart:87,96` gọi chung `decodeWidth(context, ...)` từ `image_cache.dart` — prefetch & render đụng đúng entry cache (không decode 2 cỡ lệch nhau). |
+| **TTL-cache** prune entry hết hạn | ✅ (đã xong, ghi nhận lại) | `3b9f2cbd` | `lib/services/metruyen_api.dart:285-301` | Thêm `_pruneSource`/`_pruneSingle` (`removeWhere` theo `expires`) — cache không phình vô hạn theo phiên. |
+
+**Bằng chứng (verify lại đủ 5 gate trên `main`, HEAD `83594a3d`):**
+`flutter analyze` = No issues found (3.4s) · `flutter test` (không-mạng, bỏ api/live_smoke) = **366 pass** · `dart format .` = 0 changed · max `lib/pages/` = **392 dòng** (<400).
+**Kết luận gate:** toàn bộ backlog trong gate (R1/R3/R4/D1–D8/P3/P5/P7/P1/P2/TTL-prune) đã đóng trong code; `lib/pages/` không còn file > 400 dòng. **Không còn mục gate nào để làm** — các nhánh `opt/*` còn lại (d6/r3/r4/split-*) là commit cũ đã nằm trong `main`, chờ xoá/hợp nhất thủ công.
