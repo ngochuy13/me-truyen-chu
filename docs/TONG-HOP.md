@@ -110,3 +110,15 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 
 **Bằng chứng:** `flutter analyze` = No issues found (3.3s) · `flutter test test/reader_settings_sheet_test.dart test/reader_scroll_keeper_test.dart test/reader_settings_test.dart` = pass (17 tests) · `dart format` 2 file = sạch · `detect_changes` risk LOW, 0 process ảnh hưởng.
 **Chưa đo mượt thật:** chưa chạy timeline DevTools trên chương dài; kỳ vọng hết giật khi kéo slider vì phạm vi rebuild giảm từ cả Scaffold xuống còn cột chữ.
+
+---
+
+# Phiên 25-08 (tiếp) — chẻ `reader_page.dart` (nhánh `opt/split-reader-page`, từ `opt/r3-reader-text-pane`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **Chẻ reader 823 → 392** | ✅ | `lib/pages/reader_page.dart` (823→**392**) | Base từ nhánh R3 (đã tách text pane) để không trùng công. Dời sang `lib/pages/reader/`: `ReaderView` (build body + nav bar + mở sheet mục lục/cài đặt), `ReaderSkeleton`, `ReaderPara`, `ReaderEpubLoader` (offline epub), `ReaderKeyHandler` (bàn phím), `ReaderContentService` (offline-first + cache phiên + prefetch). **Logic dời nguyên, không viết lại**; các sheet action (`_openSettings`/`_openChapterList`) chuyển vào view với callback, hành vi giữ y. Impact `ReaderPage` LOW (4 caller); `detect_changes` không có process bị ảnh hưởng. |
+
+**Bằng chứng:** `flutter analyze` = No issues found (2.8s) · `flutter test` (bộ không-mạng) = **356 pass** · `dart format` vùng sửa = sạch.
+**Dòng thật:** `reader_page.dart` 392 · `reader/view.dart` 328 · `content_service` 92 · `key_handler` 78 · `epub_loader` 59 · `skeleton` 37 · `para` 50.
+**Ghi chú:** không có widget-test cho reader (chỉ `reader_settings_*`/`reader_scroll_keeper`), nên giữ logic dời nguyên + dựa analyze/bộ 356 test. Đã revert format churn 2 file sheet (không trộn vào commit).
