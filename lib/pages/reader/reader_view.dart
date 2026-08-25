@@ -297,16 +297,21 @@ class ReaderView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              // Nút chỉ có icon — cần tooltip để screen reader đọc được tên
+              // (tooltip đồng thời là nhãn semantic của nút).
               SizedBox(
                 width: 52,
                 height: 44,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.text,
-                    padding: EdgeInsets.zero,
+                child: Tooltip(
+                  message: 'Mục lục',
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.text,
+                      padding: EdgeInsets.zero,
+                    ),
+                    onPressed: () => openChapterList(context),
+                    child: const Icon(Icons.format_list_bulleted),
                   ),
-                  onPressed: () => openChapterList(context),
-                  child: const Icon(Icons.format_list_bulleted),
                 ),
               ),
               const SizedBox(width: 12),

@@ -122,3 +122,13 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 **Bằng chứng:** `flutter analyze` = No issues found (2.8s) · `flutter test` (bộ không-mạng) = **356 pass** · `dart format` vùng sửa = sạch.
 **Dòng thật:** `reader_page.dart` 392 · `reader/view.dart` 328 · `content_service` 92 · `key_handler` 78 · `epub_loader` 59 · `skeleton` 37 · `para` 50.
 **Ghi chú:** không có widget-test cho reader (chỉ `reader_settings_*`/`reader_scroll_keeper`), nên giữ logic dời nguyên + dựa analyze/bộ 356 test. Đã revert format churn 2 file sheet (không trộn vào commit).
+
+---
+
+# Phiên 25-08 — a11y reader: R4 (tiếp trên nhánh `opt/split-reader-page`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **R4** Semantics `_TapZone` + icon chương trước/sau | ✅ | `lib/pages/reader/reader_view.dart` (`_navBar`, ~295) | Kiến trúc `_TapZone` + chevron mờ đã bỏ từ lúc simplify → vùng chạm lật chương giờ là `GestureDetector` body touch-only, **không thêm semantics giả** (tránh nút "ma" — bottom bar là đường accessible chuẩn). Nút **Trước/Sau** là `OutlinedButton.icon`/`FilledButton.icon` có nhãn chữ `Trước`/`Sau` → đã accessible. Khe còn lại: nút **Mục lục** icon-only (`Icons.format_list_bulleted`) thiếu nhãn → bọc `Tooltip(message: 'Mục lục')` làm nhãn semantic. |
+
+**Bằng chứng:** `flutter analyze` = No issues found (3.0s) · `dart format` sạch · diff chỉ đúng nút `_navBar` (~10 dòng, không đổi hành vi) · `detect_changes` không process ảnh hưởng.
