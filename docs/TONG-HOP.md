@@ -151,3 +151,10 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 | **Gate 4** `download_sections.dart` > 400 | ✅ | `lib/pages/download/download_sections.dart` (457→**7**) | Dời 6 section/helper sang `lib/pages/download/sections/`: `book.dart` (DownloadedBook), `section_shared.dart` (`SectionTitle`/`Muted`), `settings_section.dart`, `downloading_section.dart` (+`_ActiveCard`/`_QueuedTile`), `downloaded_section.dart` (+`_DownloadedTile`), `cleanup_section.dart`. `download_sections.dart` thành barrel `export`. `download_page.dart` **không đổi** (import barrel giữ nguyên). Mỗi file < 150 dòng. Logic dời nguyên, không viết lại. Impact `DownloadingSection`/`DownloadedSection` LOW (1 importer). |
 
 **Bằng chứng:** `flutter analyze` = No issues found (2.9s) · `flutter test` (không-mạng) = **366 pass** · `dart format` sạch.
+# Phiên 25-08 — gate #4: chẻ file page >400 dòng — account (nhánh `opt/split-account-page`, từ `main`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **Chẻ `account_page.dart`** 461 → 116 dòng (gate <400 ✅) | ✅ | `lib/pages/account/` (mới: `login_form.dart` 209d, `profile_header.dart` 71d; đã có: `premium_badge.dart`, `stat_row.dart`) + `lib/pages/account_page.dart` (dời code, không viết lại logic) | Dời `_LoginForm` → `LoginForm` (`account/login_form.dart`), `_ProfileHeader` → `ProfileHeader` (dùng `PremiumBadge`), bỏ bản `_PremiumBadge`/`_StatRow` private inline để page chuyển sang dùng `PremiumBadge`/`StatRow` public đã có sẵn từ trước (trước giờ chưa ai dùng — dead file được "kích hoạt"). `account_page.dart` còn `AccountPage` + `_Profile`. |
+
+**Bằng chứng:** `flutter analyze` = No issues found · `flutter test test/account_logged_in_test.dart test/auth_restore_test.dart test/widget_test.dart test/capabilities_ui_test.dart` = pass · dời code thuần, không đổi hành vi.
