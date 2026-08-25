@@ -158,3 +158,12 @@ Thêm vào [`nguon-moi-de-xuat.md`](nguon-moi-de-xuat.md):
 | **Chẻ `account_page.dart`** 461 → 116 dòng (gate <400 ✅) | ✅ | `lib/pages/account/` (mới: `login_form.dart` 209d, `profile_header.dart` 71d; đã có: `premium_badge.dart`, `stat_row.dart`) + `lib/pages/account_page.dart` (dời code, không viết lại logic) | Dời `_LoginForm` → `LoginForm` (`account/login_form.dart`), `_ProfileHeader` → `ProfileHeader` (dùng `PremiumBadge`), bỏ bản `_PremiumBadge`/`_StatRow` private inline để page chuyển sang dùng `PremiumBadge`/`StatRow` public đã có sẵn từ trước (trước giờ chưa ai dùng — dead file được "kích hoạt"). `account_page.dart` còn `AccountPage` + `_Profile`. |
 
 **Bằng chứng:** `flutter analyze` = No issues found · `flutter test test/account_logged_in_test.dart test/auth_restore_test.dart test/widget_test.dart test/capabilities_ui_test.dart` = pass · dời code thuần, không đổi hành vi.
+# Phiên 25-08 — chẻ `detail_page.dart` (nhánh `opt/split-detail-page`, từ `main`, chưa push/merge)
+
+| Mục | Trạng thái | File:line | Ghi chú |
+|-----|-----------|-----------|---------|
+| **Chẻ detail_page 980 → 200** | ✅ | `lib/pages/detail_page.dart` (980→**200** dòng) | Dời toàn bộ widget trình bày sang `lib/pages/detail/`: `DetailView` (build narrow/wide + 2 pane + header + chapter sliver + read bar + read actions), `HeaderBackground`, `LeftHeader`, `StatsRow`, `DetailErrorBanner`, `Genres`, `Synopsis`, `ChapterTile`, `ChapterListSkeleton`+`ReadBarSkeleton`. State giữ nguyên logic (`_loadDetail`/`_loadMoreChapters`/D1 `_openChapterOrBlock`). **Kèm P1 sigmma 10 giữ nguyên.** Impact `DetailPage` MEDIUM (9 direct caller) — chỉ dời code, public API + hành vi không đổi. |
+
+**Bằng chứng:** `flutter analyze` = No issues found (3.3s) · `flutter test` (bộ không-mạng) = **356 pass** · `dart format` vùng sửa = sạch.
+**Dòng thật:** `detail_page.dart` 200 · `detail/detail_view.dart` 352 · các widget con 25–115.
+**Ghi chú:** `lib/pages/` giờ không còn file nào > 400 dòng (detail 200, reader 869 vẫn còn — R3 đã tách text pane trên nhánh `opt/r3-reader-text-pane` chưa merge; chẻ tiếp trên main sẽ trùng công).
