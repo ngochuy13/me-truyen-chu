@@ -36,7 +36,8 @@ class TruyenDocVietSite {
       'doc-truyen/$slug/read/$chapterId.html';
 
   /// Bìa trả **tương đối** (`/uploads/...`) → gắn gốc site thành URL đủ.
-  String absolute(String path) => path.startsWith('http') ? path : '$baseUrl$path';
+  String absolute(String path) =>
+      path.startsWith('http') ? path : '$baseUrl$path';
 }
 
 /// `truyendocviet.shop` (Truyện Đọc Việt — sách nói + truyện chữ).

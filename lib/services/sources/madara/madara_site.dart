@@ -56,7 +56,8 @@ class MadaraSite {
   /// cam kết `latest` (mặc định) và `newest` (trang chủ mới cập nhật).
   Map<SortOption, String> get sortPaths => const {
     SortOption.latest: '', // mặc định: mới cập nhật
-    SortOption.newest: '', // giữ mặc định — nguồn không có cổng mới riêng đáng tin
+    SortOption.newest:
+        '', // giữ mặc định — nguồn không có cổng mới riêng đáng tin
   };
 }
 

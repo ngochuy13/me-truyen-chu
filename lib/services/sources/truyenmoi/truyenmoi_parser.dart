@@ -37,6 +37,7 @@ class TruyenMoiParser {
   static final RegExp _authorName = RegExp(
     r'<span[^>]*itemprop="name"[^>]*>\s*([^<]+?)\s*</span>',
   );
+
   /// Chấm trạng thái `<span aria-label="..." class="status..."></span>` rồi
   /// đến text trạng thái thật (`Hoàn thành` / `Đang ra`).
   static final RegExp _cardStatus = RegExp(
@@ -147,7 +148,9 @@ class TruyenMoiParser {
       if (n == 0 || !seen.add(n)) continue;
       out.add({'id': '$bookId/chuong-$n', 'name': 'Chương $n', 'index': n});
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 
@@ -163,10 +166,7 @@ class TruyenMoiParser {
     final box = _contentBox.firstMatch(html)?.group(1);
     final paragraphs = box == null
         ? const <String>[]
-        : HtmlText
-              .paragraphs(box)
-              .where((p) => p.length > 5)
-              .toList();
+        : HtmlText.paragraphs(box).where((p) => p.length > 5).toList();
     return {
       'id': id,
       'name': '',

@@ -35,8 +35,7 @@ class TruyenFullSite {
 
   String listPath(SortOption sort) => lists[sort] ?? lists.values.first;
 
-  String genrePath(String categoryId) =>
-      '$genrePrefix$categoryId$genreSuffix';
+  String genrePath(String categoryId) => '$genrePrefix$categoryId$genreSuffix';
 }
 
 /// `truyenhoan.com` — kế nhiệm `truyenfull.tv` (tên miền cũ 301 sang đây).

@@ -65,10 +65,10 @@ void main() {
         calls.add(req);
         final path = req.url.path;
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         if (path.startsWith('/truyen/') && path.contains('/chuong-')) {
           return html(chapterPage);
         }
@@ -82,18 +82,23 @@ void main() {
 
   tearDown(() => backend.dispose());
 
-  test('fetchStories: GET /tat-ca; chọn thể loại thì /the-loai/{slug}', () async {
-    final stories = await backend.fetchStories(filter: const StoryFilter());
-    expect(stories, hasLength(1));
-    expect(stories.first.id, 'gui-anh-lich-bay');
-    expect(calls.last.url.path, '/tat-ca');
+  test(
+    'fetchStories: GET /tat-ca; chọn thể loại thì /the-loai/{slug}',
+    () async {
+      final stories = await backend.fetchStories(filter: const StoryFilter());
+      expect(stories, hasLength(1));
+      expect(stories.first.id, 'gui-anh-lich-bay');
+      expect(calls.last.url.path, '/tat-ca');
 
-    calls.clear();
-    await backend.fetchStories(
-      filter: const StoryFilter(category: Category(id: 'do-thi', name: 'Đô Thị', slug: 'do-thi')),
-    );
-    expect(calls.last.url.path, '/the-loai/do-thi');
-  });
+      calls.clear();
+      await backend.fetchStories(
+        filter: const StoryFilter(
+          category: Category(id: 'do-thi', name: 'Đô Thị', slug: 'do-thi'),
+        ),
+      );
+      expect(calls.last.url.path, '/the-loai/do-thi');
+    },
+  );
 
   test('searchStories: GET /tim-kiem?key_word=', () async {
     final found = await backend.searchStories('thien');

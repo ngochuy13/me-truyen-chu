@@ -18,7 +18,9 @@ void main() {
     sw.stop();
     final ms = sw.elapsedMicroseconds / 1000;
     // ignore: avoid_print
-    print('THEME_BENCH warm+200x light+dark = ${ms.toStringAsFixed(2)}ms '
-        '(${(ms / 200).toStringAsFixed(4)}ms mỗi cặp)');
+    print(
+      'THEME_BENCH warm+200x light+dark = ${ms.toStringAsFixed(2)}ms '
+      '(${(ms / 200).toStringAsFixed(4)}ms mỗi cặp)',
+    );
   });
 }

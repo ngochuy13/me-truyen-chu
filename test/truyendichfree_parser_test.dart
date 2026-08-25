@@ -40,13 +40,18 @@ void main() {
       final story = map.story(parser.stories(html).single);
       expect(story.slug, 'toi-ai-noi');
       expect(story.name, 'Tôi Ai Nói');
-      expect(story.poster.url, 'https://truyendichfree.com/wp-content/uploads/b.jpg');
+      expect(
+        story.poster.url,
+        'https://truyendichfree.com/wp-content/uploads/b.jpg',
+      );
     });
   });
 
   group('story (chi tiết)', () {
-    test('bóc tên, bìa, tác giả /manga-author/, thể loại /manga-genre/, trạng thái', () {
-      const html = '''
+    test(
+      'bóc tên, bìa, tác giả /manga-author/, thể loại /manga-genre/, trạng thái',
+      () {
+        const html = '''
 <html><head><title>Tôi Ai Nói - Truyện Dịch Free</title></head>
 <body>
 <div class="profile-manga">
@@ -72,17 +77,21 @@ void main() {
 </div>
 </body></html>
 ''';
-      final story = map.story(parser.story(html, fallbackId: 'toi-ai-noi'));
+        final story = map.story(parser.story(html, fallbackId: 'toi-ai-noi'));
 
-      expect(story.name, 'Tôi Ai Nói');
-      expect(story.author, 'Dương Hoa');
-      expect(story.authorId, 'duong-hoa');
-      expect(story.genres, ['Ngôn Tình']);
-      // 'Ongoing' -> chuẩn hoá sang app.
-      expect(story.statusName, 'Đang ra');
-      expect(story.synopsis, 'Câu chuyện tình cảm hiện đại.');
-      expect(story.poster.url, 'https://truyendichfree.com/wp-content/uploads/cover.jpg');
-    });
+        expect(story.name, 'Tôi Ai Nói');
+        expect(story.author, 'Dương Hoa');
+        expect(story.authorId, 'duong-hoa');
+        expect(story.genres, ['Ngôn Tình']);
+        // 'Ongoing' -> chuẩn hoá sang app.
+        expect(story.statusName, 'Đang ra');
+        expect(story.synopsis, 'Câu chuyện tình cảm hiện đại.');
+        expect(
+          story.poster.url,
+          'https://truyendichfree.com/wp-content/uploads/cover.jpg',
+        );
+      },
+    );
   });
 
   group('chapters (AJAX)', () {
@@ -120,7 +129,10 @@ void main() {
 ''';
       final raw = parser.chapterContent(html, storyId: 'toi-ai-noi')
         ..['id'] = 'toi-ai-noi/chuong-9-doi-dau';
-      final cc = map.chapterContent(raw, fallbackId: 'toi-ai-noi/chuong-9-doi-dau');
+      final cc = map.chapterContent(
+        raw,
+        fallbackId: 'toi-ai-noi/chuong-9-doi-dau',
+      );
 
       expect(cc.bookId, 'toi-ai-noi');
       expect(cc.name, 'Chương 9: Đối đầu');

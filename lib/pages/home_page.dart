@@ -36,14 +36,16 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _pageCtrl = PaginatedListController<Story>(
-      loadPage: (page) => widget.api.fetchStories(filter: _filter, page: page),
-      idOf: (s) => s.id,
-      onPageLoaded: _onPageLoaded,
-      onFirstPageReplaced: _onFirstPageReplaced,
-    )
-      ..start()
-      ..addListener(_onPageChanged);
+    _pageCtrl =
+        PaginatedListController<Story>(
+            loadPage: (page) =>
+                widget.api.fetchStories(filter: _filter, page: page),
+            idOf: (s) => s.id,
+            onPageLoaded: _onPageLoaded,
+            onFirstPageReplaced: _onFirstPageReplaced,
+          )
+          ..start()
+          ..addListener(_onPageChanged);
     _loadCategories();
     _bootstrap();
   }
@@ -168,27 +170,27 @@ class _HomePageState extends State<HomePage> {
   /// Mỗi chiều lọc đang active thành một chip xoá được — lọc nhanh liên tục
   /// thì nhìn là biết danh sách đang bị giới hạn bởi gì (và xoá từng cái).
   List<ActiveFilterChip> get _activeFilterChips => [
-        if (_filter.category.id.isNotEmpty)
-          ActiveFilterChip(
-            label: _filter.category.name,
-            onClear: () => _applyFilter(_filter.copyWith(category: kAllCategories)),
-          ),
-        if (_filter.status != StatusFilter.all)
-          ActiveFilterChip(
-            label: _filter.status.label,
-            onClear: () => _applyFilter(_filter.copyWith(status: StatusFilter.all)),
-          ),
-        if (_filter.sex != SexFilter.all)
-          ActiveFilterChip(
-            label: _filter.sex.label,
-            onClear: () => _applyFilter(_filter.copyWith(sex: SexFilter.all)),
-          ),
-        if (_filter.sort != SortOption.latest)
-          ActiveFilterChip(
-            label: _filter.sort.label,
-            onClear: () => _applyFilter(_filter.copyWith(sort: SortOption.latest)),
-          ),
-      ];
+    if (_filter.category.id.isNotEmpty)
+      ActiveFilterChip(
+        label: _filter.category.name,
+        onClear: () => _applyFilter(_filter.copyWith(category: kAllCategories)),
+      ),
+    if (_filter.status != StatusFilter.all)
+      ActiveFilterChip(
+        label: _filter.status.label,
+        onClear: () => _applyFilter(_filter.copyWith(status: StatusFilter.all)),
+      ),
+    if (_filter.sex != SexFilter.all)
+      ActiveFilterChip(
+        label: _filter.sex.label,
+        onClear: () => _applyFilter(_filter.copyWith(sex: SexFilter.all)),
+      ),
+    if (_filter.sort != SortOption.latest)
+      ActiveFilterChip(
+        label: _filter.sort.label,
+        onClear: () => _applyFilter(_filter.copyWith(sort: SortOption.latest)),
+      ),
+  ];
 
   void _openDetail(Story story) {
     Navigator.of(context).push(

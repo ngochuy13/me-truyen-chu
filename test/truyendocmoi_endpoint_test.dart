@@ -79,7 +79,9 @@ void main() {
         if (p == '/truyen/vuong-phi-dung-sac-lam-dao') {
           return http.Response(homePage, 200, headers: html);
         }
-        if (p.startsWith('/truyen/anh-day-toi-phai-doc-lap-ly-hon-xong-lai-dien-cuong-hoi-han')) {
+        if (p.startsWith(
+          '/truyen/anh-day-toi-phai-doc-lap-ly-hon-xong-lai-dien-cuong-hoi-han',
+        )) {
           if (p.contains('/chuong-1')) {
             return http.Response(chapterPage, 200, headers: html);
           }
@@ -105,7 +107,11 @@ void main() {
 
     final cat = await backend.fetchStories(
       filter: StoryFilter(
-        category: const Category(id: 'ngon-tinh', name: 'Ngôn Tình', slug: 'ngon-tinh'),
+        category: const Category(
+          id: 'ngon-tinh',
+          name: 'Ngôn Tình',
+          slug: 'ngon-tinh',
+        ),
       ),
     );
     expect(cat.first.name, contains('Sếp Tổng'));

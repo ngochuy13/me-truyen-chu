@@ -111,10 +111,7 @@ class Prefs {
   Future<void> addSearchHistory(String query) async {
     await _sp.setStringList(
       _kSearchHistory,
-      mergeSearchHistory(
-        _sp.getStringList(_kSearchHistory) ?? const [],
-        query,
-      ),
+      mergeSearchHistory(_sp.getStringList(_kSearchHistory) ?? const [], query),
     );
   }
 
@@ -173,9 +170,7 @@ class Prefs {
       if (saved != null) return saved;
       // Người dùng mới (không có cả khoá mới lẫn khoá cũ) -> nền sepia.
       // Người dùng cũ vẫn dùng _legacyThemeId() để không bị đổi nền dưới chân.
-      return _sp.containsKey(_kLegacyThemeIndex)
-          ? _legacyThemeId()
-          : 'sepia';
+      return _sp.containsKey(_kLegacyThemeIndex) ? _legacyThemeId() : 'sepia';
     }(),
     fontId: _sp.getString(_kFontId) ?? kDefaultReaderFont.id,
   );

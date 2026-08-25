@@ -29,9 +29,7 @@ class IdtruyenParser {
   static final RegExp _cardLink = RegExp(
     r'<a href="[^"]*/([a-z0-9-]+)/"[^>]*title="([^"]*)"',
   );
-  static final RegExp _cardImg = RegExp(
-    r'<img[^>]*src="(https://[^"]+)"',
-  );
+  static final RegExp _cardImg = RegExp(r'<img[^>]*src="(https://[^"]+)"');
   static final RegExp _cardAuthor = RegExp(
     r'<span class="author">.*?<span>(.*?)</span>',
     dotAll: true,
@@ -72,7 +70,9 @@ class IdtruyenParser {
     r'<div class="info">(.*?)(?=<h1 itemprop="name"|\Z)',
     dotAll: true,
   );
-  static final RegExp _detailTitle = RegExp(r'<h1 itemprop="name"[^>]*>(.*?)</h1>');
+  static final RegExp _detailTitle = RegExp(
+    r'<h1 itemprop="name"[^>]*>(.*?)</h1>',
+  );
   static final RegExp _detailAuthor = RegExp(
     r'<h3>Tác giả:</h3>(.*?)</div>',
     dotAll: true,
@@ -103,17 +103,18 @@ class IdtruyenParser {
       'id': id,
       'slug': id,
       'name': HtmlText.strip(title.group(1)!),
-      'author': HtmlText
-          .strip(_detailAuthor.firstMatch(info)?.group(1) ?? '')
-          .replaceAll(RegExp(r'<[^>]+>'), '')
-          .trim(),
+      'author': HtmlText.strip(
+        _detailAuthor.firstMatch(info)?.group(1) ?? '',
+      ).replaceAll(RegExp(r'<[^>]+>'), '').trim(),
       'genres': [
         for (final m in _detailGenre.allMatches(info))
           HtmlText.strip(m.group(2)!),
       ]..removeWhere((g) => g.isEmpty),
       'status': HtmlText.strip(_detailStatus.firstMatch(info)?.group(1) ?? ''),
       'viewCount': int.tryParse(views) ?? 0,
-      'synopsis': HtmlText.strip(_detailSynopsis.firstMatch(html)?.group(1) ?? ''),
+      'synopsis': HtmlText.strip(
+        _detailSynopsis.firstMatch(html)?.group(1) ?? '',
+      ),
     };
   }
 
@@ -199,7 +200,10 @@ class IdtruyenParser {
 
   /// Tên chương từ text trên bảng — text dạng
   /// `Đế Bá : Chương 1: Tên (1)` (có thể lặp tên truyện ở đầu).
-  static final RegExp _chapterTitle = RegExp(r'Chương\s+(\d+):?\s*(.*)', dotAll: true);
+  static final RegExp _chapterTitle = RegExp(
+    r'Chương\s+(\d+):?\s*(.*)',
+    dotAll: true,
+  );
 
   static String _chapterName(String raw) {
     final m = _chapterTitle.firstMatch(raw);

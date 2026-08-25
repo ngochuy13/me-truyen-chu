@@ -97,10 +97,7 @@ class TruyenFullMoiBackend extends NovelBackend with SourceHttp {
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    return _stories('tim-kiem/', {
-      'tukhoa': q,
-      if (page > 1) 'page': page,
-    });
+    return _stories('tim-kiem/', {'tukhoa': q, if (page > 1) 'page': page});
   }
 
   @override
@@ -142,8 +139,8 @@ class TruyenFullMoiBackend extends NovelBackend with SourceHttp {
   /// Trang truyện liệt kê chương, phân trang cùng kiểu danh sách.
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
-    final html = await get(_paged(site.bookPath(bookId), page), const {})
-        as String;
+    final html =
+        await get(_paged(site.bookPath(bookId), page), const {}) as String;
     return _map.chapters(_parse.chapters(html));
   }
 
@@ -155,8 +152,12 @@ class TruyenFullMoiBackend extends NovelBackend with SourceHttp {
 
   @override
   Future<ChapterContent> fetchChapterContent(String id) async {
-    final html = await get(site.chapterPath(id.split('/').first, _chapterN(id)),
-        const {}) as String;
+    final html =
+        await get(
+              site.chapterPath(id.split('/').first, _chapterN(id)),
+              const {},
+            )
+            as String;
     final data = _parse.chapterContent(html, id: id);
     if ((data['paragraphs'] as List).isEmpty) {
       throw const ApiException('Không đọc được nội dung chương.');

@@ -134,20 +134,20 @@ class _HeroDotsState extends State<_HeroDots> {
     return ExcludeSemantics(
       // Hàng chấm chỉ là trang trí — không để TalkBack đọc từng chấm.
       child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < widget.count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == _index ? 18 : 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: i == _index ? scheme.primary : scheme.outlineVariant,
-              borderRadius: BorderRadius.circular(3),
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < widget.count; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _index ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: i == _index ? scheme.primary : scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(3),
+              ),
             ),
-          ),
-      ],
+        ],
       ),
     );
   }
@@ -170,83 +170,82 @@ class _HeroCard extends StatelessWidget {
       hint: 'Xem chi tiết và đọc',
       excludeSemantics: true,
       child: Material(
-      color: scheme.surfaceContainerHigh,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (url != null && url.isNotEmpty)
-              AppCover(
-                url: url,
-                fit: BoxFit.cover,
-                placeholderIconSize: 40,
-              ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [Color(0xE6000000), Color(0x33000000)],
+        color: scheme.surfaceContainerHigh,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (url != null && url.isNotEmpty)
+                AppCover(url: url, fit: BoxFit.cover, placeholderIconSize: 40),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xE6000000), Color(0x33000000)],
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    // Dùng onPrimary thay hardcode trắng: primary có thể sáng
-                    // trong dark theme -> chữ trắng tụt tương phản.
-                    child: Text(
-                      'Nổi bật',
-                      style: TextStyle(
-                        color: scheme.onPrimary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      // Dùng onPrimary thay hardcode trắng: primary có thể sáng
+                      // trong dark theme -> chữ trắng tụt tương phản.
+                      child: Text(
+                        'Nổi bật',
+                        style: TextStyle(
+                          color: scheme.onPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    story.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
+                    const SizedBox(height: 8),
+                    Text(
+                      story.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${story.author} · ${story.latestIndex} chương',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '${story.author} · ${story.latestIndex} chương',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

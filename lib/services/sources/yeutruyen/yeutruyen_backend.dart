@@ -30,7 +30,8 @@ const NovelSource kYeuTruyenSource = NovelSource(
     register: false,
     ranking: false, // chỉ có cổng "đọc nhiều", không có BXH thật
     // Có trang `/the-loai/{slug}/` liệt kê đầy đủ — bật lọc thể loại.
-    statusFilter: false, // trang "full" là một thể loại tĩnh, không có BXH đang ra
+    statusFilter:
+        false, // trang "full" là một thể loại tĩnh, không có BXH đang ra
     readingSync: false, // không có tài khoản -> "Đang đọc" lưu cục bộ
   ),
   build: _build,
@@ -98,10 +99,7 @@ class YeuTruyenBackend extends NovelBackend with SourceHttp {
     if (q.isEmpty) return const [];
     // Tìm kiếm WordPress — cần `post_type=post` để ra truyện (không phải bài).
     final path = page > 1 ? 'page/$page/' : '';
-    final html = await get(path, {
-      's': q,
-      'post_type': 'post',
-    }) as String;
+    final html = await get(path, {'s': q, 'post_type': 'post'}) as String;
     return _map.stories(_parse.stories(html));
   }
 

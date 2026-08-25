@@ -74,7 +74,10 @@ class HangTruyenChuParser {
 
   JsonMap _storyItem(String block) {
     final title = _title.firstMatch(block);
-    final metas = _meta.allMatches(block).map((m) => _clean(m.group(1)!)).toList();
+    final metas = _meta
+        .allMatches(block)
+        .map((m) => _clean(m.group(1)!))
+        .toList();
     final chapters = _parseInt(metas.length > 2 ? metas[2] : '');
     return {
       'id': title?.group(1) ?? '',
@@ -157,11 +160,7 @@ class HangTruyenChuParser {
   /// Thể loại từ menu thả xuống trên trang chủ.
   List<JsonMap> categories(String html) => [
     for (final m in _genreNav.allMatches(html))
-      {
-        'id': m.group(1),
-        'name': _clean(m.group(2)!),
-        'slug': m.group(1),
-      },
+      {'id': m.group(1), 'name': _clean(m.group(2)!), 'slug': m.group(1)},
   ];
 
   // ------------------------------------------------------------- Tiện ích
@@ -210,7 +209,9 @@ class HangTruyenChuParser {
   }
 
   static String _memberName(String html) {
-    final m = RegExp(r'/nguoi-dang/([^"]+)"[^>]*>\s*([^<]+?)\s*<').firstMatch(html);
+    final m = RegExp(
+      r'/nguoi-dang/([^"]+)"[^>]*>\s*([^<]+?)\s*<',
+    ).firstMatch(html);
     return m != null ? _clean(m.group(2)!) : '';
   }
 

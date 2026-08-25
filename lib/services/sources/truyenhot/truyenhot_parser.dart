@@ -54,8 +54,7 @@ class TruyenHotParser {
         'chapterCount': Json.integer(_metaCount.firstMatch(card)?.group(1)),
         'status': _full.hasMatch(card) ? 'Hoàn thành' : 'Đang ra',
         'genres': [
-          for (final t in _tag.allMatches(card))
-            HtmlText.strip(t.group(1)!),
+          for (final t in _tag.allMatches(card)) HtmlText.strip(t.group(1)!),
         ]..removeWhere((g) => g.isEmpty),
         'cover': '',
       });
@@ -95,8 +94,7 @@ class TruyenHotParser {
       'name': HtmlText.strip(title.group(1)!),
       'author': HtmlText.strip(_authorLink.firstMatch(html)?.group(1) ?? ''),
       'genres': [
-        for (final m in _genreTag.allMatches(html))
-          HtmlText.strip(m.group(1)!),
+        for (final m in _genreTag.allMatches(html)) HtmlText.strip(m.group(1)!),
       ]..removeWhere((g) => g.isEmpty),
       'status': HtmlText.strip(_statusBadge.firstMatch(html)?.group(1) ?? ''),
       // Cốt truyện ngắt đoạn theo `<br/>` — gộp đủ cả khối rồi cho mapper/cấp
@@ -121,7 +119,9 @@ class TruyenHotParser {
       if (n == 0 || !seen.add(n)) continue;
       out.add({'id': '$bookId/chuong-$n', 'name': 'Chương $n', 'index': n});
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 
@@ -138,10 +138,7 @@ class TruyenHotParser {
     final box = _chapterBody.firstMatch(html)?.group(1);
     final paragraphs = box == null
         ? const <String>[]
-        : HtmlText
-              .paragraphs(box)
-              .where((p) => p.length > 5)
-              .toList();
+        : HtmlText.paragraphs(box).where((p) => p.length > 5).toList();
     return {
       'id': id,
       'name': '',

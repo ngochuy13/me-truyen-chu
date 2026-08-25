@@ -22,7 +22,8 @@ void main() {
   final calls = <http.Request>[];
 
   const base = 'https://truyenhaynhat.com';
-  const listHtml = '''
+  const listHtml =
+      '''
 <div class="page-listing-item">
 <div class="row row-eq-height">
 <div class="page-item-detail">
@@ -41,7 +42,8 @@ void main() {
 </ul></div>
 ''';
 
-  const detailHtml = '''
+  const detailHtml =
+      '''
 <div class="profile-manga">
 <div class="summary_image"><a><img src="$base/wp-content/uploads/2025/10/9x16-175x238.png"></a></div>
 <div class="post-title"><h1>Yêu Anh Lặng Thầm</h1></div>
@@ -52,7 +54,8 @@ void main() {
 </div>
 ''';
 
-  const ajaxChapters = '''
+  const ajaxChapters =
+      '''
 <li class="wp-manga-chapter"><a href="$base/truyen/yeu-anh-lang-tham/chuong-134-nguoi-mau-nam/">Chương 134</a></li>
 <li class="wp-manga-chapter"><a href="$base/truyen/yeu-anh-lang-tham/chuong-1-bao-vu-cuong-bon/">Chương 1</a></li>
 ''';
@@ -103,10 +106,7 @@ void main() {
   });
 
   test('registered in source registry', () {
-    expect(
-      SourceRegistry.all.map((s) => s.id),
-      contains('truyenhaynhat'),
-    );
+    expect(SourceRegistry.all.map((s) => s.id), contains('truyenhaynhat'));
   });
 
   test('browse genre uses /theloai/ and reads cards', () async {
@@ -148,10 +148,7 @@ void main() {
     final chapters = await backend.fetchChapters(detail.id);
     expect(chapters, isNotEmpty);
     expect(chapters.first.index, 1);
-    expect(
-      chapters.first.id,
-      'yeu-anh-lang-tham/chuong-1-bao-vu-cuong-bon',
-    );
+    expect(chapters.first.id, 'yeu-anh-lang-tham/chuong-1-bao-vu-cuong-bon');
 
     final content = await backend.fetchChapterContent(chapters.first.id);
     expect(content.paragraphs, isNotEmpty);

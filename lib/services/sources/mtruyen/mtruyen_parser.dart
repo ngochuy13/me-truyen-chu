@@ -54,7 +54,9 @@ class MtruyenParser {
         'slug': slug,
         'name': HtmlText.unescape(_cardName.firstMatch(card)?.group(1) ?? ''),
         'cover': _cover(card),
-        'author': HtmlText.unescape(_cardAuthor.firstMatch(card)?.group(1) ?? ''),
+        'author': HtmlText.unescape(
+          _cardAuthor.firstMatch(card)?.group(1) ?? '',
+        ),
         'status': _cardStatus.firstMatch(card)?.group(1) ?? '',
         'latest': _int(_cardChapters.firstMatch(card)?.group(1)),
         'genres': [
@@ -75,7 +77,10 @@ class MtruyenParser {
 
   // ------------------------------------------------------------ Chi tiết
 
-  static final RegExp _detailTitle = RegExp(r'<h1[^>]*>(.*?)</h1>', dotAll: true);
+  static final RegExp _detailTitle = RegExp(
+    r'<h1[^>]*>(.*?)</h1>',
+    dotAll: true,
+  );
   static final RegExp _detailAuthor = RegExp(
     r'<span>Tác giả:</span>\s*<span class="font-medium text-gray-900">(.*?)</span>',
     dotAll: true,
@@ -92,6 +97,7 @@ class MtruyenParser {
     r'<svg.*?</svg>\s*(\d+)\s*<!-- -->\s*chương</span>',
     dotAll: true,
   );
+
   /// Số `storyId` nằm trong RSC payload dạng `"storyId":8718` hoặc dạng
   /// escaped JSON `\"storyId\":3709` (trong self-serializing payload Next.js).
   static final RegExp _storyId = RegExp(r'\\?"storyId\\?":(\d+)');
@@ -107,7 +113,9 @@ class MtruyenParser {
       'id': id,
       'slug': id,
       'name': name == null ? '' : HtmlText.strip(name.group(1)!),
-      'author': HtmlText.unescape(_detailAuthor.firstMatch(html)?.group(1) ?? ''),
+      'author': HtmlText.unescape(
+        _detailAuthor.firstMatch(html)?.group(1) ?? '',
+      ),
       'genres': [
         for (final m in _detailGenre.allMatches(html))
           HtmlText.unescape(m.group(1)!),
@@ -146,7 +154,10 @@ class MtruyenParser {
     r'<div class="chapter-content[^"]*" role="article"[^>]*>(.*?)</div>\s*</div>',
     dotAll: true,
   );
-  static final RegExp _pageTitle = RegExp(r'<title>(.*?)</title>', dotAll: true);
+  static final RegExp _pageTitle = RegExp(
+    r'<title>(.*?)</title>',
+    dotAll: true,
+  );
 
   /// Nội dung chương từ `/chuong-{n}`. [id] là path `{slug}/chuong-{n}`.
   JsonMap chapterContent(String html, {required String id}) {

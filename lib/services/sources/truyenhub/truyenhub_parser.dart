@@ -70,7 +70,8 @@ class TruyenHubParser {
       'id': id,
       'slug': id,
       'name': name,
-      'cover': _cardCover.firstMatch(block)?.group(1) ??
+      'cover':
+          _cardCover.firstMatch(block)?.group(1) ??
           _cardCover.firstMatch(block)?.group(2) ??
           '',
       'author': _cardAuthor.firstMatch(block) == null
@@ -96,6 +97,7 @@ class TruyenHubParser {
     r'Trạng thái:</b>[^<]*<span[^>]*>(.*?)</span>',
     dotAll: true,
   );
+
   /// `Độ dài: <span class="fw-bold">3764</span> Chương` — có `</span>` giữa
   /// số và chữ "Chương".
   static final RegExp _chapterCountInfo = RegExp(
@@ -122,7 +124,10 @@ class TruyenHubParser {
   /// Chi tiết truyện từ trang `/truyen/{slug}/`.
   JsonMap story(String html, {required String id}) {
     final count = _chapterCountInfo.firstMatch(html);
-    final synopsis = _synopsisBlock.allMatches(html).map((m) => m.group(1)!).toList();
+    final synopsis = _synopsisBlock
+        .allMatches(html)
+        .map((m) => m.group(1)!)
+        .toList();
     return {
       'id': id,
       'slug': id,
@@ -131,7 +136,8 @@ class TruyenHubParser {
           ? ''
           : HtmlText.strip(_authorInfo.firstMatch(html)!.group(1)!),
       'author_id': '',
-      'cover': _detailCover.firstMatch(html)?.group(1) ??
+      'cover':
+          _detailCover.firstMatch(html)?.group(1) ??
           _detailCover.firstMatch(html)?.group(2) ??
           '',
       'status': _group(_statusInfo.firstMatch(html)),
@@ -140,8 +146,9 @@ class TruyenHubParser {
           .map((m) => HtmlText.strip(m.group(2)!))
           .toSet()
           .toList(),
-      'chapters':
-          count == null ? 0 : int.tryParse(count.group(1)!.replaceAll('.', '')) ?? 0,
+      'chapters': count == null
+          ? 0
+          : int.tryParse(count.group(1)!.replaceAll('.', '')) ?? 0,
       'synopsis': synopsis.isEmpty
           ? ''
           : HtmlText.paragraphs(synopsis.last).join('\n'),
@@ -187,9 +194,8 @@ class TruyenHubParser {
     r'id="chapter-content"[^>]*>\s*<article[^>]*>(.*?)</article>',
     dotAll: true,
   );
-  static final RegExp _chapterTitle = RegExp(
-    r'<title>([^<]*)</title>',
-  );
+  static final RegExp _chapterTitle = RegExp(r'<title>([^<]*)</title>');
+
   /// Link điều hướng có `href=.../chuong-N` + `aria-label` (link đọc nhanh
   /// `rd-btn`/liên kết chữ không có `aria-label` nên bị loại tự nhiên).
   static final RegExp _navHref = RegExp(
@@ -250,10 +256,7 @@ class TruyenHubParser {
       }
       final name = HtmlText.strip(m.group(2)!);
       if (name.isEmpty) continue;
-      seen.putIfAbsent(
-        id,
-        () => {'id': id, 'name': name},
-      );
+      seen.putIfAbsent(id, () => {'id': id, 'name': name});
     }
     return seen.values.toList();
   }

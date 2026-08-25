@@ -76,7 +76,8 @@ const NovelSource kTruyenFullWinSource = NovelSource(
 
 NovelBackend _buildTruyenHoan() => TruyenFullBackend(site: kTruyenHoanSite);
 NovelBackend _buildTruyenFull() => TruyenFullBackend(site: kTruyenFullSite);
-NovelBackend _buildTruyenFullWin() => TruyenFullBackend(site: kTruyenFullWinSite);
+NovelBackend _buildTruyenFullWin() =>
+    TruyenFullBackend(site: kTruyenFullWinSite);
 
 /// Client cho site truyenfull. [unwrap] trả **HTML thô**, mỗi hàm tự cào phần
 /// mình cần qua [TruyenFullParser] rồi mới đưa qua mapper.

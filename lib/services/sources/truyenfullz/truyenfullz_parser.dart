@@ -30,9 +30,7 @@ class TruyenFullzParser {
     dotAll: true,
   );
   static final RegExp _gridLink = RegExp(r'/truyen/([^"/]+)');
-  static final RegExp _gridCover = RegExp(
-    r'<img[^>]*src="([^"]+)"',
-  );
+  static final RegExp _gridCover = RegExp(r'<img[^>]*src="([^"]+)"');
   static final RegExp _gridChapter = RegExp(
     r'badge text-bg-secondary[^>]*>\s*(\d+)',
   );
@@ -59,8 +57,12 @@ class TruyenFullzParser {
 
   // ------------------------------------------------- Chi tiết (`/truyen/{slug}`)
 
-  static final RegExp _ogTitle = RegExp(r'<meta property="og:title" content="([^"]+)"');
-  static final RegExp _ogImage = RegExp(r'<meta property="og:image" content="([^"]+)"');
+  static final RegExp _ogTitle = RegExp(
+    r'<meta property="og:title" content="([^"]+)"',
+  );
+  static final RegExp _ogImage = RegExp(
+    r'<meta property="og:image" content="([^"]+)"',
+  );
   static final RegExp _topDesc = RegExp(
     r'<div class="story-detail__top--desc[^"]*"[^>]*>(.*?)</div>',
     dotAll: true,
@@ -76,10 +78,10 @@ class TruyenFullzParser {
   static final RegExp _infoChapters = RegExp(
     r'<strong>Số chương đã ra:</strong>\s*<span>(\d+)</span>',
   );
-  static final RegExp _topViews = RegExp(
-    r'Lượt xem:\s*<b>\s*([\d.,]+)',
+  static final RegExp _topViews = RegExp(r'Lượt xem:\s*<b>\s*([\d.,]+)');
+  static final RegExp _rating = RegExp(
+    r'<span class="ratingValue">([0-9.]+)</span>',
   );
-  static final RegExp _rating = RegExp(r'<span class="ratingValue">([0-9.]+)</span>');
 
   // ------------------------------------------------------ Danh sách chương
 
@@ -94,7 +96,10 @@ class TruyenFullzParser {
   /// Nội dung chương nằm trong `<article>` duy nhất trên trang. Bóc thẳng
   /// article thay vì qua `div.chapter-content` (đầu div có ad `et_ads_chapter_top`
   /// chèn vào, khiến regex bóc đoạn sai).
-  static final RegExp _article = RegExp(r'<article>(.*?)</article>', dotAll: true);
+  static final RegExp _article = RegExp(
+    r'<article>(.*?)</article>',
+    dotAll: true,
+  );
   static final RegExp _paragraph = RegExp(r'<p[^>]*>(.*?)</p>', dotAll: true);
   static final RegExp _navLink = RegExp(
     r'<a[^>]*href="([^"]*)"[^>]*title="(Chương trước|Chương tiếp)"',
@@ -110,7 +115,8 @@ class TruyenFullzParser {
 
   /// Mục danh sách từ khuôn `.story-item` (`/tat-ca`, `/the-loai`).
   List<JsonMap> gridStories(String html) => [
-    for (final block in _gridItem.allMatches(html)) _gridItemOf(block.group(0)!),
+    for (final block in _gridItem.allMatches(html))
+      _gridItemOf(block.group(0)!),
   ];
 
   JsonMap _gridItemOf(String block) {
@@ -131,7 +137,8 @@ class TruyenFullzParser {
 
   /// Mục danh sách từ khuôn `.story-item-list` (`/tim-kiem`) — giàu hơn.
   List<JsonMap> searchStories(String html) => [
-    for (final block in _searchItem.allMatches(html)) _searchItemOf(block.group(0)!),
+    for (final block in _searchItem.allMatches(html))
+      _searchItemOf(block.group(0)!),
   ];
 
   JsonMap _searchItemOf(String block) {
@@ -196,7 +203,8 @@ class TruyenFullzParser {
               _clean(p.group(1)!),
           ];
     final nav = {
-      for (final m in _navLink.allMatches(html)) m.group(2)!: _navId(m.group(1)!),
+      for (final m in _navLink.allMatches(html))
+        m.group(2)!: _navId(m.group(1)!),
     };
     return {
       'id': '',
@@ -233,7 +241,8 @@ class TruyenFullzParser {
     if (start < 0 || end < start) return const [];
     final zone = html.substring(start, end);
     return [
-      for (final m in RegExp(r'/the-loai/([^"]+)').allMatches(zone)) m.group(1)!,
+      for (final m in RegExp(r'/the-loai/([^"]+)').allMatches(zone))
+        m.group(1)!,
     ];
   }
 
@@ -251,7 +260,9 @@ class TruyenFullzParser {
   }
 
   static String _status(String block) {
-    final m = RegExp(r'badge[^>]*>\s*(Hoàn|Đang ra|Mới)\s*</span>').firstMatch(block);
+    final m = RegExp(
+      r'badge[^>]*>\s*(Hoàn|Đang ra|Mới)\s*</span>',
+    ).firstMatch(block);
     return m == null ? '' : m.group(1)!;
   }
 
@@ -260,7 +271,8 @@ class TruyenFullzParser {
     if (desc == null) return '';
     // Synopsis gồm nhiều đoạn `<p>` — ghép lại, bỏ tag, tách dòng theo đoạn.
     final paras = [
-      for (final p in _paragraph.allMatches(desc.group(1)!)) _clean(p.group(1)!),
+      for (final p in _paragraph.allMatches(desc.group(1)!))
+        _clean(p.group(1)!),
     ].where((p) => p.isNotEmpty);
     return paras.join('\n');
   }
@@ -278,13 +290,22 @@ class TruyenFullzParser {
 
   static int _chapterIndex(String html) {
     // Bóc từ title "Tên Chương N - site", không đụng nav prev/next.
-    final t = RegExp(r'<title>(.*?)</title>', dotAll: true).firstMatch(html)?.group(1) ?? '';
-    final m = RegExp(r'(?:Chương|chương)\s*(\d+)').firstMatch(t.replaceAll(RegExp(r'<[^>]+>'), ' '));
+    final t =
+        RegExp(
+          r'<title>(.*?)</title>',
+          dotAll: true,
+        ).firstMatch(html)?.group(1) ??
+        '';
+    final m = RegExp(
+      r'(?:Chương|chương)\s*(\d+)',
+    ).firstMatch(t.replaceAll(RegExp(r'<[^>]+>'), ' '));
     return m == null ? 0 : int.tryParse(m.group(1)!) ?? 0;
   }
 
-  static String _clean(String raw) =>
-      raw.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String _clean(String raw) => raw
+      .replaceAll(RegExp(r'<[^>]+>'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 
   static int _int(String? s) {
     if (s == null) return 0;

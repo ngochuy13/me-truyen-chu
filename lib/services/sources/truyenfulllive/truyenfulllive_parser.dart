@@ -34,9 +34,7 @@ class TruyenFullLiveParser {
   );
   static final RegExp _full = RegExp(r'label-title\s+label-full');
   static final RegExp _new = RegExp(r'label-title\s+label-new');
-  static final RegExp _cover = RegExp(
-    r'data-image="([^"]+)"',
-  );
+  static final RegExp _cover = RegExp(r'data-image="([^"]+)"');
   static final RegExp _latestChapter = RegExp(
     r'</?a[^>]*>(?:(?!</a>).)*?/chuong-(\d+)/',
     dotAll: true,
@@ -53,10 +51,8 @@ class TruyenFullLiveParser {
       final status = _full.hasMatch(card)
           ? 'Hoàn thành'
           : (_new.hasMatch(card) ? 'Đang ra' : '');
-      final latest = int.tryParse(
-            _latestChapter.firstMatch(card)?.group(1) ?? '',
-          ) ??
-          0;
+      final latest =
+          int.tryParse(_latestChapter.firstMatch(card)?.group(1) ?? '') ?? 0;
       out.add({
         'id': slug,
         'slug': slug,
@@ -123,9 +119,7 @@ class TruyenFullLiveParser {
   // --------------------------------------------------------------- Chương
 
   /// Các `<a href=".../{slug}/chuong-{n}/">` trên trang chi tiết.
-  static final RegExp _chapterLink = RegExp(
-    r'/(?:[a-z0-9-]+/)?chuong-(\d+)/',
-  );
+  static final RegExp _chapterLink = RegExp(r'/(?:[a-z0-9-]+/)?chuong-(\d+)/');
 
   List<JsonMap> chapters(String html, {required String bookId}) {
     final out = <JsonMap>[];
@@ -135,7 +129,9 @@ class TruyenFullLiveParser {
       if (n == 0 || !seen.add(n)) continue;
       out.add({'id': '$bookId/chuong-$n', 'name': 'Chương $n', 'index': n});
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 

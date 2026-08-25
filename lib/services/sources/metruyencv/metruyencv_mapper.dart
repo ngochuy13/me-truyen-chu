@@ -162,7 +162,10 @@ class MetruyenCvMapper extends SourceMapper {
     if (creator is! Map) return null;
     final id = Json.text(creator['id']);
     if (id.isEmpty) return null;
-    return Uploader(id: id, name: Json.text(creator['name'], or: 'Ẩn danh'));
+    return Uploader(
+      id: id,
+      name: Json.text(creator['name'], or: 'Ẩn danh'),
+    );
   }
 
   static List<String> _genres(dynamic raw) => (raw is List ? raw : const [])

@@ -60,8 +60,7 @@ class TruyenChuVipBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-    'accept':
-        'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'user-agent':
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
         '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
@@ -89,9 +88,7 @@ class TruyenChuVipBackend extends NovelBackend with SourceHttp {
     final path = category.isNotEmpty
         ? _site.genrePath(category)
         : _site.listPath(sort: filter.sort);
-    final html = await get(path, {
-      if (page > 1) 'page': page,
-    }) as String;
+    final html = await get(path, {if (page > 1) 'page': page}) as String;
     return _map.stories(_parse.stories(html));
   }
 
@@ -106,8 +103,7 @@ class TruyenChuVipBackend extends NovelBackend with SourceHttp {
   }
 
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async =>
-      const [];
+  Future<List<Story>> fetchStoriesByAuthor(String authorId) async => const [];
 
   @override
   Future<Story> fetchStoryDetail(String id) async {
@@ -126,14 +122,13 @@ class TruyenChuVipBackend extends NovelBackend with SourceHttp {
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
     final html = await get(_site.bookPath(bookId), const {}) as String;
     final items = _parse.chapters(html, bookId: bookId)
-      ..sort((a, b) => Json.integer(b['index']).compareTo(Json.integer(a['index'])));
+      ..sort(
+        (a, b) => Json.integer(b['index']).compareTo(Json.integer(a['index'])),
+      );
     final start = (page - 1) * _pageSize;
     final slice = start >= items.length
         ? const <JsonMap>[]
-        : items.sublist(
-            start,
-            (start + _pageSize).clamp(0, items.length),
-          );
+        : items.sublist(start, (start + _pageSize).clamp(0, items.length));
     return _map.chapters(slice);
   }
 
@@ -141,10 +136,7 @@ class TruyenChuVipBackend extends NovelBackend with SourceHttp {
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final html = await get(_site.bookPath(bookId), const {}) as String;
     final items = _parse.chapters(html, bookId: bookId);
-    return _map
-        .chapterNavs(items)
-        .where((e) => e.id.isNotEmpty)
-        .toList()
+    return _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
   }
 

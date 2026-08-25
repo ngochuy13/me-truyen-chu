@@ -47,13 +47,11 @@ class ZtruyenBackend extends NovelBackend with SourceHttp {
   final ZtruyenParser _parse;
   final ZtruyenMapper _map;
 
-  ZtruyenBackend({
-    required ZtruyenSite site,
-    http.Client? client,
-  }) : _site = site,
-       _parse = const ZtruyenParser(),
-       _map = const ZtruyenMapper(),
-       httpClient = client ?? http.Client();
+  ZtruyenBackend({required ZtruyenSite site, http.Client? client})
+    : _site = site,
+      _parse = const ZtruyenParser(),
+      _map = const ZtruyenMapper(),
+      httpClient = client ?? http.Client();
 
   @override
   final http.Client httpClient;
@@ -64,8 +62,7 @@ class ZtruyenBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-    'accept':
-        'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'user-agent':
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
         '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
@@ -99,7 +96,8 @@ class ZtruyenBackend extends NovelBackend with SourceHttp {
       return _map.stories(_parse.stories(html));
     }
     // Home: ?paged={n}.
-    final html = await get('', page <= 1 ? const {} : {'paged': page}) as String;
+    final html =
+        await get('', page <= 1 ? const {} : {'paged': page}) as String;
     return _map.stories(_parse.stories(html));
   }
 
@@ -143,10 +141,7 @@ class ZtruyenBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final items = await _chapterItems(bookId);
-    return _map
-        .chapterNavs(items)
-        .where((e) => e.id.isNotEmpty)
-        .toList()
+    return _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
   }
 

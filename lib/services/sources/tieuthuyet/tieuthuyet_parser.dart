@@ -62,12 +62,17 @@ class TieuthuyetParser {
 
   // ------------------------------------------------------------ Chi tiết
 
-  static final RegExp _title = RegExp(r'<h1 class="title"[^>]*>(.*?)</h1>', dotAll: true);
+  static final RegExp _title = RegExp(
+    r'<h1 class="title"[^>]*>(.*?)</h1>',
+    dotAll: true,
+  );
   static final RegExp _authorAnchor = RegExp(
     r'<a[^>]*itemprop="author"[^>]*href="[^"]*/tac-gia/([^"/]+)"[^>]*>(.*?)</a>',
     dotAll: true,
   );
-  static final RegExp _coverImg = RegExp(r'<img[^>]*itemprop="image"[^>]*src="([^"]+)"');
+  static final RegExp _coverImg = RegExp(
+    r'<img[^>]*itemprop="image"[^>]*src="([^"]+)"',
+  );
   static final RegExp _genreAnchor = RegExp(
     r'<a[^>]*href="[^"]*/the-loai/([a-z0-9-]+)"[^>]*>(.*?)</a>',
     dotAll: true,
@@ -113,6 +118,7 @@ class TieuthuyetParser {
     r'[^>]*class="chapter-link"',
     dotAll: true,
   );
+
   /// Danh sách chương của trang `/{slug}?page_chapter=N` — id `{slug}/chuong-{n}`.
   List<JsonMap> chapters(String html, {required String storyId}) {
     final seen = <int>{};
@@ -149,8 +155,10 @@ class TieuthuyetParser {
     final paragraphs = _paragraphs(html);
     final nav = {
       for (final m in _navButton.allMatches(html))
-        (m.group(1) ?? m.group(4))!:
-            _navId((m.group(2) ?? m.group(3))!, storyId),
+        (m.group(1) ?? m.group(4))!: _navId(
+          (m.group(2) ?? m.group(3))!,
+          storyId,
+        ),
     };
     final name = _chapterTitleFromTag(html);
     return {
@@ -233,8 +241,7 @@ class TieuthuyetParser {
     final raw = json?['content']?.toString() ?? '';
     if (raw.isEmpty) return const [];
     return [
-      for (final p in raw.split(RegExp(r'\r?\n')))
-        _clean(p),
+      for (final p in raw.split(RegExp(r'\r?\n'))) _clean(p),
     ].where((s) => s.isNotEmpty).toList();
   }
 

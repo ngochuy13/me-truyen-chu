@@ -30,6 +30,7 @@ class TruyenDocMoiParser {
     r'FULL|Hoàn thành|Đang cập nhật',
     dotAll: true,
   );
+
   /// Trên card thể loại có "8 chương" / "Hoàn thành".
   static final RegExp _cardChapters = RegExp(
     r'>\s*(\d+)\s*chương\s*<',
@@ -161,7 +162,9 @@ class TruyenDocMoiParser {
     dotAll: true,
   );
   static final RegExp _chapterTitle = RegExp(r'<title>(.*?)</title>');
-  static final RegExp _chapNav = RegExp(r'href="[^"]*/truyen/[a-z0-9-]+/chuong-([0-9]+)/');
+  static final RegExp _chapNav = RegExp(
+    r'href="[^"]*/truyen/[a-z0-9-]+/chuong-([0-9]+)/',
+  );
 
   /// Nội dung chương từ trang `/truyen/{slug}/chuong-{n}/`.
   ///
@@ -192,8 +195,12 @@ class TruyenDocMoiParser {
       seen.add(int.tryParse(m.group(1)!) ?? 0);
     }
     final slug = id.split('/').first;
-    final prev = seen.contains(current - 1) ? '$slug/chuong-${current - 1}' : null;
-    final next = seen.contains(current + 1) ? '$slug/chuong-${current + 1}' : null;
+    final prev = seen.contains(current - 1)
+        ? '$slug/chuong-${current - 1}'
+        : null;
+    final next = seen.contains(current + 1)
+        ? '$slug/chuong-${current + 1}'
+        : null;
     return (prev, next);
   }
 
@@ -228,6 +235,8 @@ class TruyenDocMoiParser {
   static String _group(RegExpMatch? m, {bool multiline = false}) {
     if (m == null) return '';
     final raw = m.group(1) ?? m.group(2) ?? '';
-    return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
+    return multiline
+        ? HtmlText.paragraphs(raw).join('\n')
+        : HtmlText.strip(raw);
   }
 }

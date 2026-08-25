@@ -51,33 +51,35 @@ void main() {
       expect(p?.chapterId, 'c5');
     });
 
-    test('đọc tiếp cùng truyện -> cập nhật chương, đưa lên đầu, không nhân đôi',
-        () async {
-      await prefs.localReadings.record(
-        kTruyenDichFullSource,
-        book: _book('b1'),
-        chapterId: 'c1',
-        chapterIndex: 1,
-      );
-      await prefs.localReadings.record(
-        kTruyenDichFullSource,
-        book: _book('b2'),
-        chapterId: 'c1',
-        chapterIndex: 1,
-      );
-      // Đọc tiếp b1 -> phải nhảy lên đầu với chương mới.
-      await prefs.localReadings.record(
-        kTruyenDichFullSource,
-        book: _book('b1'),
-        chapterId: 'c9',
-        chapterIndex: 9,
-      );
+    test(
+      'đọc tiếp cùng truyện -> cập nhật chương, đưa lên đầu, không nhân đôi',
+      () async {
+        await prefs.localReadings.record(
+          kTruyenDichFullSource,
+          book: _book('b1'),
+          chapterId: 'c1',
+          chapterIndex: 1,
+        );
+        await prefs.localReadings.record(
+          kTruyenDichFullSource,
+          book: _book('b2'),
+          chapterId: 'c1',
+          chapterIndex: 1,
+        );
+        // Đọc tiếp b1 -> phải nhảy lên đầu với chương mới.
+        await prefs.localReadings.record(
+          kTruyenDichFullSource,
+          book: _book('b1'),
+          chapterId: 'c9',
+          chapterIndex: 9,
+        );
 
-      final list = prefs.localReadings.list(kTruyenDichFullSource);
-      expect(list, hasLength(2), reason: 'không được nhân đôi b1');
-      expect(list.first.bookId, 'b1');
-      expect(list.first.chapterIndex, 9);
-    });
+        final list = prefs.localReadings.list(kTruyenDichFullSource);
+        expect(list, hasLength(2), reason: 'không được nhân đôi b1');
+        expect(list.first.bookId, 'b1');
+        expect(list.first.chapterIndex, 9);
+      },
+    );
 
     test('tách theo nguồn — id trùng không lẫn', () async {
       await prefs.localReadings.record(
@@ -180,26 +182,33 @@ void main() {
     });
   });
 
-  test('di chuyển kho cũ (tách theo nguồn) sang kho chung khi khởi động', () async {
-    final legacy = jsonEncode([
-      {
-        'bookId': 'b1',
-        'chapterId': 'c5',
-        'chapterIndex': 5,
-        'updatedAt': '2025-01-01T00:00:00.000',
-        'book': _book('b1', name: 'Cũ').toStore(),
-      },
-    ]);
-    SharedPreferences.setMockInitialValues({
-      'local_readings_${kTruyenDichFullSource.id}': legacy,
-    });
-    final p = await Prefs.load();
+  test(
+    'di chuyển kho cũ (tách theo nguồn) sang kho chung khi khởi động',
+    () async {
+      final legacy = jsonEncode([
+        {
+          'bookId': 'b1',
+          'chapterId': 'c5',
+          'chapterIndex': 5,
+          'updatedAt': '2025-01-01T00:00:00.000',
+          'book': _book('b1', name: 'Cũ').toStore(),
+        },
+      ]);
+      SharedPreferences.setMockInitialValues({
+        'local_readings_${kTruyenDichFullSource.id}': legacy,
+      });
+      final p = await Prefs.load();
 
-    final all = p.localReadings.all();
-    expect(all, hasLength(1));
-    expect(all.first.bookId, 'b1');
-    expect(all.first.source, kTruyenDichFullSource.id, reason: 'phải gắn nguồn');
-  });
+      final all = p.localReadings.all();
+      expect(all, hasLength(1));
+      expect(all.first.bookId, 'b1');
+      expect(
+        all.first.source,
+        kTruyenDichFullSource.id,
+        reason: 'phải gắn nguồn',
+      );
+    },
+  );
 
   group('facade route tiến độ đọc', () {
     /// Nguồn có `readingSync` nhưng chưa đăng nhập thì `trackReading` của

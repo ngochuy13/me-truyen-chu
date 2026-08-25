@@ -131,7 +131,10 @@ void main() {
     );
     expect(cc.name, '10 Năm Bước Lên Phượng Vị Chương 9');
     expect(cc.index, 9);
-    expect(cc.paragraphs, ['Minh Huy nghe thấy có người chống lưng.', '“Đồ phụ hoàng ban cho nó.”']);
+    expect(cc.paragraphs, [
+      'Minh Huy nghe thấy có người chống lưng.',
+      '“Đồ phụ hoàng ban cho nó.”',
+    ]);
     expect(cc.prevId, 'slug/8');
     expect(cc.nextId, 'slug/10');
   });

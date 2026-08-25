@@ -109,8 +109,9 @@ void main() {
     expect(chapters.first.index, 1);
     expect(chapters.first.name, 'Chương 1');
 
-    final content =
-        await backend.fetchChapterContent('am-thanh-tu-trai-tim/chuong-1');
+    final content = await backend.fetchChapterContent(
+      'am-thanh-tu-trai-tim/chuong-1',
+    );
     expect(content.bookId, 'am-thanh-tu-trai-tim');
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('Lumina'));

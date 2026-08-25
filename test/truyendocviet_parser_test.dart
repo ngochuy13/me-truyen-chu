@@ -119,32 +119,45 @@ void main() {
           'arrAuthorBooks': [
             {
               '_id': '3313',
-              'SeoUrl': 'nghe-hieu-chuyen-thu-cung-nha-ta-bien-thanh-vuon-bach-thu',
+              'SeoUrl':
+                  'nghe-hieu-chuyen-thu-cung-nha-ta-bien-thanh-vuon-bach-thu',
               'ContentTitle': 'Nghe Hiểu Chuyện Thú Cưng',
               'Note2': 'NOT_FULL',
               'Thumbnail': '/uploads/a.jpg',
               'ListAuthors': [
-                {'_id': '1', 'ContentTitle': 'Đế Cửu Thiên', 'SeoUrl': 'de-cuu-thien'},
+                {
+                  '_id': '1',
+                  'ContentTitle': 'Đế Cửu Thiên',
+                  'SeoUrl': 'de-cuu-thien',
+                },
               ],
             },
           ],
         },
       });
       final story = map.story(books.single);
-      expect(story.slug, 'nghe-hieu-chuyen-thu-cung-nha-ta-bien-thanh-vuon-bach-thu');
+      expect(
+        story.slug,
+        'nghe-hieu-chuyen-thu-cung-nha-ta-bien-thanh-vuon-bach-thu',
+      );
       expect(story.authorId, 'de-cuu-thien');
     });
   });
 
   group('chương', () {
     test('chapters tạo id `{slug}/{chapterId}` và chỉ mục từ ContentOrder', () {
-      final items = parser.chapters(
-        [
-          {'_id': '4277424', 'ContentTitle': 'Chương 1: Rời nhà', 'ContentOrder': 1},
-          {'_id': '4277425', 'ContentTitle': 'Chương 2: Bán hàng', 'ContentOrder': 2},
-        ],
-        slug: 'bac-phai-dao-mo-but-ky',
-      );
+      final items = parser.chapters([
+        {
+          '_id': '4277424',
+          'ContentTitle': 'Chương 1: Rời nhà',
+          'ContentOrder': 1,
+        },
+        {
+          '_id': '4277425',
+          'ContentTitle': 'Chương 2: Bán hàng',
+          'ContentOrder': 2,
+        },
+      ], slug: 'bac-phai-dao-mo-but-ky');
       final chaps = map.chapters(items);
       expect(chaps.first.id, 'bac-phai-dao-mo-but-ky/4277424');
       expect(chaps.first.index, 1);
@@ -158,7 +171,8 @@ void main() {
             '_id': '4277424',
             'ContentTitle': 'Chương 1: Rời nhà',
             'ContentOrder': 1,
-            'Description': 'Ta ở trong đó suốt bảy năm.\nNgày đầu tiên ra tù.\n',
+            'Description':
+                'Ta ở trong đó suốt bảy năm.\nNgày đầu tiên ra tù.\n',
           },
           'prevChapterInfo': null,
           'nextChapterInfo': {'_id': '4277425', 'ContentOrder': 2},
@@ -170,7 +184,10 @@ void main() {
       );
       expect(cc.bookId, 'bac-phai-dao-mo-but-ky');
       expect(cc.index, 1);
-      expect(cc.paragraphs, ['Ta ở trong đó suốt bảy năm.', 'Ngày đầu tiên ra tù.']);
+      expect(cc.paragraphs, [
+        'Ta ở trong đó suốt bảy năm.',
+        'Ngày đầu tiên ra tù.',
+      ]);
       expect(cc.prevId, isNull);
       expect(cc.nextId, 'bac-phai-dao-mo-but-ky/4277425');
       expect(cc.isLocked, isFalse);
@@ -184,7 +201,8 @@ void main() {
             'ContentTitle': 'Chương 101: Khảo thí',
             'ContentOrder': 101,
             'IsVip': true,
-            'Description': 'Vui lòng đăng nhập để đọc tiếp nội dung chương này.',
+            'Description':
+                'Vui lòng đăng nhập để đọc tiếp nội dung chương này.',
           },
         },
       };

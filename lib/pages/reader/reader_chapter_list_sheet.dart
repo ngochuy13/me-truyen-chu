@@ -21,11 +21,8 @@ Future<String?> showReaderChapterList(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
     ),
-    builder: (_) => _ReaderChapterListSheet(
-      nav: nav,
-      currentId: currentId,
-      theme: theme,
-    ),
+    builder: (_) =>
+        _ReaderChapterListSheet(nav: nav, currentId: currentId, theme: theme),
   );
 }
 
@@ -51,8 +48,9 @@ class _ReaderChapterListSheet extends StatefulWidget {
 
 class _ReaderChapterListSheetState extends State<_ReaderChapterListSheet> {
   late final ScrollController _scroll;
-  late final int _currentIndex =
-      widget.nav.indexWhere((c) => c.id == widget.currentId);
+  late final int _currentIndex = widget.nav.indexWhere(
+    (c) => c.id == widget.currentId,
+  );
 
   @override
   void initState() {
@@ -68,8 +66,7 @@ class _ReaderChapterListSheetState extends State<_ReaderChapterListSheet> {
   void _centerCurrent() {
     if (_currentIndex < 0 || !_scroll.hasClients) return;
     final viewport = _scroll.position.viewportDimension;
-    final target =
-        (_currentIndex + 0.5) * _kRowExtent - viewport / 2;
+    final target = (_currentIndex + 0.5) * _kRowExtent - viewport / 2;
     _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
   }
 

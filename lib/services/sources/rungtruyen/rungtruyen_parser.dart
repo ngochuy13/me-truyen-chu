@@ -30,9 +30,7 @@ class RungTruyenParser {
   static final RegExp _author = RegExp(
     r'class="category-author"[^>]*>\s*<strong>Tác giả:</strong>\s*([^<]+)',
   );
-  static final RegExp _statusLabel = RegExp(
-    r'class="status-label\s+(\w+)"',
-  );
+  static final RegExp _statusLabel = RegExp(r'class="status-label\s+(\w+)"');
 
   List<JsonMap> stories(String html, {required String host}) {
     final out = <JsonMap>[];
@@ -65,9 +63,9 @@ class RungTruyenParser {
 
   /// Ảnh bìa của card — `<img>` nằm trong `.thumbnail-container` của card.
   String _coverIn(String card) {
-    final img = RegExp(r'<img\s+src="([^"]+\/(?:[a-z0-9-]+)\.[a-z]{3,4})"')
-        .firstMatch(card)
-        ?.group(1);
+    final img = RegExp(
+      r'<img\s+src="([^"]+\/(?:[a-z0-9-]+)\.[a-z]{3,4})"',
+    ).firstMatch(card)?.group(1);
     return img ?? '';
   }
 
@@ -145,10 +143,7 @@ class RungTruyenParser {
     final box = _contentBox.firstMatch(html)?.group(1);
     final paragraphs = box == null
         ? const <String>[]
-        : HtmlText
-              .paragraphs(box)
-              .where((p) => p.length > 5)
-              .toList();
+        : HtmlText.paragraphs(box).where((p) => p.length > 5).toList();
     return {
       'id': id,
       'name': '',
@@ -185,7 +180,5 @@ class RungTruyenParser {
       raw == 'complete' ? 'Hoàn thành' : 'Đang ra';
 
   static int _chapterIndex(String id) =>
-      int.tryParse(
-        RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '',
-      ) ?? 0;
+      int.tryParse(RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '') ?? 0;
 }

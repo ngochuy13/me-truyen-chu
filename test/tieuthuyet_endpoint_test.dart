@@ -70,10 +70,10 @@ var contentData = {"content":"\\u0110o\\u1ea1n m\\u1ed9t c\\u1ee7a ch\\u01b0\\u0
       client: MockClient((req) async {
         calls.add(req);
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         final path = req.url.path;
         if (path.contains('/chuong-')) return html(chapterPage);
         if (path == '/ba-nam-sau-khi-roi-xuong-vach-nui' ||
@@ -87,19 +87,28 @@ var contentData = {"content":"\\u0110o\\u1ea1n m\\u1ed9t c\\u1ee7a ch\\u01b0\\u0
 
   tearDown(() => backend.dispose());
 
-  test('fetchStories: GET list theo sort, bóc item danh sách + header AJAX', () async {
-    final stories = await backend.fetchStories(filter: const StoryFilter());
-    expect(stories, hasLength(2));
-    expect(stories.first.id, 'ba-nam-sau-khi-roi-xuong-vach-nui');
-    expect(stories.first.name, 'Ba Năm Sau Khi Rơi Xuống Vách Núi');
-    expect(stories.first.chapterCount, 82);
-    expect(calls.last.url.path, '/danh-sach/truyen-moi');
-    expect(calls.last.headers['x-requested-with'], 'XMLHttpRequest');
-  });
+  test(
+    'fetchStories: GET list theo sort, bóc item danh sách + header AJAX',
+    () async {
+      final stories = await backend.fetchStories(filter: const StoryFilter());
+      expect(stories, hasLength(2));
+      expect(stories.first.id, 'ba-nam-sau-khi-roi-xuong-vach-nui');
+      expect(stories.first.name, 'Ba Năm Sau Khi Rơi Xuống Vách Núi');
+      expect(stories.first.chapterCount, 82);
+      expect(calls.last.url.path, '/danh-sach/truyen-moi');
+      expect(calls.last.headers['x-requested-with'], 'XMLHttpRequest');
+    },
+  );
 
   test('fetchStories: chọn thể loại -> GET /the-loai/{slug}', () async {
     final stories = await backend.fetchStories(
-      filter: const StoryFilter(category: Category(id: 'tien-hiep', name: 'Tiên Hiệp', slug: 'tien-hiep')),
+      filter: const StoryFilter(
+        category: Category(
+          id: 'tien-hiep',
+          name: 'Tiên Hiệp',
+          slug: 'tien-hiep',
+        ),
+      ),
     );
     expect(stories, hasLength(2));
     expect(calls.last.url.path, '/the-loai/tien-hiep');
@@ -113,7 +122,9 @@ var contentData = {"content":"\\u0110o\\u1ea1n m\\u1ed9t c\\u1ee7a ch\\u01b0\\u0
   });
 
   test('fetchStoryDetail: GET /{slug}, bóc chi tiết', () async {
-    final story = await backend.fetchStoryDetail('ba-nam-sau-khi-roi-xuong-vach-nui');
+    final story = await backend.fetchStoryDetail(
+      'ba-nam-sau-khi-roi-xuong-vach-nui',
+    );
     expect(story.name, 'Ba Năm Sau Khi Rơi Xuống Vách Núi');
     expect(story.author, 'Nguyệt Hạ Điệp Ảnh');
     expect(story.authorId, 'nguyet-ha-diep-anh');
@@ -124,7 +135,9 @@ var contentData = {"content":"\\u0110o\\u1ea1n m\\u1ed9t c\\u1ee7a ch\\u01b0\\u0
   });
 
   test('fetchChapters: GET ?page_chapter=N, sắp tăng dần', () async {
-    final chapters = await backend.fetchChapters('ba-nam-sau-khi-roi-xuong-vach-nui');
+    final chapters = await backend.fetchChapters(
+      'ba-nam-sau-khi-roi-xuong-vach-nui',
+    );
     expect(chapters, hasLength(2));
     expect(chapters.first.id, 'ba-nam-sau-khi-roi-xuong-vach-nui/chuong-1');
     expect(chapters.first.index, 1);
@@ -150,7 +163,10 @@ var contentData = {"content":"\\u0110o\\u1ea1n m\\u1ed9t c\\u1ee7a ch\\u01b0\\u0
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
+    );
     await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
     expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);

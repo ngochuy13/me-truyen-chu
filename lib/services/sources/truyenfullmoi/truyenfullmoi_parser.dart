@@ -126,10 +126,9 @@ class TruyenFullMoiParser {
       'name': HtmlText.strip(name.group(1) ?? name.group(2) ?? ''),
       'author': _authorName(info),
       'author_id': _authorLink.firstMatch(html)?.group(1) ?? '',
-      'cover':
-          RegExp(
-            r'<img[^>]+src="([^"]+)"[^>]*itemprop="image"',
-          ).firstMatch(html)?.group(1),
+      'cover': RegExp(
+        r'<img[^>]+src="([^"]+)"[^>]*itemprop="image"',
+      ).firstMatch(html)?.group(1),
       'status': _group(
         RegExp(
           r'Trạng thái:</h3>\s*<span[^>]*>(.*?)</span>',
@@ -149,7 +148,9 @@ class TruyenFullMoiParser {
           .toSet()
           .toList(),
       'rating': _number(
-        RegExp(r'itemprop="ratingValue"[^>]*>([^<]*)<').firstMatch(html)?.group(1),
+        RegExp(
+          r'itemprop="ratingValue"[^>]*>([^<]*)<',
+        ).firstMatch(html)?.group(1),
       ),
       // Tổng số chương chỉ ở thẻ meta description (xem [_metaDescription]).
       'chapters': _number(
@@ -200,17 +201,16 @@ class TruyenFullMoiParser {
     return {
       'id': id,
       'index':
-          int.tryParse(RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '') ??
+          int.tryParse(
+            RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '',
+          ) ??
           0,
       'name': name,
       'next_id': _navId(html, 'next_chap'),
       'prev_id': _navId(html, 'prev_chap'),
       'paragraphs': raw == null
           ? const <String>[]
-          : _withoutTitleLine(
-              HtmlText.paragraphs(_sanitize(raw)),
-              name,
-            ),
+          : _withoutTitleLine(HtmlText.paragraphs(_sanitize(raw)), name),
     };
   }
 
@@ -293,7 +293,9 @@ class TruyenFullMoiParser {
   static String _group(RegExpMatch? m, {bool multiline = false}) {
     if (m == null) return '';
     final raw = m.group(1) ?? '';
-    return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
+    return multiline
+        ? HtmlText.paragraphs(raw).join('\n')
+        : HtmlText.strip(raw);
   }
 
   /// "2.043" / "2,043" đều là 2043; "0.0" (điểm) giữ nguyên phần thập phân.

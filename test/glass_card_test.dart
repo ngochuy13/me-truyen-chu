@@ -71,6 +71,10 @@ void main() {
     );
 
     final heroTop = (hero.gradient! as LinearGradient).colors.first;
-    expect(heroTop, isNot(plain.color), reason: 'hero phải nổi hơn card thường');
+    expect(
+      heroTop,
+      isNot(plain.color),
+      reason: 'hero phải nổi hơn card thường',
+    );
   });
 }

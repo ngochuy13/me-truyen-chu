@@ -180,8 +180,9 @@ class TruyenDocVietBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final items = await _chapters(bookId, 1);
-    final sorted = _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
-      ..sort((a, b) => a.number.compareTo(b.number));
+    final sorted =
+        _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
+          ..sort((a, b) => a.number.compareTo(b.number));
     return sorted;
   }
 

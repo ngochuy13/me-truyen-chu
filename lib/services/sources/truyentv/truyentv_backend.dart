@@ -99,16 +99,10 @@ class TruyenTvBackend extends NovelBackend with SourceHttp {
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    return _stories('tim-kiem', {
-      'tukhoa': q,
-      'page': page,
-    });
+    return _stories('tim-kiem', {'tukhoa': q, 'page': page});
   }
 
-  Future<List<Story>> _stories(
-    String path,
-    Map<String, dynamic> query,
-  ) async {
+  Future<List<Story>> _stories(String path, Map<String, dynamic> query) async {
     final html = await get(path, query) as String;
     return _map.stories(_parse.stories(html));
   }
@@ -136,17 +130,16 @@ class TruyenTvBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
     final items = await _chapterList(bookId);
-    items.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    items.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return _map.chapters(items);
   }
 
   @override
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final items = await _chapterList(bookId);
-    return _map
-        .chapterNavs(items)
-        .where((e) => e.id.isNotEmpty)
-        .toList()
+    return _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
   }
 

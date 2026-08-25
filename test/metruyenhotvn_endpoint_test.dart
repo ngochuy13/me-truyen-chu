@@ -90,12 +90,18 @@ void main() {
           );
         }
         if (req.url.path == '/vuong-tu-xuong-nui-vo-dich-thien-ha') {
-          return http.Response(detailHtml, 200,
-              headers: {'content-type': 'text/html; charset=utf-8'});
+          return http.Response(
+            detailHtml,
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
         }
         if (req.url.path.contains('/chuong-')) {
-          return http.Response(contentHtml, 200,
-              headers: {'content-type': 'text/html; charset=utf-8'});
+          return http.Response(
+            contentHtml,
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
         }
         if (req.url.path.contains('/tim-truyen')) {
           // kết quả tìm kiếm dùng thẻ lưới book-item
@@ -111,8 +117,11 @@ void main() {
             headers: {'content-type': 'text/html; charset=utf-8'},
           );
         }
-        return http.Response(rowHtml, 200,
-            headers: {'content-type': 'text/html; charset=utf-8'});
+        return http.Response(
+          rowHtml,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
       }),
     );
   });
@@ -169,7 +178,10 @@ void main() {
     expect(stories.first.id, 'ken-hau-tuong-sinh');
     expect(stories.first.name, 'Kén Hậu Tướng Sinh');
     expect(stories.first.statusName, 'Hoàn thành'); // class "full"
-    expect(stories.first.poster.url, 'https://img.metruyenhotvn.com/images/k.jpg');
+    expect(
+      stories.first.poster.url,
+      'https://img.metruyenhotvn.com/images/k.jpg',
+    );
   });
 
   test('từ khoá rỗng -> không gọi mạng', () async {
@@ -178,8 +190,13 @@ void main() {
   });
 
   test('chi tiết: tên, tác giả, synopsis, trạng thái', () async {
-    final story = await backend.fetchStoryDetail('vuong-tu-xuong-nui-vo-dich-thien-ha');
-    expect(story.name, 'Vương Tử Xuống Núi, Vô Địch Thiên Hạ - Lâm Phong (FULL)');
+    final story = await backend.fetchStoryDetail(
+      'vuong-tu-xuong-nui-vo-dich-thien-ha',
+    );
+    expect(
+      story.name,
+      'Vương Tử Xuống Núi, Vô Địch Thiên Hạ - Lâm Phong (FULL)',
+    );
     expect(story.author, 'Lâm Phong');
     expect(story.synopsis, 'Một câu chuyện dài về sự vô địch thiên hạ.');
     expect(story.statusName, 'Hoàn thành');
@@ -187,22 +204,32 @@ void main() {
   });
 
   test('danh sách chương qua ajax, id thành {slug}/chuong-{n}', () async {
-    final chapters = await backend.fetchChapters('vuong-tu-xuong-nui-vo-dich-thien-ha');
+    final chapters = await backend.fetchChapters(
+      'vuong-tu-xuong-nui-vo-dich-thien-ha',
+    );
     expect(path(), '/ajax/list-chapter');
-    expect(calls.last.queryParameters, {'story': 'vuong-tu-xuong-nui-vo-dich-thien-ha', 'chapter': '1'});
+    expect(calls.last.queryParameters, {
+      'story': 'vuong-tu-xuong-nui-vo-dich-thien-ha',
+      'chapter': '1',
+    });
     expect(chapters.map((c) => c.index).toList(), [1, 2, 3]);
     expect(chapters.first.id, 'vuong-tu-xuong-nui-vo-dich-thien-ha/chuong-1');
     expect(chapters.first.name, 'Chương 1');
   });
 
   test('nội dung chương giải mã entity HTML', () async {
-    final c = await backend.fetchChapterContent('vuong-tu-xuong-nui-vo-dich-thien-ha/chuong-1');
+    final c = await backend.fetchChapterContent(
+      'vuong-tu-xuong-nui-vo-dich-thien-ha/chuong-1',
+    );
     expect(c.bookId, 'vuong-tu-xuong-nui-vo-dich-thien-ha');
     expect(c.paragraphs, ['“Hứa Phong! Vì sao?”', 'Anh hận tôi sao?']);
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH, không đồng bộ', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
+    );
     await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
     expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);

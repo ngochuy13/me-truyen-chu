@@ -23,7 +23,8 @@ void main() {
   const cover =
       'https://rungtruyen.com/wp-content/uploads/2025/12/hon-sac-du-nghien-scaled.jpg';
 
-  const listPage = '''
+  const listPage =
+      '''
 <div class="category-grid">
 <div class="category-item">
 <div class="thumbnail-container">
@@ -46,7 +47,8 @@ void main() {
 <a href="https://rungtruyen.com/category/tien-hiep/">Tiên Hiệp</a>
 ''';
 
-  const detailPage = '''
+  const detailPage =
+      '''
 <html><head><title>Hôn Sắc Dụ Nghiện</title></head>
 <body>
 <main id="main"><header class="page-header">
@@ -157,7 +159,9 @@ void main() {
   });
 
   test('detail -> chapters -> content', () async {
-    final detail = await backend.fetchStoryDetail('ngon-tinh/hon-sac-du-nghien');
+    final detail = await backend.fetchStoryDetail(
+      'ngon-tinh/hon-sac-du-nghien',
+    );
     expect(detail.name, contains('Hôn Sắc Dụ Nghiện'));
     expect(detail.author, 'Đạm Nguyệt Tân Lương');
     expect(detail.synopsis, contains('Tang Hứa'));
@@ -165,14 +169,21 @@ void main() {
     final chapters = await backend.fetchChapters(detail.id);
     expect(chapters, isNotEmpty);
     expect(chapters.first.index, 5, reason: 'danh sách chương sắp giảm dần');
-    expect(chapters.last.id, contains('/chuong-1-chuyen-nay-chong-co-biet-khong'));
+    expect(
+      chapters.last.id,
+      contains('/chuong-1-chuyen-nay-chong-co-biet-khong'),
+    );
 
-    final content =
-        await backend.fetchChapterContent('ngon-tinh/hon-sac-du-nghien/chuong-1-chuyen-nay-chong-co-biet-khong');
+    final content = await backend.fetchChapterContent(
+      'ngon-tinh/hon-sac-du-nghien/chuong-1-chuyen-nay-chong-co-biet-khong',
+    );
     expect(content.bookId, 'ngon-tinh/hon-sac-du-nghien');
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('Yến Thời Dư'));
-    expect(content.paragraphs, isNot(contains(contains('Facebook'))),
-        reason: 'phần donate/footer bị cắt');
+    expect(
+      content.paragraphs,
+      isNot(contains(contains('Facebook'))),
+      reason: 'phần donate/footer bị cắt',
+    );
   });
 }

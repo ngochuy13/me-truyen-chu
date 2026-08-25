@@ -26,21 +26,18 @@ class TruyenChuFunSite {
   };
 
   /// Slug cho bộ lọc trạng thái; nguồn không có (StatusFilter.all) -> rỗng.
-  static String statusSlug(StatusFilter status) =>
-      _statusSlug[status] ?? '';
+  static String statusSlug(StatusFilter status) => _statusSlug[status] ?? '';
 
   String homePath(int page) => page <= 1 ? '' : 'page/$page/';
 
-  String statusPath(String status, int page) => page <= 1
-      ? 'tinh-trang/$status/'
-      : 'tinh-trang/$status/page/$page/';
+  String statusPath(String status, int page) =>
+      page <= 1 ? 'tinh-trang/$status/' : 'tinh-trang/$status/page/$page/';
 
   /// Trang thể loại — không phân trang.
   String genrePath(String slug) => 'genre/$slug/';
 
-  String authorPath(String slug, int page) => page <= 1
-      ? 'tac-gia/$slug/'
-      : 'tac-gia/$slug/page/$page/';
+  String authorPath(String slug, int page) =>
+      page <= 1 ? 'tac-gia/$slug/' : 'tac-gia/$slug/page/$page/';
 
   /// Trang chi tiết truyện — id là slug. Canonical **không** dấu `/` cuối (có
   /// `/` thì site 301 sang không `/`).

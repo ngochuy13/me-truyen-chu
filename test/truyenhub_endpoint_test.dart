@@ -138,9 +138,15 @@ void main() {
       client: MockClient((req) async {
         const html = {'content-type': 'text/html; charset=utf-8'};
         final p = req.url.path.replaceAll(RegExp(r'/$'), '');
-        if (p == '/danh-sach') return http.Response(listPage, 200, headers: html);
-        if (p == '/huyen-huyen') return http.Response(catPage, 200, headers: html);
-        if (p == '/the-loai') return http.Response(catsPage, 200, headers: html);
+        if (p == '/danh-sach') {
+          return http.Response(listPage, 200, headers: html);
+        }
+        if (p == '/huyen-huyen') {
+          return http.Response(catPage, 200, headers: html);
+        }
+        if (p == '/the-loai') {
+          return http.Response(catsPage, 200, headers: html);
+        }
         if (p == '/truyen/van-co-chi-ton') {
           return http.Response(detailPage, 200, headers: html);
         }

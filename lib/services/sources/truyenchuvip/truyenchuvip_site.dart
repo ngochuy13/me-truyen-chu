@@ -11,11 +11,13 @@ class TruyenChuVipSite {
 
   /// Trang danh sách theo sort. Site chưa có sort riêng — đổ về trang chủ.
   String listPath({required SortOption sort}) => switch (sort) {
-        SortOption.latest || SortOption.newest || SortOption.mostRead ||
-        SortOption.weeklyRead || SortOption.topRated ||
-        SortOption.mostCommented =>
-          '',
-      };
+    SortOption.latest ||
+    SortOption.newest ||
+    SortOption.mostRead ||
+    SortOption.weeklyRead ||
+    SortOption.topRated ||
+    SortOption.mostCommented => '',
+  };
 
   /// Trang thể loại — id là slug. Phân trang `?page`.
   String genrePath(String categoryId) => 'category/$categoryId';
@@ -29,5 +31,6 @@ class TruyenChuVipSite {
 }
 
 /// `truyenchuvip.com`.
-const TruyenChuVipSite kTruyenChuVipSite =
-    TruyenChuVipSite(baseUrl: 'https://truyenchuvip.com');
+const TruyenChuVipSite kTruyenChuVipSite = TruyenChuVipSite(
+  baseUrl: 'https://truyenchuvip.com',
+);

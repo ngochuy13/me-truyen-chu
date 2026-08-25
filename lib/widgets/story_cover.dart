@@ -42,12 +42,7 @@ class StoryCover extends StatelessWidget {
               ]
             : null,
       ),
-      child: AppCover(
-        url: url,
-        width: width,
-        height: height,
-        radius: radius,
-      ),
+      child: AppCover(url: url, width: width, height: height, radius: radius),
     );
   }
 }

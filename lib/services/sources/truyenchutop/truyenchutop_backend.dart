@@ -39,7 +39,8 @@ const NovelSource kTruyenChuTopSource = NovelSource(
   build: _buildTruyenChuTop,
 );
 
-NovelBackend _buildTruyenChuTop() => TruyenChuTopBackend(site: kTruyenChuTopSite);
+NovelBackend _buildTruyenChuTop() =>
+    TruyenChuTopBackend(site: kTruyenChuTopSite);
 
 /// Client `truyenchu.top` — [unwrap] trả HTML thô, parser bóc ra; riêng danh
 /// sách chương dài gọi POST admin-ajax (JSON) rồi đọc `list_chap`.

@@ -51,9 +51,9 @@ class TruyenChuVipParser {
   String _coverBefore(String html, int at) {
     final box = html.lastIndexOf('class="box-image"', at);
     if (box < 0) return '';
-    final img = RegExp(r'<img src="([^"]+)"')
-        .firstMatch(html.substring(box, at))
-        ?.group(1);
+    final img = RegExp(
+      r'<img src="([^"]+)"',
+    ).firstMatch(html.substring(box, at))?.group(1);
     return img ?? '';
   }
 
@@ -63,12 +63,8 @@ class TruyenChuVipParser {
     r'<h1 class="post-title">\s*(.*?)\s*</h1>',
     dotAll: true,
   );
-  static final RegExp _author = RegExp(
-    r'Tác giả:\s*([^<]+?)</span>',
-  );
-  static final RegExp _genre = RegExp(
-    r'Thể loại:\s*([^<]+?)</span>',
-  );
+  static final RegExp _author = RegExp(r'Tác giả:\s*([^<]+?)</span>');
+  static final RegExp _genre = RegExp(r'Thể loại:\s*([^<]+?)</span>');
   static final RegExp _status = RegExp(
     r'<span>Trạng thái:</span>\s*<span class="[^"]*">([^<]+?)</span>',
     dotAll: true,
@@ -91,8 +87,9 @@ class TruyenChuVipParser {
       'name': HtmlText.strip(title.group(1)!),
       'author': HtmlText.strip(_author.firstMatch(html)?.group(1) ?? ''),
       'genres': [
-        for (final g in (HtmlText.strip(_genre.firstMatch(html)?.group(1) ?? '')
-                .split(',')))
+        for (final g in (HtmlText.strip(
+          _genre.firstMatch(html)?.group(1) ?? '',
+        ).split(',')))
           g.trim(),
       ]..removeWhere((g) => g.isEmpty),
       'status': HtmlText.strip(_status.firstMatch(html)?.group(1) ?? ''),
@@ -123,7 +120,9 @@ class TruyenChuVipParser {
         'index': n,
       });
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 
@@ -140,12 +139,16 @@ class TruyenChuVipParser {
   JsonMap chapterContent(String html, {required String id}) {
     final box = _contentBox.firstMatch(html)?.group(1);
     if (box == null) {
-      return {'id': id, 'name': '', 'index': _chapterIndex(id), 'paragraphs': const <String>[]};
+      return {
+        'id': id,
+        'name': '',
+        'index': _chapterIndex(id),
+        'paragraphs': const <String>[],
+      };
     }
-    final paragraphs = HtmlText
-        .paragraphs(box)
-        .where((p) => p.length > 5)
-        .toList();
+    final paragraphs = HtmlText.paragraphs(
+      box,
+    ).where((p) => p.length > 5).toList();
     if (paragraphs.isNotEmpty && paragraphs.first.startsWith('Chương')) {
       paragraphs.removeAt(0);
     }

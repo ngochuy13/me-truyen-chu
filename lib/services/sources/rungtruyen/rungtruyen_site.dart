@@ -15,11 +15,13 @@ class RungTruyenSite {
 
   /// Trang danh sách theo sort. Site chưa có sort riêng — đổ về trang chủ.
   String listPath({required SortOption sort}) => switch (sort) {
-        SortOption.latest || SortOption.newest || SortOption.mostRead ||
-        SortOption.weeklyRead || SortOption.topRated ||
-        SortOption.mostCommented =>
-          '',
-      };
+    SortOption.latest ||
+    SortOption.newest ||
+    SortOption.mostRead ||
+    SortOption.weeklyRead ||
+    SortOption.topRated ||
+    SortOption.mostCommented => '',
+  };
 
   /// Trang thể loại — id là slug genre (`/category/{genre}/`).
   String genrePath(String categoryId) => 'category/$categoryId';
@@ -33,5 +35,6 @@ class RungTruyenSite {
 }
 
 /// `rungtruyen.com` — dùng **http** thay https (TLS lỗi trên trang con).
-const RungTruyenSite kRungTruyenSite =
-    RungTruyenSite(baseUrl: 'http://rungtruyen.com');
+const RungTruyenSite kRungTruyenSite = RungTruyenSite(
+  baseUrl: 'http://rungtruyen.com',
+);

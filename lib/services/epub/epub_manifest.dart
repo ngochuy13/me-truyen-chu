@@ -80,9 +80,7 @@ class EpubManifest {
     for (final c in fresh) {
       final existing = byId[c.id];
       if (existing == null) {
-        chapters.add(
-          EpubChapterEntry(id: c.id, index: c.index, name: c.name),
-        );
+        chapters.add(EpubChapterEntry(id: c.id, index: c.index, name: c.name));
       } else if (c.name.isNotEmpty) {
         existing.name = c.name;
       }

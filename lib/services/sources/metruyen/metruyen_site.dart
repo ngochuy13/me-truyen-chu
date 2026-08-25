@@ -30,4 +30,6 @@ class MetruyenSite {
 }
 
 /// `metruyen.org`.
-const MetruyenSite kMetruyenSite = MetruyenSite(baseUrl: 'https://metruyen.org');
+const MetruyenSite kMetruyenSite = MetruyenSite(
+  baseUrl: 'https://metruyen.org',
+);

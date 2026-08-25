@@ -125,7 +125,8 @@ class DocTruyenVnBackend extends NovelBackend with SourceHttp {
   /// tiếp `?page={n}` (trang vẫn kèm thông tin truyện).
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
-    final html = await get(site.chapterListPath(bookId, page), const {}) as String;
+    final html =
+        await get(site.chapterListPath(bookId, page), const {}) as String;
     return _map.chapters(_parse.chapters(html));
   }
 

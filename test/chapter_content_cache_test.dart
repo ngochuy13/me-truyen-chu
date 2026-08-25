@@ -31,13 +31,20 @@ class _FakeBackend extends NovelBackend {
   }
 
   @override
-  Future<List<Story>> fetchStories({required StoryFilter filter, int page = 1}) async => const [];
+  Future<List<Story>> fetchStories({
+    required StoryFilter filter,
+    int page = 1,
+  }) async => const [];
 
   @override
-  Future<List<Story>> searchStories(String keyword, {int page = 1}) async => const [];
+  Future<List<Story>> searchStories(String keyword, {int page = 1}) async =>
+      const [];
 
   @override
-  Future<List<Story>> fetchRanking({required LeaderboardType type, int page = 1}) async => const [];
+  Future<List<Story>> fetchRanking({
+    required LeaderboardType type,
+    int page = 1,
+  }) async => const [];
 
   @override
   Future<Story> fetchStoryDetail(String id) async => throw UnimplementedError();
@@ -46,10 +53,12 @@ class _FakeBackend extends NovelBackend {
   Future<List<Category>> fetchCategories() async => const [];
 
   @override
-  Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async => const [];
+  Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async =>
+      const [];
 
   @override
-  Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async => const [];
+  Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async =>
+      const [];
 
   @override
   Future<void> login(String email, String password) async {}
@@ -58,13 +67,21 @@ class _FakeBackend extends NovelBackend {
   Future<void> register(String email, String password) async {}
 
   @override
-  void restoreSession({required String token, required String refreshToken, required String userId}) {}
+  void restoreSession({
+    required String token,
+    required String refreshToken,
+    required String userId,
+  }) {}
 
   @override
   Future<AppUser> fetchAccount() async => throw UnimplementedError();
 
   @override
-  Future<void> trackReading(String bookId, String chapterId, int chapterIndex) async {}
+  Future<void> trackReading(
+    String bookId,
+    String chapterId,
+    int chapterIndex,
+  ) async {}
 
   @override
   Future<List<Reading>> fetchReadings({int page = 1}) async => const [];
@@ -94,50 +111,70 @@ class _FakeBackend extends NovelBackend {
 }
 
 void main() {
-  test('fetchChapterContent: lần mở trùng được phục vụ từ cache (0 lần chạm mạng)', () async {
-    final fake = _FakeBackend();
-    final api = MeTruyenApi(
-      source: NovelSource(
-        id: 'fake',
-        label: 'Fake',
-        host: 'fake',
-        description: 'fake',
-        build: () => fake,
-      ),
-    );
-    addTearDown(api.dispose);
+  test(
+    'fetchChapterContent: lần mở trùng được phục vụ từ cache (0 lần chạm mạng)',
+    () async {
+      final fake = _FakeBackend();
+      final api = MeTruyenApi(
+        source: NovelSource(
+          id: 'fake',
+          label: 'Fake',
+          host: 'fake',
+          description: 'fake',
+          build: () => fake,
+        ),
+      );
+      addTearDown(api.dispose);
 
-    final first = await api.fetchChapterContent('ch1');
-    expect(fake.chapterContentCalls, 1, reason: 'lần đầu phải chạm mạng');
+      final first = await api.fetchChapterContent('ch1');
+      expect(fake.chapterContentCalls, 1, reason: 'lần đầu phải chạm mạng');
 
-    // Lần mở trùng: phục vụ từ cache, không gọi network, ~0ms.
-    final sw = Stopwatch()..start();
-    final second = await api.fetchChapterContent('ch1');
-    sw.stop();
+      // Lần mở trùng: phục vụ từ cache, không gọi network, ~0ms.
+      final sw = Stopwatch()..start();
+      final second = await api.fetchChapterContent('ch1');
+      sw.stop();
 
-    expect(fake.chapterContentCalls, 1, reason: 'lần thứ hai không được gọi mạng');
-    expect(identical(first, second), isTrue, reason: 'nên trả đúng instance đã cache');
-    expect(sw.elapsed, lessThan(const Duration(milliseconds: 20)),
-        reason: 'cache hit phải gần 0ms (mạng giả là 40ms)');
-  });
+      expect(
+        fake.chapterContentCalls,
+        1,
+        reason: 'lần thứ hai không được gọi mạng',
+      );
+      expect(
+        identical(first, second),
+        isTrue,
+        reason: 'nên trả đúng instance đã cache',
+      );
+      expect(
+        sw.elapsed,
+        lessThan(const Duration(milliseconds: 20)),
+        reason: 'cache hit phải gần 0ms (mạng giả là 40ms)',
+      );
+    },
+  );
 
-  test('fetchChapterContent: id khác vẫn phải gọi mạng (cache riêng theo id)', () async {
-    final fake = _FakeBackend();
-    final api = MeTruyenApi(
-      source: NovelSource(
-        id: 'fake',
-        label: 'Fake',
-        host: 'fake',
-        description: 'fake',
-        build: () => fake,
-      ),
-    );
-    addTearDown(api.dispose);
+  test(
+    'fetchChapterContent: id khác vẫn phải gọi mạng (cache riêng theo id)',
+    () async {
+      final fake = _FakeBackend();
+      final api = MeTruyenApi(
+        source: NovelSource(
+          id: 'fake',
+          label: 'Fake',
+          host: 'fake',
+          description: 'fake',
+          build: () => fake,
+        ),
+      );
+      addTearDown(api.dispose);
 
-    await api.fetchChapterContent('ch1');
-    await api.fetchChapterContent('ch2');
+      await api.fetchChapterContent('ch1');
+      await api.fetchChapterContent('ch2');
 
-    expect(fake.chapterContentCalls, 2, reason: 'mỗi chương khác nhau cần một lần mạng');
-  });
-
+      expect(
+        fake.chapterContentCalls,
+        2,
+        reason: 'mỗi chương khác nhau cần một lần mạng',
+      );
+    },
+  );
 }

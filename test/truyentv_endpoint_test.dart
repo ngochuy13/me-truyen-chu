@@ -45,8 +45,11 @@ void main() {
       client: MockClient((req) async {
         calls.add(req.url);
         if (req.url.path == '/chapter-list') {
-          return http.Response(chaptersJson, 200,
-              headers: {'content-type': 'application/json; charset=utf-8'});
+          return http.Response(
+            chaptersJson,
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
         }
         return http.Response(
           bookPage,
@@ -113,7 +116,9 @@ void main() {
     calls.clear();
     final chapters = await backend.fetchChapters('den-sang-nguoi-ben-canh');
     expect(path(), '/chapter-list');
-    expect(calls.last.queryParameters, {'comic_slug': 'den-sang-nguoi-ben-canh'});
+    expect(calls.last.queryParameters, {
+      'comic_slug': 'den-sang-nguoi-ben-canh',
+    });
     // Endpoint trả giảm dần; backend phải sắp tăng dần theo số chương.
     expect(chapters.map((c) => c.index).toList(), [1, 2]);
     expect(chapters.first.id, 'den-sang-nguoi-ben-canh/chuong-1');
@@ -121,7 +126,10 @@ void main() {
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH, không đồng bộ', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
+    );
     await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
     expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);

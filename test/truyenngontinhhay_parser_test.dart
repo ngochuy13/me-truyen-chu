@@ -18,7 +18,10 @@ void main() {
       expect(kTruyenNgontinhHaySite.genreBase, 'the-loai');
       expect(kTruyenNgontinhHaySite.authorBase, 'tac-gia');
       expect(kTruyenNgontinhHaySite.searchNeedsPostType, isFalse);
-      expect(kTruyenNgontinhHaySite.pathOf('la-phu-nhan-cua-han'), 'truyen/la-phu-nhan-cua-han/');
+      expect(
+        kTruyenNgontinhHaySite.pathOf('la-phu-nhan-cua-han'),
+        'truyen/la-phu-nhan-cua-han/',
+      );
     });
   });
 
@@ -39,13 +42,18 @@ void main() {
       final story = map.story(parser.stories(html).single);
       expect(story.slug, 'la-phu-nhan-cua-han');
       expect(story.name, 'Là Phu Nhân Của Hắn');
-      expect(story.poster.url, 'https://truyenngontinhhay.net/wp-content/uploads/c.jpg');
+      expect(
+        story.poster.url,
+        'https://truyenngontinhhay.net/wp-content/uploads/c.jpg',
+      );
     });
   });
 
   group('story (chi tiết)', () {
-    test('bóc tên, bìa, tác giả /tac-gia/, thể loại /the-loai/, trạng thái', () {
-      const html = '''
+    test(
+      'bóc tên, bìa, tác giả /tac-gia/, thể loại /the-loai/, trạng thái',
+      () {
+        const html = '''
 <html><head><title>Là Phu Nhân Của Hắn - Truyện Ngôn Tình Hay</title></head>
 <body>
 <div class="profile-manga">
@@ -72,16 +80,22 @@ void main() {
 </div>
 </body></html>
 ''';
-      final story = map.story(parser.story(html, fallbackId: 'la-phu-nhan-cua-han'));
+        final story = map.story(
+          parser.story(html, fallbackId: 'la-phu-nhan-cua-han'),
+        );
 
-      expect(story.name, 'Là Phu Nhân Của Hắn');
-      expect(story.author, 'Trúc Ngọc');
-      expect(story.authorId, 'truc-ngoc');
-      expect(story.genres, ['Ngôn Tình', 'Cưỡng Sủng']);
-      // 'Completed' -> chuẩn hoá sang app.
-      expect(story.statusName, 'Hoàn thành');
-      expect(story.poster.url, 'https://truyenngontinhhay.net/wp-content/uploads/cover.jpg');
-    });
+        expect(story.name, 'Là Phu Nhân Của Hắn');
+        expect(story.author, 'Trúc Ngọc');
+        expect(story.authorId, 'truc-ngoc');
+        expect(story.genres, ['Ngôn Tình', 'Cưỡng Sủng']);
+        // 'Completed' -> chuẩn hoá sang app.
+        expect(story.statusName, 'Hoàn thành');
+        expect(
+          story.poster.url,
+          'https://truyenngontinhhay.net/wp-content/uploads/cover.jpg',
+        );
+      },
+    );
 
     test('trang lạ (soft 404) -> rỗng, không ném', () {
       const html = '<html><body><p>Trống.</p></body></html>';
@@ -97,7 +111,9 @@ void main() {
   <li class="wp-manga-chapter"><a href="https://truyenngontinhhay.net/truyen/la-phu-nhan-cua-han/chuong-1-khoi-dau/">Chương 1: Khởi đầu</a></li>
 </ul>
 ''';
-      final chaps = map.chapters(parser.chapters(html, storyId: 'la-phu-nhan-cua-han'));
+      final chaps = map.chapters(
+        parser.chapters(html, storyId: 'la-phu-nhan-cua-han'),
+      );
       expect(chaps.first.id, 'la-phu-nhan-cua-han/chuong-1-khoi-dau');
       expect(chaps.first.index, 1);
       expect(chaps.last.id, 'la-phu-nhan-cua-han/chuong-2-duyen-phan');
@@ -122,7 +138,10 @@ void main() {
 ''';
       final raw = parser.chapterContent(html, storyId: 'la-phu-nhan-cua-han')
         ..['id'] = 'la-phu-nhan-cua-han/chuong-1-khoi-dau';
-      final cc = map.chapterContent(raw, fallbackId: 'la-phu-nhan-cua-han/chuong-1-khoi-dau');
+      final cc = map.chapterContent(
+        raw,
+        fallbackId: 'la-phu-nhan-cua-han/chuong-1-khoi-dau',
+      );
 
       expect(cc.bookId, 'la-phu-nhan-cua-han');
       expect(cc.name, 'Chương 1: Khởi đầu');

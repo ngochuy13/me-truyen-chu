@@ -8,7 +8,11 @@ class ActiveFilterChip extends StatelessWidget {
   final String label;
   final VoidCallback onClear;
 
-  const ActiveFilterChip({super.key, required this.label, required this.onClear});
+  const ActiveFilterChip({
+    super.key,
+    required this.label,
+    required this.onClear,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,11 @@ class ActiveFilterChip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.close_rounded, size: 13, color: palette.accentOnSurface),
+              Icon(
+                Icons.close_rounded,
+                size: 13,
+                color: palette.accentOnSurface,
+              ),
             ],
           ),
         ),

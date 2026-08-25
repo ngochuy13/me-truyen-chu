@@ -303,7 +303,10 @@ class HomeFeedView extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Không tải thêm được. ', style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              'Không tải thêm được. ',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             TextButton(onPressed: onRetryFooter, child: const Text('Thử lại')),
           ],
         ),

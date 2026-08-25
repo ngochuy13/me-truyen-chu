@@ -24,13 +24,11 @@ class TruyenYySite {
       : 'the-loai-khac/truyen-moi-cap-nhat/page/$page/';
 
   /// Trang thể loại `/tag/{slug}/` — phân trang WP chuẩn.
-  String tagPath(String slug, int page) => page <= 1
-      ? 'tag/$slug/'
-      : 'tag/$slug/page/$page/';
+  String tagPath(String slug, int page) =>
+      page <= 1 ? 'tag/$slug/' : 'tag/$slug/page/$page/';
 
-  String authorPath(String slug, int page) => page <= 1
-      ? 'tac-gia/$slug/'
-      : 'tac-gia/$slug/page/$page/';
+  String authorPath(String slug, int page) =>
+      page <= 1 ? 'tac-gia/$slug/' : 'tac-gia/$slug/page/$page/';
 
   /// Trang chi tiết truyện — id là slug.
   String bookPath(String slug) => 'tieu-thuyet/$slug/';

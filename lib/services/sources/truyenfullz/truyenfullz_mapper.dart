@@ -88,5 +88,6 @@ class TruyenFullzMapper extends SourceMapper {
   }
 
   /// Site chấm trên thang 10 → app dùng thang 5.
-  static double _score(JsonMap json) => (Json.integer(json['rating']) / 2).clamp(0, 5).toDouble();
+  static double _score(JsonMap json) =>
+      (Json.integer(json['rating']) / 2).clamp(0, 5).toDouble();
 }

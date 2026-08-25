@@ -7,19 +7,19 @@ import 'package:metruyen_moi/services/api_types.dart';
 import 'package:metruyen_moi/services/feed_cache.dart';
 
 Story _story(String id, {String? name}) => Story(
-      id: id,
-      name: name ?? 'Truyện $id',
-      slug: 'truyen-$id',
-      synopsis: 'Tóm tắt',
-      author: 'Tác giả',
-      statusName: 'Đang cập nhật',
-      latestIndex: 3,
-      poster: Poster(url: 'https://cdn/cover-$id.jpg'),
-      newChapAt: DateTime(2026, 1, 1),
-      viewCount: 100,
-      reviewScore: 4.5,
-      chapterCount: 10,
-    );
+  id: id,
+  name: name ?? 'Truyện $id',
+  slug: 'truyen-$id',
+  synopsis: 'Tóm tắt',
+  author: 'Tác giả',
+  statusName: 'Đang cập nhật',
+  latestIndex: 3,
+  poster: Poster(url: 'https://cdn/cover-$id.jpg'),
+  newChapAt: DateTime(2026, 1, 1),
+  viewCount: 100,
+  reviewScore: 4.5,
+  chapterCount: 10,
+);
 
 void main() {
   late Directory tmp;

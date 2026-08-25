@@ -99,10 +99,7 @@ class HangTruyenChuBackend extends NovelBackend with SourceHttp {
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    final html = await get(_site.listPath, {
-      'keyword': q,
-      'page': page,
-    });
+    final html = await get(_site.listPath, {'keyword': q, 'page': page});
     return _map.stories(_parse.stories(html as String));
   }
 
@@ -144,10 +141,8 @@ class HangTruyenChuBackend extends NovelBackend with SourceHttp {
     final parts = id.split('/');
     final bookId = parts.first;
     final n = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-    final html =
-        await get(_site.chapterPath(bookId, n), const {}) as String;
-    final json = _parse.chapterContent(html, storyId: bookId)
-      ..['id'] = id;
+    final html = await get(_site.chapterPath(bookId, n), const {}) as String;
+    final json = _parse.chapterContent(html, storyId: bookId)..['id'] = id;
     if (json['paragraphs'].isEmpty) {
       throw const ApiException('Không đọc được nội dung chương.');
     }

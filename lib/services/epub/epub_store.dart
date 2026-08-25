@@ -52,7 +52,11 @@ class EpubStore {
           cover = f.content;
         }
       }
-      return LoadedEpub(manifest: manifest, chapters: chapters, coverBytes: cover);
+      return LoadedEpub(
+        manifest: manifest,
+        chapters: chapters,
+        coverBytes: cover,
+      );
     } catch (_) {
       // File hỏng -> coi như chưa có, sẽ dựng lại từ đầu.
       return null;
@@ -108,7 +112,9 @@ class EpubStore {
         .replaceAll(RegExp(r'[\\/:*?"<>|\r\n\t]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-    final capped = cleaned.length > 120 ? cleaned.substring(0, 120).trim() : cleaned;
+    final capped = cleaned.length > 120
+        ? cleaned.substring(0, 120).trim()
+        : cleaned;
     return capped.isEmpty ? 'truyen' : capped;
   }
 }

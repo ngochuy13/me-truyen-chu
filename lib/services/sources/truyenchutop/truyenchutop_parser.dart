@@ -110,9 +110,7 @@ class TruyenChuTopParser {
     r'<h3 class="title"[^>]*itemprop="name"[^>]*>(.*?)</h3>',
     dotAll: true,
   );
-  static final RegExp _postId = RegExp(
-    r'id="id_post"[^>]*value="(\d+)"',
-  );
+  static final RegExp _postId = RegExp(r'id="id_post"[^>]*value="(\d+)"');
   static final RegExp _authorInfo = RegExp(
     r'Tác giả:</h3>\s*<a[^>]*itemprop="author"[^>]*>(.*?)</a>',
     dotAll: true,
@@ -262,6 +260,8 @@ class TruyenChuTopParser {
   static String _group(RegExpMatch? m, {bool multiline = false}) {
     if (m == null) return '';
     final raw = m.group(1) ?? '';
-    return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
+    return multiline
+        ? HtmlText.paragraphs(raw).join('\n')
+        : HtmlText.strip(raw);
   }
 }

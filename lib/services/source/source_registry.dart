@@ -7,15 +7,21 @@ import '../sources/truyendoc/truyendoc_backend.dart';
 import '../sources/truyendocviet/truyendocviet_backend.dart';
 import '../sources/truyenfullz/truyenfullz_backend.dart';
 import '../sources/truyentv/truyentv_backend.dart';
-import '../sources/truyendichfree/truyendichfree_source.dart' show kTruyenDichFreeSource;
-import '../sources/truyenchu_net/truyenchu_net_source.dart' show kTruyenChuNetSource;
-import '../sources/truyenngontinhhay/truyenngontinhhay_source.dart' show kTruyenNgontinhHaySource;
+import '../sources/truyendichfree/truyendichfree_source.dart'
+    show kTruyenDichFreeSource;
+import '../sources/truyenchu_net/truyenchu_net_source.dart'
+    show kTruyenChuNetSource;
+import '../sources/truyenngontinhhay/truyenngontinhhay_source.dart'
+    show kTruyenNgontinhHaySource;
 import '../sources/mtruyen/mtruyen_backend.dart' show kMtruyenSource;
 import '../sources/tieuthuyet/tieuthuyet_backend.dart' show kTieuthuyetSource;
-import '../sources/truyenchufun/truyenchufun_backend.dart' show kTruyenChuFunSource;
+import '../sources/truyenchufun/truyenchufun_backend.dart'
+    show kTruyenChuFunSource;
 import '../sources/truyenmoiaz/truyenmoiaz_backend.dart' show kTruyenMoaZSource;
-import '../sources/truyenfullmoi/truyenfullmoi_backend.dart' show kTruyenFullMoiSource;
-import '../sources/metruyenhotvn/metruyenhotvn_backend.dart' show kMetruyenHotVNSource;
+import '../sources/truyenfullmoi/truyenfullmoi_backend.dart'
+    show kTruyenFullMoiSource;
+import '../sources/metruyenhotvn/metruyenhotvn_backend.dart'
+    show kMetruyenHotVNSource;
 import '../sources/yeutruyen/yeutruyen_backend.dart' show kYeuTruyenSource;
 import '../sources/sautruyen/sautruyen_backend.dart' show kSauTruyenSource;
 import '../sources/truyenmoi/truyenmoi_backend.dart' show kTruyenMoiSource;
@@ -29,12 +35,10 @@ import '../sources/truyenhaynhat/truyenhaynhat_source.dart'
     show kTruyenHayNhatSource;
 import '../sources/truyenchuvip/truyenchuvip_backend.dart'
     show kTruyenChuVipSource;
-import '../sources/rungtruyen/rungtruyen_backend.dart'
-    show kRungTruyenSource;
+import '../sources/rungtruyen/rungtruyen_backend.dart' show kRungTruyenSource;
 import '../sources/truyenkimdung/truyenkimdung_backend.dart'
     show kTruyenKimDungSource;
-import '../sources/metruyen/metruyen_backend.dart'
-    show kMetruyenSource;
+import '../sources/metruyen/metruyen_backend.dart' show kMetruyenSource;
 import '../sources/truyenyy/truyenyy_backend.dart' show kTruyenYySource;
 import '../sources/truyenchutop/truyenchutop_backend.dart'
     show kTruyenChuTopSource;

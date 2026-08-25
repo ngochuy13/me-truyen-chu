@@ -36,8 +36,7 @@ class TruyenMoaZParser {
   static final RegExp _cardCover = RegExp(r'<img[^>]*src="([^"]+)"');
 
   List<JsonMap> stories(String html) => [
-    for (final m in _card.allMatches(html))
-      _storyItemOf(m.group(0)!),
+    for (final m in _card.allMatches(html)) _storyItemOf(m.group(0)!),
   ];
 
   JsonMap _storyItemOf(String block) {
@@ -88,8 +87,7 @@ class TruyenMoaZParser {
       if (name.isNotEmpty) genres.add(name);
     }
     final metas = [
-      for (final m in _metaValue.allMatches(html))
-        _clean(m.group(1)!),
+      for (final m in _metaValue.allMatches(html)) _clean(m.group(1)!),
     ].where((s) => s.isNotEmpty).toList();
     return {
       'id': fallbackId,
@@ -152,8 +150,10 @@ class TruyenMoaZParser {
           ].where((s) => s.isNotEmpty).toList();
     final nav = {
       for (final m in _navBtn.allMatches(html))
-        (m.group(1)!.startsWith('btnPrev') ? 'prev_chap' : 'next_chap'):
-            _navId(m.group(2)!, storyId),
+        (m.group(1)!.startsWith('btnPrev') ? 'prev_chap' : 'next_chap'): _navId(
+          m.group(2)!,
+          storyId,
+        ),
     };
     return {
       'id': '',
@@ -197,8 +197,9 @@ class TruyenMoaZParser {
     final m = _titleTag.firstMatch(html);
     if (m == null) return '';
     // "... - Chương {n}: Tiêu đề | Tên Site".
-    final body =
-        HtmlText.strip(m.group(1)!.split(RegExp(r'\s*\|\s*')).first.trim());
+    final body = HtmlText.strip(
+      m.group(1)!.split(RegExp(r'\s*\|\s*')).first.trim(),
+    );
     final i = body.indexOf(RegExp(r'Chương\s'));
     return i < 0 ? body : body.substring(i);
   }

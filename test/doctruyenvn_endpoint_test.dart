@@ -70,13 +70,17 @@ void main() {
   // Trang chương `?page=N` — vẫn kèm thông tin truyện, mang cửa sổ chương tiếp
   // theo. Dựng cửa sổ 20 chương theo trang bằng helper.
   String detailPageN(int page, int first) {
-    final buf = StringBuffer('<html><body><h1 class="h3 fw-bold mb-3">Lộc đỉnh ký</h1>'
-        '<div class="row row-cols-1 row-cols-sm-2 g-2">');
+    final buf = StringBuffer(
+      '<html><body><h1 class="h3 fw-bold mb-3">Lộc đỉnh ký</h1>'
+      '<div class="row row-cols-1 row-cols-sm-2 g-2">',
+    );
     for (var n = first; n < first + 20 && n <= 51; n++) {
-      buf.write('<div class="col"><a href="https://doctruyenvn.com/loc-dinh-ky/chuong-$n"'
-          ' class="text-decoration-none text-dark d-block p-2 border-bottom border-light '
-          'text-truncate-1 hover-chapter"><i class="bi bi-chevron-right text-muted me-1 small"></i> '
-          'Chương $n: Hồi ${n - 1} </a></div>');
+      buf.write(
+        '<div class="col"><a href="https://doctruyenvn.com/loc-dinh-ky/chuong-$n"'
+        ' class="text-decoration-none text-dark d-block p-2 border-bottom border-light '
+        'text-truncate-1 hover-chapter"><i class="bi bi-chevron-right text-muted me-1 small"></i> '
+        'Chương $n: Hồi ${n - 1} </a></div>',
+      );
     }
     buf.write('</div><div id="storyDescription">...</div></body></html>');
     return buf.toString();
@@ -140,7 +144,11 @@ void main() {
 
     final cat = await backend.fetchStories(
       filter: StoryFilter(
-        category: const Category(id: 'ngon-tinh', name: 'Ngôn Tình', slug: 'ngon-tinh'),
+        category: const Category(
+          id: 'ngon-tinh',
+          name: 'Ngôn Tình',
+          slug: 'ngon-tinh',
+        ),
       ),
     );
     expect(cat.first.name, contains('Trọng Sinh'));

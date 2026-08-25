@@ -41,17 +41,26 @@ void main() {
       expect(first.id, 'dao-hai-tu-tien');
       expect(first.slug, 'dao-hai-tu-tien');
       expect(first.name, 'Đạo Hải Tự Tiên');
-      expect(first.poster.url, 'https://truyenchu.net/wp-content/uploads/a.jpg');
+      expect(
+        first.poster.url,
+        'https://truyenchu.net/wp-content/uploads/a.jpg',
+      );
 
       // Item không ảnh -> rơi về tấm ảnh đầu tiên (không ném).
       final second = map.story(stories[1]);
       expect(second.slug, 'thuong-cung');
-      expect(second.poster.url, 'https://truyenchu.net/wp-content/uploads/a.jpg');
+      expect(
+        second.poster.url,
+        'https://truyenchu.net/wp-content/uploads/a.jpg',
+      );
     });
 
     test('tìm kiếm không cần post_type (searchNeedsPostType=false)', () {
       expect(kTruyenChuNetSite.searchNeedsPostType, isFalse);
-      expect(kTruyenChuNetSite.pathOf('dao-hai-tu-tien'), 'truyen/dao-hai-tu-tien/');
+      expect(
+        kTruyenChuNetSite.pathOf('dao-hai-tu-tien'),
+        'truyen/dao-hai-tu-tien/',
+      );
     });
   });
 
@@ -96,7 +105,10 @@ void main() {
       // Status chữ tiếng Anh -> chuẩn hoá sang app.
       expect(story.statusName, 'Đang ra');
       expect(story.synopsis, 'Đây là tóm tắt truyện, kể về một kiếm tu.');
-      expect(story.poster.url, 'https://truyenchu.net/wp-content/uploads/cover.jpg');
+      expect(
+        story.poster.url,
+        'https://truyenchu.net/wp-content/uploads/cover.jpg',
+      );
     });
 
     test('trang lạ (soft 404) -> rỗng, không ném', () {
@@ -116,7 +128,9 @@ void main() {
   <li class="wp-manga-chapter"><a href="https://truyenchu.net/truyen/dao-hai-tu-tien/chuong-1-khoi-dau/">Chương 1: Khởi đầu</a></li>
 </ul>
 ''';
-      final chaps = map.chapters(parser.chapters(html, storyId: 'dao-hai-tu-tien'));
+      final chaps = map.chapters(
+        parser.chapters(html, storyId: 'dao-hai-tu-tien'),
+      );
       expect(chaps, hasLength(3));
       expect(chaps.first.id, 'dao-hai-tu-tien/chuong-1-khoi-dau');
       expect(chaps.first.index, 1);
@@ -147,7 +161,10 @@ void main() {
 ''';
       final raw = parser.chapterContent(html, storyId: 'dao-hai-tu-tien')
         ..['id'] = 'dao-hai-tu-tien/chuong-2-hoa';
-      final cc = map.chapterContent(raw, fallbackId: 'dao-hai-tu-tien/chuong-2-hoa');
+      final cc = map.chapterContent(
+        raw,
+        fallbackId: 'dao-hai-tu-tien/chuong-2-hoa',
+      );
 
       expect(cc.bookId, 'dao-hai-tu-tien');
       expect(cc.name, 'Chương 2: Hoa');

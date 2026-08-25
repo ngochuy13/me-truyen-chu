@@ -85,10 +85,10 @@ void main() {
       client: MockClient((req) async {
         calls.add(req.url);
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         final path = req.url.path;
         if (path.startsWith('/chapter/')) return html(chapterPage);
         if (path.startsWith('/truyen/')) return html(detailPage);
@@ -117,19 +117,22 @@ void main() {
     expect(calls.last.path, '/genre/dam-my/');
   });
 
-  test('fetchStories: chọn trạng thái -> /tinh-trang/{slug}/ phân trang', () async {
-    await backend.fetchStories(
-      filter: const StoryFilter(status: StatusFilter.updating),
-      page: 2,
-    );
-    expect(calls.last.path, '/tinh-trang/dang-ra/page/2/');
+  test(
+    'fetchStories: chọn trạng thái -> /tinh-trang/{slug}/ phân trang',
+    () async {
+      await backend.fetchStories(
+        filter: const StoryFilter(status: StatusFilter.updating),
+        page: 2,
+      );
+      expect(calls.last.path, '/tinh-trang/dang-ra/page/2/');
 
-    calls.clear();
-    await backend.fetchStories(
-      filter: const StoryFilter(status: StatusFilter.completed),
-    );
-    expect(calls.last.path, '/tinh-trang/hoan-thanh/');
-  });
+      calls.clear();
+      await backend.fetchStories(
+        filter: const StoryFilter(status: StatusFilter.completed),
+      );
+      expect(calls.last.path, '/tinh-trang/hoan-thanh/');
+    },
+  );
 
   test('fetchCategories: bóc menu thể loại từ trang chủ', () async {
     final cats = await backend.fetchCategories();
@@ -193,12 +196,12 @@ void main() {
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
-    await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
-    expect(
-      await backend.fetchRanking(type: LeaderboardType.overall),
-      isEmpty,
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
     );
+    await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
+    expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);
     expect(await backend.fetchBookProgress('long-son'), isNull);
     expect(calls, isEmpty); // không cái nào chạm mạng

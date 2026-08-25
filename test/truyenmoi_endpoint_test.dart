@@ -20,7 +20,8 @@ void main() {
   final calls = <http.Request>[];
 
   const cover = 'https://img.example.com/cover.webp';
-  const listHtml = '''
+  const listHtml =
+      '''
 <html><head><title>Đọc truyện - Truyện Mới</title></head>
 <body>
 <nav>

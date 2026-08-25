@@ -67,8 +67,9 @@ void main() {
       client: MockClient((req) async {
         calls.add(req.url);
         if (req.url.path.contains('/api/trpc/chapter.listByStory')) {
-          final input =
-              jsonDecode(Uri.decodeQueryComponent(req.url.queryParameters['input']!));
+          final input = jsonDecode(
+            Uri.decodeQueryComponent(req.url.queryParameters['input']!),
+          );
           final page = (input['json'] as Map)['page'] as int;
           final start = (page - 1) * 200;
           return http.Response(
@@ -77,8 +78,16 @@ void main() {
                 'data': {
                   'json': {
                     'items': [
-                      {'slug': 'chuong-${start + 1}', 'title': 'Chương ${start + 1}', 'index': start + 1},
-                      {'slug': 'chuong-${start + 2}', 'title': 'Chương ${start + 2}', 'index': start + 2},
+                      {
+                        'slug': 'chuong-${start + 1}',
+                        'title': 'Chương ${start + 1}',
+                        'index': start + 1,
+                      },
+                      {
+                        'slug': 'chuong-${start + 2}',
+                        'title': 'Chương ${start + 2}',
+                        'index': start + 2,
+                      },
                     ],
                   },
                 },
@@ -93,15 +102,24 @@ void main() {
             req.url.path.contains('/tim-kiem') ||
             req.url.path == '/' ||
             req.url.path == '') {
-          return http.Response(listPage, 200,
-              headers: {'content-type': 'text/html; charset=utf-8'});
+          return http.Response(
+            listPage,
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
         }
         if (req.url.path.contains('/chuong-')) {
-          return http.Response(contentPage, 200,
-              headers: {'content-type': 'text/html; charset=utf-8'});
+          return http.Response(
+            contentPage,
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
         }
-        return http.Response(detailPage, 200,
-            headers: {'content-type': 'text/html; charset=utf-8'});
+        return http.Response(
+          detailPage,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
       }),
     );
   });
@@ -110,35 +128,38 @@ void main() {
 
   String path() => calls.last.path;
 
-  test('danh sách: sort thành query param, thể loại -> /the-loai/{slug}', () async {
-    await backend.fetchStories(filter: const StoryFilter());
-    expect(path(), '/tat-ca');
-    expect(calls.last.queryParameters['sort'], 'updated');
+  test(
+    'danh sách: sort thành query param, thể loại -> /the-loai/{slug}',
+    () async {
+      await backend.fetchStories(filter: const StoryFilter());
+      expect(path(), '/tat-ca');
+      expect(calls.last.queryParameters['sort'], 'updated');
 
-    calls.clear();
-    await backend.fetchStories(
-      filter: const StoryFilter(
-        sort: SortOption.mostRead,
-        status: StatusFilter.completed,
-      ),
-      page: 2,
-    );
-    expect(path(), '/tat-ca');
-    expect(calls.last.queryParameters, {
-      'sort': 'views',
-      'page': '2',
-      'status': 'completed',
-    });
+      calls.clear();
+      await backend.fetchStories(
+        filter: const StoryFilter(
+          sort: SortOption.mostRead,
+          status: StatusFilter.completed,
+        ),
+        page: 2,
+      );
+      expect(path(), '/tat-ca');
+      expect(calls.last.queryParameters, {
+        'sort': 'views',
+        'page': '2',
+        'status': 'completed',
+      });
 
-    calls.clear();
-    await backend.fetchStories(
-      filter: const StoryFilter(
-        category: Category(id: 'huyen-huyen', name: 'Huyền Huyễn', slug: ''),
-      ),
-    );
-    expect(path(), '/the-loai/huyen-huyen');
-    expect(calls.last.queryParameters['sort'], 'updated');
-  });
+      calls.clear();
+      await backend.fetchStories(
+        filter: const StoryFilter(
+          category: Category(id: 'huyen-huyen', name: 'Huyền Huyễn', slug: ''),
+        ),
+      );
+      expect(path(), '/the-loai/huyen-huyen');
+      expect(calls.last.queryParameters['sort'], 'updated');
+    },
+  );
 
   test('parse đúng từng trường của thẻ truyện', () async {
     final stories = await backend.fetchStories(filter: const StoryFilter());
@@ -175,9 +196,12 @@ void main() {
   test('danh sách chương qua tRPC, id thành {slug}/chuong-{n}', () async {
     final chapters = await backend.fetchChapters('tiengao-than-thoai');
     // Lần gọi tRPC phải có — trước nó là gọi chi tiết để lấy storyId.
-    final trpc = calls.firstWhere((u) => u.path.contains('/api/trpc/chapter.listByStory'));
-    final input =
-        jsonDecode(Uri.decodeQueryComponent(trpc.queryParameters['input']!));
+    final trpc = calls.firstWhere(
+      (u) => u.path.contains('/api/trpc/chapter.listByStory'),
+    );
+    final input = jsonDecode(
+      Uri.decodeQueryComponent(trpc.queryParameters['input']!),
+    );
     expect((input['json'] as Map)['storyId'], 8718);
     expect(chapters.map((c) => c.index).toList(), [1, 2]);
     expect(chapters.first.id, 'tiengao-than-thoai/chuong-1');
@@ -191,7 +215,10 @@ void main() {
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH, không đồng bộ', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
+    );
     await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
     expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);

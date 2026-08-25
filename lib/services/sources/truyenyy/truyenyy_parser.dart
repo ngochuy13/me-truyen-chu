@@ -111,17 +111,17 @@ class TruyenYyParser {
           ? ''
           : HtmlText.strip(_authorName(author.group(2)!)),
       'author_id': author?.group(1) ?? '',
-      'cover':
-          RegExp(r'<img[^>]+src="([^"]+)"[^>]*class="[^"]*cover"')
-              .firstMatch(html)
-              ?.group(1),
+      'cover': RegExp(
+        r'<img[^>]+src="([^"]+)"[^>]*class="[^"]*cover"',
+      ).firstMatch(html)?.group(1),
       'status': _group(_status.firstMatch(info)),
       'genres': _genre
           .allMatches(info)
           .map((m) => HtmlText.strip(m.group(1)!))
           .toSet()
           .toList(),
-      'chapters': int.tryParse(_chapterCount.firstMatch(info)?.group(1) ?? '') ?? 0,
+      'chapters':
+          int.tryParse(_chapterCount.firstMatch(info)?.group(1) ?? '') ?? 0,
       'synopsis': _group(_descText.firstMatch(html), multiline: true),
     };
   }
@@ -181,8 +181,7 @@ class TruyenYyParser {
     return {
       'id': id,
       'index':
-          int.tryParse(RegExp(r'/(\d+)/$').firstMatch(id)?.group(1) ?? '') ??
-          0,
+          int.tryParse(RegExp(r'/(\d+)/$').firstMatch(id)?.group(1) ?? '') ?? 0,
       'name': _group(_chapterTitle.firstMatch(html)),
       'book_id': id.split('/').first,
       'prev_id': _navId(prev),
@@ -225,7 +224,9 @@ class TruyenYyParser {
   static String _group(RegExpMatch? m, {bool multiline = false}) {
     if (m == null) return '';
     final raw = m.group(1) ?? '';
-    return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
+    return multiline
+        ? HtmlText.paragraphs(raw).join('\n')
+        : HtmlText.strip(raw);
   }
 
   /// `null` khi href rỗng hoặc `#` (nút điều hướng đã tắt ở trang cuối).

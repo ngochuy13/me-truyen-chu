@@ -147,20 +147,20 @@ void main() {
     });
 
     test('site này không có kiểu "Truyện mới"', () {
-      expect(
-        kTruyenFullSource.capabilities.sorts,
-        [SortOption.latest, SortOption.mostRead],
-      );
+      expect(kTruyenFullSource.capabilities.sorts, [
+        SortOption.latest,
+        SortOption.mostRead,
+      ]);
     });
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
-    await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
-    expect(
-      await backend.fetchRanking(type: LeaderboardType.overall),
-      isEmpty,
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
     );
+    await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
+    expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);
     expect(await backend.fetchBookProgress('tu-tien.19329'), isNull);
     expect(calls, isEmpty); // không cái nào chạm mạng

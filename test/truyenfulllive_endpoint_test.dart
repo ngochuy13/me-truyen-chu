@@ -20,7 +20,8 @@ void main() {
   final calls = <http.Request>[];
 
   const cover = 'https://lh3.google.com/d/abc';
-  const listPage = '''
+  const listPage =
+      '''
 <div class="list list-truyen col-xs-12">
 <div class="row" itemscope itemtype="https://schema.org/Book">
 <div class="col-xs-3"><div><div data-image="$cover" data-classname="cover" data-alt="X" class="lazyimg"></div></div></div>

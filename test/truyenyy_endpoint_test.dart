@@ -83,7 +83,8 @@ void main() {
         if (path.endsWith('/mat-ngot-hon-nhan')) {
           return http.Response(detailPage, 200, headers: html);
         }
-        if (path.contains('tieu-thuyet') || path.contains('mat-ngot-hon-nhan')) {
+        if (path.contains('tieu-thuyet') ||
+            path.contains('mat-ngot-hon-nhan')) {
           return http.Response(detailPage, 200, headers: html);
         }
         // Trang danh sách / tag / tìm kiếm đều dùng khuôn `.row itemscope`.
@@ -121,8 +122,9 @@ void main() {
     expect(chapters.first.index, 1);
     expect(chapters.first.name, contains('Chương 1'));
 
-    final content =
-        await backend.fetchChapterContent('mat-ngot-hon-nhan/187874');
+    final content = await backend.fetchChapterContent(
+      'mat-ngot-hon-nhan/187874',
+    );
     expect(content.bookId, 'mat-ngot-hon-nhan');
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('ánh mặt trời'));

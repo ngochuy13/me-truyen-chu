@@ -30,7 +30,9 @@ class _SourcePageState extends State<SourcePage> {
 
   void _switchSource(NovelSource s) {
     widget.prefs.saveSource(s);
-    widget.api.switchSource(s); // kích hoạt dựng lại toàn app + khôi phục phiên mới
+    widget.api.switchSource(
+      s,
+    ); // kích hoạt dựng lại toàn app + khôi phục phiên mới
   }
 
   /// Lọc nhanh theo tên/host/mô tả — danh sách ~40 nguồn nên gõ 2-3 ký tự
@@ -46,7 +48,10 @@ class _SourcePageState extends State<SourcePage> {
 
   @override
   Widget build(BuildContext context) {
-    final sources = [for (final s in SourceRegistry.all) if (_matches(s)) s];
+    final sources = [
+      for (final s in SourceRegistry.all)
+        if (_matches(s)) s,
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Nguồn truyện')),
       body: ContentWidth(
@@ -84,7 +89,8 @@ class _SourcePageState extends State<SourcePage> {
             Expanded(
               child: sources.isEmpty
                   ? EmptyView.noMatches(
-                      hint: 'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
+                      hint:
+                          'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(

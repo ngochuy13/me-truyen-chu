@@ -80,10 +80,7 @@ class MadaraParser {
     r'class="genres-content[^"]*"[^>]*>(.*?)(?=</div>\s*</div>)',
     dotAll: true,
   );
-  static final RegExp _genreAnchor = RegExp(
-    r'<a[^>]*>(.*?)</a>',
-    dotAll: true,
-  );
+  static final RegExp _genreAnchor = RegExp(r'<a[^>]*>(.*?)</a>', dotAll: true);
   static final RegExp _summaryBlock = RegExp(
     r'<div class="post-content_item"[^>]*>\s*<div class="summary-heading">\s*<h5>([^<]+)</h5>.*?</div>\s*<div class="summary-content"[^>]*>(.*?)</(?:div|span)>',
     dotAll: true,
@@ -141,7 +138,9 @@ class MadaraParser {
     final result = <JsonMap>[];
     for (final block in _chapterBlock.allMatches(html)) {
       final a = _chapterAnchor.firstMatch(block.group(1)!);
-      final path = a == null ? '' : _chapterPath.firstMatch(a.group(1)!)?.group(1) ?? '';
+      final path = a == null
+          ? ''
+          : _chapterPath.firstMatch(a.group(1)!)?.group(1) ?? '';
       final num = _parseInt(path);
       if (num == 0) continue;
       result.add({
@@ -150,7 +149,8 @@ class MadaraParser {
         'index': num,
       });
     }
-    return result..sort((x, y) => (x['index'] as int).compareTo(y['index'] as int));
+    return result
+      ..sort((x, y) => (x['index'] as int).compareTo(y['index'] as int));
   }
 
   // ------------------------------------------------- Nội dung chương
@@ -204,10 +204,13 @@ class MadaraParser {
 
   // ------------------------------------------------------------- Tiện ích
 
-  static String _clean(String raw) =>
-      raw.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String _clean(String raw) => raw
+      .replaceAll(RegExp(r'<[^>]+>'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 
-  static String _textOnly(String raw) => raw.replaceAll(RegExp(r'<[^>]+>'), ' ');
+  static String _textOnly(String raw) =>
+      raw.replaceAll(RegExp(r'<[^>]+>'), ' ');
 
   static int _parseInt(String s) =>
       int.tryParse(s.replaceAll(RegExp(r'\D'), '')) ?? 0;
@@ -238,7 +241,9 @@ class MadaraParser {
   }
 
   static String _authorSlug(String html) {
-    final m = RegExp(r'(?:manga-author|tac-gia|tacgia)/([^"/]+)/').firstMatch(html);
+    final m = RegExp(
+      r'(?:manga-author|tac-gia|tacgia)/([^"/]+)/',
+    ).firstMatch(html);
     return m?.group(1) ?? '';
   }
 }

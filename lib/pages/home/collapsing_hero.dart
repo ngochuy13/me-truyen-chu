@@ -17,7 +17,11 @@ class CollapsingHeroDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     final progress = (shrinkOffset / height).clamp(0.0, 1.0);
     // Giữ opacity đến 2/3 độ co rồi mới fade nhanh — hero không "chết dần"
     // mà vẫn nguyên hình đến sát cuối, đúng nhịp cuộn.

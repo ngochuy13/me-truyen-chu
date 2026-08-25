@@ -83,7 +83,8 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
               label: (v) => v.round().toString(),
               leading: const Text('A', style: TextStyle(fontSize: 15)),
               trailing: const Text('A', style: TextStyle(fontSize: 26)),
-              onChanged: (v) => widget.onChanged(_settings.copyWith(fontSize: v)),
+              onChanged: (v) =>
+                  widget.onChanged(_settings.copyWith(fontSize: v)),
               onChangeEnd: _applyCommitted,
             ),
             const SizedBox(height: 18),
@@ -93,11 +94,13 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
               min: kReaderLineHeightMin,
               max: kReaderLineHeightMax,
               // Bước 0.05 cho chỉnh được mượt mà vẫn bám nấc.
-              divisions: ((kReaderLineHeightMax - kReaderLineHeightMin) / 0.05).round(),
+              divisions: ((kReaderLineHeightMax - kReaderLineHeightMin) / 0.05)
+                  .round(),
               label: (v) => v.toStringAsFixed(2),
               leading: const Icon(Icons.density_small_rounded, size: 20),
               trailing: const Icon(Icons.density_medium_rounded, size: 22),
-              onChanged: (v) => widget.onChanged(_settings.copyWith(lineHeight: v)),
+              onChanged: (v) =>
+                  widget.onChanged(_settings.copyWith(lineHeight: v)),
               onChangeEnd: _applyCommitted,
             ),
             const SizedBox(height: 18),

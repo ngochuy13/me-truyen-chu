@@ -15,12 +15,13 @@ class MtruyenSite {
 
   /// Tham số `sort` cho từng [SortOption] — site nhận `updated/newest/views`.
   String sortParam(SortOption sort) => switch (sort) {
-        SortOption.newest => 'newest',
-        SortOption.mostRead || SortOption.weeklyRead ||
-        SortOption.topRated || SortOption.mostCommented =>
-          'views',
-        SortOption.latest => 'updated',
-      };
+    SortOption.newest => 'newest',
+    SortOption.mostRead ||
+    SortOption.weeklyRead ||
+    SortOption.topRated ||
+    SortOption.mostCommented => 'views',
+    SortOption.latest => 'updated',
+  };
 
   /// Trang một thể loại — id thể loại chính là slug (`/the-loai/{slug}`).
   String genrePath(String categoryId) => 'the-loai/$categoryId';
@@ -33,9 +34,7 @@ class MtruyenSite {
 
   /// Endpoint tRPC trả danh sách chương (page 1-based, tối đa 200 chương/lần).
   String chapterListPath(int storyId, int page) =>
-      'api/trpc/chapter.listByStory?input=${Uri.encodeQueryComponent(
-        _trpcInput(storyId, page),
-      )}';
+      'api/trpc/chapter.listByStory?input=${Uri.encodeQueryComponent(_trpcInput(storyId, page))}';
 
   String _trpcInput(int storyId, int page) =>
       '{"json":{"storyId":$storyId,"page":$page,"sort":"asc","pageSize":200}}';

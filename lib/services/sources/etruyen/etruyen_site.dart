@@ -16,12 +16,13 @@ class EtruyenSite {
 
   /// Tham số sort từng [SortOption] — site nhận `all`/`new`/`hot`.
   String sortParam(SortOption sort) => switch (sort) {
-        SortOption.latest => 'all',
-        SortOption.newest => 'new',
-        SortOption.mostRead || SortOption.weeklyRead ||
-        SortOption.topRated || SortOption.mostCommented =>
-          'hot',
-      };
+    SortOption.latest => 'all',
+    SortOption.newest => 'new',
+    SortOption.mostRead ||
+    SortOption.weeklyRead ||
+    SortOption.topRated ||
+    SortOption.mostCommented => 'hot',
+  };
 
   /// Trang thể loại — id là slug.
   String genrePath(String categoryId) => 'the-loai/$categoryId';

@@ -13,11 +13,7 @@ import 'account/stat_row.dart';
 class AccountPage extends StatelessWidget {
   final AuthController auth;
   final MeTruyenApi api;
-  const AccountPage({
-    super.key,
-    required this.auth,
-    required this.api,
-  });
+  const AccountPage({super.key, required this.auth, required this.api});
 
   @override
   Widget build(BuildContext context) {

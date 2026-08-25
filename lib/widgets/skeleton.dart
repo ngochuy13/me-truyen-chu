@@ -238,7 +238,11 @@ class DetailSkeleton extends StatelessWidget {
                   SizedBox(height: 10),
                   SkeletonBox(width: 150, height: 14),
                   SizedBox(height: 26),
-                  SkeletonBox(width: 100, height: 40, borderRadius: BorderRadius.all(Radius.circular(8))),
+                  SkeletonBox(
+                    width: 100,
+                    height: 40,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
                 ],
               ),
             ),
@@ -247,13 +251,25 @@ class DetailSkeleton extends StatelessWidget {
         SizedBox(height: 24),
         SkeletonBox(width: 110, height: 16),
         SizedBox(height: 12),
-        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SkeletonBox(
+          height: 54,
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+        ),
         SizedBox(height: 14),
-        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SkeletonBox(
+          height: 54,
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+        ),
         SizedBox(height: 14),
-        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SkeletonBox(
+          height: 54,
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+        ),
         SizedBox(height: 14),
-        SkeletonBox(height: 54, borderRadius: BorderRadius.all(Radius.circular(8))),
+        SkeletonBox(
+          height: 54,
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+        ),
       ],
     );
   }

@@ -18,12 +18,12 @@ class MetruyenHotVNSite {
 
   /// Menu "danh sách" cho từng [SortOption] — đều có phân trang thật.
   String sortPath(SortOption sort) => switch (sort) {
-        SortOption.latest => 'danh-sach/truyen-moi-cap-nhat',
-        SortOption.mostRead || SortOption.weeklyRead => 'danh-sach/truyen-hot',
-        SortOption.newest => 'danh-sach/truyen-moi-cap-nhat',
-        SortOption.topRated => 'danh-sach/truyen-full',
-        SortOption.mostCommented => 'danh-sach/ngon-tinh-hay',
-      };
+    SortOption.latest => 'danh-sach/truyen-moi-cap-nhat',
+    SortOption.mostRead || SortOption.weeklyRead => 'danh-sach/truyen-hot',
+    SortOption.newest => 'danh-sach/truyen-moi-cap-nhat',
+    SortOption.topRated => 'danh-sach/truyen-full',
+    SortOption.mostCommented => 'danh-sach/ngon-tinh-hay',
+  };
 
   /// Trang một thể loại — id thể loại chính là slug (`/the-loai/{slug}`).
   String genrePath(String categoryId) => 'the-loai/$categoryId';

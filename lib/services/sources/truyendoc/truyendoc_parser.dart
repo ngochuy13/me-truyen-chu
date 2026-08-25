@@ -69,9 +69,10 @@ class TruyenDocParser {
     final genres = [
       // Vùng "Thể loại:" đến "<strong>" kế tiếp — bóc link /the-loai/{slug}.
       for (final m in RegExp(r'/the-loai/([^"/]+)').allMatches(
-        RegExp(r'<strong>Thể loại:</strong>(.*?)(?=<strong>|</div>)', dotAll: true)
-                .firstMatch(html)
-                ?.group(1) ??
+        RegExp(
+              r'<strong>Thể loại:</strong>(.*?)(?=<strong>|</div>)',
+              dotAll: true,
+            ).firstMatch(html)?.group(1) ??
             '',
       ))
         m.group(1)!,
@@ -118,7 +119,9 @@ class TruyenDocParser {
       'id': '',
       'name': _chapterTitle(html),
       'index': 0,
-      'paragraphs': box == null ? const <String>[] : HtmlText.paragraphs(box.group(1)!),
+      'paragraphs': box == null
+          ? const <String>[]
+          : HtmlText.paragraphs(box.group(1)!),
       'isLocked': false,
       'prev_id': _navId(_prev.firstMatch(html)?.group(1)),
       'next_id': _navId(_next.firstMatch(html)?.group(1)),
@@ -146,8 +149,10 @@ class TruyenDocParser {
 
   static String _name(String html) {
     // Tên truyện thật nằm ở `.book-name` (H1 "THÔNG TIN TRUYỆN" là tiêu đề trang).
-    final bn = RegExp(r'class="book-name">(.*?)</div>', dotAll: true)
-        .firstMatch(html);
+    final bn = RegExp(
+      r'class="book-name">(.*?)</div>',
+      dotAll: true,
+    ).firstMatch(html);
     return bn == null ? '' : _clean(bn.group(1)!);
   }
 
@@ -161,11 +166,15 @@ class TruyenDocParser {
   }
 
   static String _chapterTitle(String html) {
-    final h1 = RegExp(r'<h1 class="book-title">(.*?)</h1>', dotAll: true)
-        .firstMatch(html);
+    final h1 = RegExp(
+      r'<h1 class="book-title">(.*?)</h1>',
+      dotAll: true,
+    ).firstMatch(html);
     return h1 == null ? '' : _clean(h1.group(1)!);
   }
 
-  static String _clean(String raw) =>
-      raw.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String _clean(String raw) => raw
+      .replaceAll(RegExp(r'<[^>]+>'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }

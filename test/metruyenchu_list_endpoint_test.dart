@@ -17,8 +17,11 @@ void main() {
     backend = MetruyenChuBackend(
       client: MockClient((req) async {
         calls.add(req.url);
-        return http.Response('{"data":[]}', 200,
-            headers: {'content-type': 'application/json'});
+        return http.Response(
+          '{"data":[]}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }),
     );
   });
@@ -29,13 +32,13 @@ void main() {
     await backend.fetchStories(filter: const StoryFilter());
 
     expect(calls.single.path, endsWith('/book/latest'));
-    expect(calls.single.queryParameters,
-        {'limit': '20', 'page': '1'});
+    expect(calls.single.queryParameters, {'limit': '20', 'page': '1'});
   });
 
   test('lọc trạng thái -> book kèm status', () async {
     await backend.fetchStories(
-        filter: const StoryFilter(status: StatusFilter.completed));
+      filter: const StoryFilter(status: StatusFilter.completed),
+    );
 
     expect(calls.single.path, endsWith('/book'));
     expect(calls.single.queryParameters['status'], 'COMPLETED');
@@ -43,7 +46,8 @@ void main() {
 
   test('chọn "Truyện mới" -> book (createdAt) dù không lọc gì', () async {
     await backend.fetchStories(
-        filter: const StoryFilter(sort: SortOption.newest));
+      filter: const StoryFilter(sort: SortOption.newest),
+    );
 
     expect(calls.single.path, endsWith('/book'));
     expect(calls.single.queryParameters, {'limit': '20', 'page': '1'});

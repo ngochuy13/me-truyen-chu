@@ -43,7 +43,10 @@ class MadaraMapper extends SourceMapper {
     authorId: Json.text(json['authorId']),
     statusName: _status(Json.text(json['status'])),
     latestIndex: Json.integer(json['latest']),
-    chapterCount: Json.integer(json['chapters'], or: Json.integer(json['latest'])),
+    chapterCount: Json.integer(
+      json['chapters'],
+      or: Json.integer(json['latest']),
+    ),
     viewCount: Json.integer(json['views']),
     bookmarkCount: Json.integer(json['follows']),
     genres: (json['genres'] as List?)?.map(Json.text).toList() ?? const [],

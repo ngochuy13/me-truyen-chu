@@ -151,7 +151,11 @@ Ngày hè, ánh mặt trời thiêu đốt mặt đất.<br><br>Cô gái bước
   test('category & search read row cards', () async {
     final cat = await backend.fetchStories(
       filter: StoryFilter(
-        category: const Category(id: 'ngon-tinh', name: 'Ngôn Tình', slug: 'ngon-tinh'),
+        category: const Category(
+          id: 'ngon-tinh',
+          name: 'Ngôn Tình',
+          slug: 'ngon-tinh',
+        ),
       ),
     );
     expect(cat.first.id, 'mat-ngot-hon-nhan');
@@ -188,7 +192,9 @@ Ngày hè, ánh mặt trời thiêu đốt mặt đất.<br><br>Cô gái bước
     expect(select.length, ids.length, reason: 'không trùng chương');
     expect(select.first.number, 1);
 
-    final content = await backend.fetchChapterContent('mat-ngot-hon-nhan/chuong-1');
+    final content = await backend.fetchChapterContent(
+      'mat-ngot-hon-nhan/chuong-1',
+    );
     expect(content.bookId, 'mat-ngot-hon-nhan');
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('ánh mặt trời'));

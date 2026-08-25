@@ -19,12 +19,14 @@ void main() {
     final api = MeTruyenApi(source: source);
     addTearDown(api.dispose);
 
-    await tester.pumpWidget(MaterialApp(
-      home: AccountPage(
-        auth: AuthController(api: api, prefs: prefs),
-        api: api,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AccountPage(
+          auth: AuthController(api: api, prefs: prefs),
+          api: api,
+        ),
       ),
-    ));
+    );
     await tester.pump();
   }
 
@@ -47,9 +49,11 @@ void main() {
     final api = MeTruyenApi(source: SourceRegistry.fallback);
     addTearDown(api.dispose);
 
-    await tester.pumpWidget(MaterialApp(
-      home: SourcePage(api: api, prefs: prefs),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SourcePage(api: api, prefs: prefs),
+      ),
+    );
     await tester.pump();
 
     // Danh sách nguồn dài cuộn trong ListView (dựng lazy theo viewport), nên
@@ -77,7 +81,10 @@ void main() {
       await tester.drag(list, const Offset(0, -400));
       await tester.pump();
     }
-    expect(seen, containsAll(SourceRegistry.all.map((s) => s.id)),
-        reason: 'thiếu nguồn trong danh sách');
+    expect(
+      seen,
+      containsAll(SourceRegistry.all.map((s) => s.id)),
+      reason: 'thiếu nguồn trong danh sách',
+    );
   });
 }

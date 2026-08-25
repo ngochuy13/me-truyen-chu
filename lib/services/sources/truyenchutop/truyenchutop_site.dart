@@ -30,14 +30,12 @@ class TruyenChuTopSite {
   String listPath() => '';
 
   /// Trang thể loại `/category/{slug}/`.
-  String categoryPath(String slug, int page) => page <= 1
-      ? 'category/$slug/'
-      : 'category/$slug/page/$page/';
+  String categoryPath(String slug, int page) =>
+      page <= 1 ? 'category/$slug/' : 'category/$slug/page/$page/';
 
   /// Trang tìm kiếm — `/?s=` 302 tới đây nên xài thẳng `/search/`.
-  String searchPath(String keyword, int page) => page <= 1
-      ? 'search/$keyword/'
-      : 'search/$keyword/page/$page/';
+  String searchPath(String keyword, int page) =>
+      page <= 1 ? 'search/$keyword/' : 'search/$keyword/page/$page/';
 
   /// Trang chi tiết truyện — id là slug.
   String bookPath(String slug) => '$slug/';

@@ -17,29 +17,32 @@ class _LoggedInAuth extends AuthController {
 
   @override
   AppUser? get user => const AppUser(
-        id: 'u1',
-        name: 'Người đọc',
-        email: 'test@example.com',
-        avatar: null,
-        level: 3,
-        rank: 'Đồng',
-        isPremium: false,
-      );
+    id: 'u1',
+    name: 'Người đọc',
+    email: 'test@example.com',
+    avatar: null,
+    level: 3,
+    rank: 'Đồng',
+    isPremium: false,
+  );
 }
 
 /// Tái hiện "đăng nhập xong bị treo": tab Tài khoản ở trạng thái đã đăng nhập
 /// từng lồng `ListView` (hồ sơ) trong `ListView` ngoài -> viewport unbounded.
 void main() {
-  testWidgets('Tab Tài khoản sau khi đăng nhập render không lỗi bố cục',
-      (WidgetTester tester) async {
+  testWidgets('Tab Tài khoản sau khi đăng nhập render không lỗi bố cục', (
+    WidgetTester tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await Prefs.load();
     final api = MeTruyenApi();
     final auth = _LoggedInAuth(api: api, prefs: prefs);
 
-    await tester.pumpWidget(MaterialApp(
-      home: AccountPage(auth: auth, api: api),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AccountPage(auth: auth, api: api),
+      ),
+    );
     await tester.pump();
 
     expect(tester.takeException(), isNull, reason: 'lỗi bố cục khi đã login');

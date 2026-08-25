@@ -144,10 +144,9 @@ class TruyenFullParser {
       'author': _authorName(info),
       // Trang tác giả (`/tac-gia/{slug}/`) chính là dải "Cùng tác giả".
       'author_id': _authorLink.firstMatch(html)?.group(1) ?? '',
-      'cover':
-          RegExp(
-            r'<img[^>]+src="([^"]+)"[^>]*itemprop="image"',
-          ).firstMatch(html)?.group(1),
+      'cover': RegExp(
+        r'<img[^>]+src="([^"]+)"[^>]*itemprop="image"',
+      ).firstMatch(html)?.group(1),
       'status': _group(
         RegExp(
           r'Trạng thái:</h3>\s*<span[^>]*>(.*?)</span>',
@@ -220,7 +219,9 @@ class TruyenFullParser {
     return {
       'id': id,
       'index':
-          int.tryParse(RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '') ??
+          int.tryParse(
+            RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '',
+          ) ??
           0,
       'name': name,
       // Nút điều hướng của trang: hết chương thì href là `javascript:void(0)`.
@@ -231,13 +232,15 @@ class TruyenFullParser {
           // Quảng cáo trong bài nằm trong `<div class="ads...">` -> bỏ trước.
           : _withoutTitleLine(
               HtmlText.paragraphs(
-                body.group(1)!.replaceAll(
-                  RegExp(
-                    r'<div[^>]*class="[^"]*ads[^"]*".*?</div>',
-                    dotAll: true,
-                  ),
-                  '',
-                ),
+                body
+                    .group(1)!
+                    .replaceAll(
+                      RegExp(
+                        r'<div[^>]*class="[^"]*ads[^"]*".*?</div>',
+                        dotAll: true,
+                      ),
+                      '',
+                    ),
               ),
               name,
             ).where((p) => !_isPromoLine(p)).toList(),
@@ -304,7 +307,9 @@ class TruyenFullParser {
   static String _group(RegExpMatch? m, {bool multiline = false}) {
     if (m == null) return '';
     final raw = m.group(1) ?? '';
-    return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
+    return multiline
+        ? HtmlText.paragraphs(raw).join('\n')
+        : HtmlText.strip(raw);
   }
 
   /// Dòng quảng cáo "đọc truyện miễn phí tại {site}" đầu bài của một số clone

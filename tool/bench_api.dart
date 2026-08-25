@@ -33,9 +33,9 @@ Future<Probe> probe(
   Map<String, dynamic>? query,
 ]) async {
   final p = Probe();
-  final uri = Uri.parse('$_base/$path').replace(
-    queryParameters: query?.map((k, v) => MapEntry(k, v.toString())),
-  );
+  final uri = Uri.parse(
+    '$_base/$path',
+  ).replace(queryParameters: query?.map((k, v) => MapEntry(k, v.toString())));
   final sw = Stopwatch()..start();
   try {
     final req = await client.getUrl(uri);
@@ -66,10 +66,7 @@ Future<Probe> probe(
 
 /// Parse đúng như backend: json.decode -> mapper. Trả median qua N vòng.
 /// (Body đã có sẵn -> chỉ đo CPU, không trùng với mạng.)
-List<int> benchParse(
-  List<int> bodyBytes,
-  dynamic Function(dynamic) map,
-) {
+List<int> benchParse(List<int> bodyBytes, dynamic Function(dynamic) map) {
   final times = <int>[];
   for (var i = 0; i < _parseRepeats; i++) {
     final sw = Stopwatch()..start();
@@ -82,11 +79,7 @@ List<int> benchParse(
   return times;
 }
 
-Future<Probe> probeRaw(
-  HttpClient client,
-  String url,
-  List<int>? sink,
-) async {
+Future<Probe> probeRaw(HttpClient client, String url, List<int>? sink) async {
   final p = Probe();
   final sw = Stopwatch()..start();
   try {
@@ -120,11 +113,7 @@ Future<void> main(List<String> args) async {
 
   // --- Round-trip: cold (DNS+TCP+TLS) ---
   final cold = HttpClient();
-  final coldProbe = await probe(
-    cold,
-    'book/latest',
-    {'limit': 20, 'page': 1},
-  );
+  final coldProbe = await probe(cold, 'book/latest', {'limit': 20, 'page': 1});
   cold.close(force: true);
 
   // --- Steady-state (keep-alive) cho từng endpoint ---
@@ -176,10 +165,12 @@ Future<void> main(List<String> args) async {
   String stat(List<int> xs) => xs.isEmpty
       ? '-'
       : '${xs.reduce((a, b) => a < b ? a : b)} / '
-      '${xs[xs.length ~/ 2]} / ${xs.reduce((a, b) => a > b ? a : b)}'
-      ' (min/med/max)';
+            '${xs[xs.length ~/ 2]} / ${xs.reduce((a, b) => a > b ? a : b)}'
+            ' (min/med/max)';
 
-  stdout.writeln('=== ROUND TRIP (ms) — cold = +DNS+TCP+TLS, steady = keep-alive ===');
+  stdout.writeln(
+    '=== ROUND TRIP (ms) — cold = +DNS+TCP+TLS, steady = keep-alive ===',
+  );
   stdout.writeln(
     'book/latest cold : ${coldProbe.status} ${coldProbe.bytes}B '
     'ttfb=${coldProbe.ttfb} body=${coldProbe.bodyMs} total=${coldProbe.total}',
@@ -195,14 +186,16 @@ Future<void> main(List<String> args) async {
   }
 
   stdout.writeln('');
-  stdout.writeln('=== PARSE (ms) — json.decode + mapper, $_parseRepeats vòng ===');
+  stdout.writeln(
+    '=== PARSE (ms) — json.decode + mapper, $_parseRepeats vòng ===',
+  );
   // body bytes của feed — lưu lại từ probe đầu của mỗi endpoint không đủ,
   // gọi lại 1 lần để có body (rẻ, client đã đóng -> mở mới).
   final parseClient = HttpClient();
   Future<List<int>> bodyOf(String path, Map<String, dynamic>? q) async {
-    final uri = Uri.parse('$_base/$path').replace(
-      queryParameters: q?.map((k, v) => MapEntry(k, v.toString())),
-    );
+    final uri = Uri.parse(
+      '$_base/$path',
+    ).replace(queryParameters: q?.map((k, v) => MapEntry(k, v.toString())));
     final req = await parseClient.getUrl(uri);
     req.headers.set('accept', 'application/json');
     final res = await req.close();
@@ -215,11 +208,17 @@ Future<void> main(List<String> args) async {
 
   final feedBytes = await bodyOf('book/latest', {'limit': 20, 'page': 1});
   final detailBytes = await bodyOf('book/id/$bookId', null);
-  final chapBytes = await bodyOf('chapter', {'bookId': bookId, 'limit': 20, 'page': 1});
+  final chapBytes = await bodyOf('chapter', {
+    'bookId': bookId,
+    'limit': 20,
+    'page': 1,
+  });
   final navBytes = await bodyOf('chapter/select-list', {'bookId': bookId});
   parseClient.close(force: true);
 
-  stdout.writeln('feed list  (20 truyện) : ${stat(benchParse(feedBytes, mapper.stories))}');
+  stdout.writeln(
+    'feed list  (20 truyện) : ${stat(benchParse(feedBytes, mapper.stories))}',
+  );
   stdout.writeln(
     'detail     (1 truyện)  : ${stat(benchParse(detailBytes, (d) => mapper.story(d as Map<String, dynamic>)))}',
   );
@@ -235,6 +234,8 @@ Future<void> main(List<String> args) async {
   stdout.writeln(
     'sizes: ${covers.map((i) => (i.split('/').last).substring(0, math.min(12, i.split('/').last.length))).join(' ')}',
   );
-  stdout.writeln('times: ${coverTimes.join(', ')}  median=${coverTimes.isNotEmpty ? coverTimes[coverTimes.length ~/ 2] : -1}');
+  stdout.writeln(
+    'times: ${coverTimes.join(', ')}  median=${coverTimes.isNotEmpty ? coverTimes[coverTimes.length ~/ 2] : -1}',
+  );
   stdout.writeln('book: $bookId ($bookSlug)');
 }

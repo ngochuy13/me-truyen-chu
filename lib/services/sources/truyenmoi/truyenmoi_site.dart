@@ -27,4 +27,6 @@ class TruyenMoiSite {
 }
 
 /// `truyenmoi.app`.
-const TruyenMoiSite kTruyenMoiSite = TruyenMoiSite(baseUrl: 'https://truyenmoi.app');
+const TruyenMoiSite kTruyenMoiSite = TruyenMoiSite(
+  baseUrl: 'https://truyenmoi.app',
+);

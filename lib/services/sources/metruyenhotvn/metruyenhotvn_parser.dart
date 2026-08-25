@@ -74,7 +74,10 @@ class MetruyenHotVNParser {
     r'<h3 class=rv-home-a-title[^>]*>\s*<a[^>]*title="([^"]*)"[^>]*>(.*?)</a>',
     dotAll: true,
   );
-  static final RegExp _rowStatus = RegExp(r'Trạng thái:\s*(.*?)</p>', dotAll: true);
+  static final RegExp _rowStatus = RegExp(
+    r'Trạng thái:\s*(.*?)</p>',
+    dotAll: true,
+  );
   static final RegExp _rowAuthor = RegExp(
     r'Tác giả:\s*<span[^>]*>(.*?)</span>',
     dotAll: true,
@@ -100,11 +103,16 @@ class MetruyenHotVNParser {
         'id': slug,
         'slug': slug,
         'name': name.trim(),
-        'author': HtmlText.unescape(_rowAuthor.firstMatch(block)?.group(1) ?? ''),
-        'status': _rowStatus.firstMatch(block)?.group(1)
-            ?.replaceAll(RegExp(r'<[^>]+>'), '')
-            .trim()
-            ?? '',
+        'author': HtmlText.unescape(
+          _rowAuthor.firstMatch(block)?.group(1) ?? '',
+        ),
+        'status':
+            _rowStatus
+                .firstMatch(block)
+                ?.group(1)
+                ?.replaceAll(RegExp(r'<[^>]+>'), '')
+                .trim() ??
+            '',
         'genres': [
           for (final g in _rowGenre.allMatches(block))
             HtmlText.unescape(g.group(1)!).trim(),
@@ -127,9 +135,7 @@ class MetruyenHotVNParser {
     r'<h1 class=title[^>]*>\s*(?:<a[^>]*>)?(.*?)(?:</a>)?</h1>',
     dotAll: true,
   );
-  static final RegExp _detailPoster = RegExp(
-    r'data-src="(https://img[^"]+)"',
-  );
+  static final RegExp _detailPoster = RegExp(r'data-src="(https://img[^"]+)"');
   static final RegExp _detailAuthor = RegExp(
     r'itemprop="?author"?[^>]*>\s*([^<]+)',
     dotAll: true,
@@ -151,19 +157,20 @@ class MetruyenHotVNParser {
   JsonMap story(String html, {required String id}) => {
     'id': id,
     'slug': id,
-    'name': HtmlText.unescape(_detailTitle.firstMatch(html)?.group(1) ?? '')
-        .replaceAll(RegExp(r'<[^>]+>'), '')
-        .trim(),
-    'author': HtmlText.unescape(_detailAuthor.firstMatch(html)?.group(1) ?? '')
-        .trim(),
+    'name': HtmlText.unescape(
+      _detailTitle.firstMatch(html)?.group(1) ?? '',
+    ).replaceAll(RegExp(r'<[^>]+>'), '').trim(),
+    'author': HtmlText.unescape(
+      _detailAuthor.firstMatch(html)?.group(1) ?? '',
+    ).trim(),
     'status': (_detailStatus.firstMatch(html)?.group(1) ?? '').trim(),
-    'genres': [
-      for (final m in _detailGenre.allMatches(html)) m.group(1)!,
-    ]..removeWhere((x) => x.isEmpty),
+    'genres': [for (final m in _detailGenre.allMatches(html)) m.group(1)!]
+      ..removeWhere((x) => x.isEmpty),
     'cover': _detailPoster.firstMatch(html)?.group(1) ?? '',
     'synopsis': HtmlText.unescape(
-      HtmlText.paragraphs(_detailSynopsis.firstMatch(html)?.group(1) ?? '')
-          .join('\n'),
+      HtmlText.paragraphs(
+        _detailSynopsis.firstMatch(html)?.group(1) ?? '',
+      ).join('\n'),
     ).trim(),
   };
 
@@ -228,17 +235,49 @@ class MetruyenHotVNParser {
   // Site đẻ nội dung bằng thực thể có tên tiếng Việt (`&igrave;`, `&ldquo;`)
   // mà HtmlText.unescape (dùng chung) không dịch — bổ sung riêng cho nguồn.
   static final Map<String, String> _named = {
-    '&agrave;': 'à', '&aacute;': 'á', '&acirc;': 'â', '&atilde;': 'ã',
-    '&auml;': 'ä', '&egrave;': 'è', '&eacute;': 'é', '&ecirc;': 'ê',
-    '&igrave;': 'ì', '&iacute;': 'í', '&ograve;': 'ò', '&oacute;': 'ó',
-    '&ocirc;': 'ô', '&otilde;': 'õ', '&ugrave;': 'ù', '&uacute;': 'ú',
-    '&uuml;': 'ü', '&yacute;': 'ý', '&Agrave;': 'À', '&Aacute;': 'Á',
-    '&Acirc;': 'Â', '&Atilde;': 'Ã', '&Egrave;': 'È', '&Eacute;': 'É',
-    '&Ecirc;': 'Ê', '&Igrave;': 'Ì', '&Iacute;': 'Í', '&Ograve;': 'Ò',
-    '&Oacute;': 'Ó', '&Ocirc;': 'Ô', '&Otilde;': 'Õ', '&Ugrave;': 'Ù',
-    '&Uacute;': 'Ú', '&Uuml;': 'Ü', '&Yacute;': 'Ý', '&Aring;': 'Å',
-    '&ldquo;': '“', '&rdquo;': '”', '&lsquo;': '‘', '&rsquo;': '’',
-    '&hellip;': '…', '&mdash;': '—', '&ndash;': '–',
+    '&agrave;': 'à',
+    '&aacute;': 'á',
+    '&acirc;': 'â',
+    '&atilde;': 'ã',
+    '&auml;': 'ä',
+    '&egrave;': 'è',
+    '&eacute;': 'é',
+    '&ecirc;': 'ê',
+    '&igrave;': 'ì',
+    '&iacute;': 'í',
+    '&ograve;': 'ò',
+    '&oacute;': 'ó',
+    '&ocirc;': 'ô',
+    '&otilde;': 'õ',
+    '&ugrave;': 'ù',
+    '&uacute;': 'ú',
+    '&uuml;': 'ü',
+    '&yacute;': 'ý',
+    '&Agrave;': 'À',
+    '&Aacute;': 'Á',
+    '&Acirc;': 'Â',
+    '&Atilde;': 'Ã',
+    '&Egrave;': 'È',
+    '&Eacute;': 'É',
+    '&Ecirc;': 'Ê',
+    '&Igrave;': 'Ì',
+    '&Iacute;': 'Í',
+    '&Ograve;': 'Ò',
+    '&Oacute;': 'Ó',
+    '&Ocirc;': 'Ô',
+    '&Otilde;': 'Õ',
+    '&Ugrave;': 'Ù',
+    '&Uacute;': 'Ú',
+    '&Uuml;': 'Ü',
+    '&Yacute;': 'Ý',
+    '&Aring;': 'Å',
+    '&ldquo;': '“',
+    '&rdquo;': '”',
+    '&lsquo;': '‘',
+    '&rsquo;': '’',
+    '&hellip;': '…',
+    '&mdash;': '—',
+    '&ndash;': '–',
   };
 
   static String _vnNamed(String s) {

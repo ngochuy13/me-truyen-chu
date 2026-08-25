@@ -48,11 +48,13 @@ class TruyenTvParser {
 
   // ---- Trang chi tiết ----
   static final RegExp _comicName = RegExp(r'id="comic_name"[^>]*>(.*?)</h3>');
-  static final RegExp _detailCover = RegExp(r'itemprop="image"[^>]*src="([^"]+)"');
-  static final RegExp _genre = RegExp(
-    r'itemprop="genre"[^>]*title="([^"]*)"',
+  static final RegExp _detailCover = RegExp(
+    r'itemprop="image"[^>]*src="([^"]+)"',
   );
-  static final RegExp _author = RegExp(r'itemprop="author"[^>]*title="([^"]*)"');
+  static final RegExp _genre = RegExp(r'itemprop="genre"[^>]*title="([^"]*)"');
+  static final RegExp _author = RegExp(
+    r'itemprop="author"[^>]*title="([^"]*)"',
+  );
   static final RegExp _status = RegExp(
     r'Trạng thái:</h3>.*?item-value">([^<]+)',
     dotAll: true,
@@ -113,9 +115,7 @@ class TruyenTvParser {
     return {
       'id': id,
       'slug': id,
-      'name': nameMatch == null
-          ? ''
-          : HtmlText.strip(nameMatch.group(1)!),
+      'name': nameMatch == null ? '' : HtmlText.strip(nameMatch.group(1)!),
       'cover': cover?.group(1),
       'synopsis': _synopsis(html),
       'genres': [
@@ -161,10 +161,9 @@ class TruyenTvParser {
   String? _navId(String html, String anchor) {
     // Class attr có thể kèm token khác: `chapter-modal-prev disabled`,
     // `chapter-modal-next ` (đuôi cách) -> cho phép ký tự bất kỳ trong class.
-    final link =
-        RegExp('class="[^"]*$anchor[^"]*"[^>]*href="([^"]*)"').firstMatch(
-          html,
-        );
+    final link = RegExp(
+      'class="[^"]*$anchor[^"]*"[^>]*href="([^"]*)"',
+    ).firstMatch(html);
     // Hết chương thì nút next trỏ về trang truyện, không phải chương -> null.
     return _chapterPath.firstMatch(link?.group(1) ?? '')?.group(1);
   }
@@ -181,28 +180,27 @@ class TruyenTvParser {
   static String _synopsis(String html) {
     final m = _ldDescription.firstMatch(html);
     if (m == null) return '';
-    return _decodeJsonString(m.group(1)!).replaceAll(RegExp(r'\s+'), ' ').trim();
+    return _decodeJsonString(
+      m.group(1)!,
+    ).replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   /// Giải chuỗi JSON đã bắt được (xử lý `\n`, `\"`, `\\`…).
-  static String _decodeJsonString(String s) =>
-      s.replaceAllMapped(
-        RegExp(r'\\(.)'),
-        (m) => switch (m.group(1) ?? '') {
-          'n' => '\n',
-          't' => '\t',
-          'r' => '\r',
-          '"' => '"',
-          '\\' => '\\',
-          '/' => '/',
-          final c => c,
-        },
-      );
+  static String _decodeJsonString(String s) => s.replaceAllMapped(
+    RegExp(r'\\(.)'),
+    (m) => switch (m.group(1) ?? '') {
+      'n' => '\n',
+      't' => '\t',
+      'r' => '\r',
+      '"' => '"',
+      '\\' => '\\',
+      '/' => '/',
+      final c => c,
+    },
+  );
 
-  static int _chapterIndex(String id) => int.tryParse(
-        RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '',
-      ) ??
-      0;
+  static int _chapterIndex(String id) =>
+      int.tryParse(RegExp(r'chuong-(\d+)').firstMatch(id)?.group(1) ?? '') ?? 0;
 
   static String _chapterName(String id, String html) {
     final raw = _chapterTitle.firstMatch(html)?.group(1);

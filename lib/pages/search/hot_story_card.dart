@@ -24,7 +24,11 @@ class HotStoryCard extends StatelessWidget {
             child: SizedBox(
               width: 118,
               height: 157,
-              child: AppCover(url: url, fit: BoxFit.cover, placeholderIconSize: 28),
+              child: AppCover(
+                url: url,
+                fit: BoxFit.cover,
+                placeholderIconSize: 28,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -32,7 +36,9 @@ class HotStoryCard extends StatelessWidget {
             story.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

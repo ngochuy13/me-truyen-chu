@@ -22,7 +22,8 @@ void main() {
 
   const cover =
       'https://idtruyen.com/wp-content/themes/idtruyen/timthumb.php?src=https://static.truyenfull.vision/cover/de-ba.jpg&amp;h=80&amp;w=180&amp;q=100';
-  const listHtml = '''
+  const listHtml =
+      '''
 <html><head><title>Truyện mới cập nhật | IDTruyen</title></head>
 <body>
 <div class="section-content">

@@ -29,11 +29,7 @@ const NovelSource kIdtruyenSource = NovelSource(
   host: 'idtruyen.com',
   description: 'Truyện chữ tiếng Việt (WordPress)',
   capabilities: SourceCapabilities(
-    sorts: [
-      SortOption.latest,
-      SortOption.mostRead,
-      SortOption.topRated,
-    ],
+    sorts: [SortOption.latest, SortOption.mostRead, SortOption.topRated],
     register: false,
     ranking: false, // không có bảng xếp hạng thật
     statusFilter: false, // có trang /truyen-hoan-thanh nhưng không có "đang ra"
@@ -51,13 +47,11 @@ class IdtruyenBackend extends NovelBackend with SourceHttp {
   final IdtruyenParser _parse;
   final IdtruyenMapper _map;
 
-  IdtruyenBackend({
-    required IdtruyenSite site,
-    http.Client? client,
-  }) : _site = site,
-       _parse = const IdtruyenParser(),
-       _map = const IdtruyenMapper(),
-       httpClient = client ?? http.Client();
+  IdtruyenBackend({required IdtruyenSite site, http.Client? client})
+    : _site = site,
+      _parse = const IdtruyenParser(),
+      _map = const IdtruyenMapper(),
+      httpClient = client ?? http.Client();
 
   @override
   final http.Client httpClient;
@@ -68,8 +62,7 @@ class IdtruyenBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-    'accept':
-        'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     // Máy chủ trả 406 Not Acceptable cho UA Mac trong một số request — dùng UA
     // Windows để cào ổn định mọi trang.
     'user-agent':
@@ -142,10 +135,7 @@ class IdtruyenBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final items = await _chapterItems(bookId);
-    return _map
-        .chapterNavs(items)
-        .where((e) => e.id.isNotEmpty)
-        .toList()
+    return _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
   }
 

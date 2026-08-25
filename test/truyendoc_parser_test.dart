@@ -76,7 +76,10 @@ void main() {
       parser.chapters(detail, storyId: 'ba-y-thien-ha'),
     );
     expect(chaps, hasLength(2));
-    expect(chaps.first.id, 'ba-y-thien-ha/chuong-1-bao-vu-cuong-bon-chieu-loi-phach');
+    expect(
+      chaps.first.id,
+      'ba-y-thien-ha/chuong-1-bao-vu-cuong-bon-chieu-loi-phach',
+    );
     expect(chaps.first.index, 1);
     expect(chaps.first.name, 'Chương 1: Bạo Vũ');
   });
@@ -98,10 +101,10 @@ void main() {
       fallbackId: 'ba-y-thien-ha/chuong-1-bao-vu',
     );
     expect(cc.name, 'Chương 1: Bạo Vũ Cuồng Bôn');
-    expect(
-      cc.paragraphs,
-      ['– Tại sao? Đoạn Vân thật sự không hiểu.', '– Không tại sao cả – Nữ hữu Kỳ Kỳ kiên quyết.'],
-    );
+    expect(cc.paragraphs, [
+      '– Tại sao? Đoạn Vân thật sự không hiểu.',
+      '– Không tại sao cả – Nữ hữu Kỳ Kỳ kiên quyết.',
+    ]);
     expect(cc.nextId, 'ba-y-thien-ha/chuong-2-luong-gioi-tuong-cach');
     expect(cc.prevId, isNull);
   });

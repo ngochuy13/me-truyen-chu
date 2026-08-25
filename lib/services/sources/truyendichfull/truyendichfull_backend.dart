@@ -236,7 +236,10 @@ class TruyenDichFullBackend extends NovelBackend with SourceHttp {
   }
 
   static String _usernameFromEmail(String email) {
-    final base = email.split('@').first.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+    final base = email
+        .split('@')
+        .first
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
     return base.isEmpty ? 'user${email.hashCode.abs()}' : base;
   }
 

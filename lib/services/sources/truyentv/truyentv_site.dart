@@ -34,8 +34,5 @@ class TruyenTvSite {
 /// (`truyen-moi`) và hot (`truyen-hot`). Không có trang "mới đăng" riêng.
 const TruyenTvSite kTruyenTvSite = TruyenTvSite(
   baseUrl: 'https://www.tvtruyen.vip',
-  lists: {
-    SortOption.latest: 'truyen-moi',
-    SortOption.mostRead: 'truyen-hot',
-  },
+  lists: {SortOption.latest: 'truyen-moi', SortOption.mostRead: 'truyen-hot'},
 );

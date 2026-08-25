@@ -66,7 +66,10 @@ Chương mới: Chương 1
     expect(s.viewCount, 1552);
     expect(s.bookmarkCount, 1);
     expect(s.latestIndex, 2);
-    expect(s.synopsis, 'Bởi vì chết qua một lần, Hoa Vân Phi đánh dấu 100 năm.');
+    expect(
+      s.synopsis,
+      'Bởi vì chết qua một lần, Hoa Vân Phi đánh dấu 100 năm.',
+    );
   });
 
   test('chapters: id `{id}/{n}`, index từ href', () {

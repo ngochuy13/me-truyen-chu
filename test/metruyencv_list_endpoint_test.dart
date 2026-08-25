@@ -60,16 +60,18 @@ void main() {
     expect(expected.keys, containsAll(SortOption.values));
   });
 
-  test('tìm kiếm dùng books + filter[keyword], KHÔNG dùng books/search',
-      () async {
-    await backend.searchStories('tu tien');
+  test(
+    'tìm kiếm dùng books + filter[keyword], KHÔNG dùng books/search',
+    () async {
+      await backend.searchStories('tu tien');
 
-    final q = calls.single.queryParameters;
-    expect(calls.single.path, endsWith('/books'));
-    expect(q['filter[keyword]'], 'tu tien');
-    expect(q['filter[state]'], 'published');
-    expect(q['limit'], '20');
-  });
+      final q = calls.single.queryParameters;
+      expect(calls.single.path, endsWith('/books'));
+      expect(q['filter[keyword]'], 'tu tien');
+      expect(q['filter[state]'], 'published');
+      expect(q['limit'], '20');
+    },
+  );
 
   test('thể loại bóc từ books/options (map lồng theo nhóm nam/nữ)', () async {
     backend.dispose();
@@ -89,8 +91,11 @@ void main() {
     final cats = await backend.fetchCategories();
 
     expect(calls.single.path, endsWith('/books/options'));
-    expect(cats.map((c) => '${c.id}:${c.name}'),
-        ['2:Tiên Hiệp', '3:Huyền Huyễn', '10:Hiện Đại Ngôn Tình']);
+    expect(cats.map((c) => '${c.id}:${c.name}'), [
+      '2:Tiên Hiệp',
+      '3:Huyền Huyễn',
+      '10:Hiện Đại Ngôn Tình',
+    ]);
   });
 
   test('lọc trạng thái / thể loại vẫn giữ filter[state]=published', () async {
@@ -107,20 +112,22 @@ void main() {
     expect(q['filter[genres.id]'], '42');
   });
 
-  test('dải "Cùng tác giả" / "Cùng đăng bởi" dùng filter[author]/[creator]',
-      () async {
-    await backend.fetchStoriesByAuthor('3167');
-    await backend.fetchStoriesByUploader('1000493');
+  test(
+    'dải "Cùng tác giả" / "Cùng đăng bởi" dùng filter[author]/[creator]',
+    () async {
+      await backend.fetchStoriesByAuthor('3167');
+      await backend.fetchStoriesByUploader('1000493');
 
-    final byAuthor = calls.first.queryParameters;
-    expect(calls.first.path, endsWith('/books'));
-    // Quan hệ này lọc bằng `author`/`creator` trần — `author.id` server bỏ qua.
-    expect(byAuthor['filter[author]'], '3167');
-    expect(byAuthor['filter[state]'], 'published');
-    // Thiếu `include` thì list trả `author: null` -> thẻ mất tên tác giả.
-    expect(byAuthor['include'], 'author,creator,genres');
-    expect(calls.last.queryParameters['filter[creator]'], '1000493');
-  });
+      final byAuthor = calls.first.queryParameters;
+      expect(calls.first.path, endsWith('/books'));
+      // Quan hệ này lọc bằng `author`/`creator` trần — `author.id` server bỏ qua.
+      expect(byAuthor['filter[author]'], '3167');
+      expect(byAuthor['filter[state]'], 'published');
+      // Thiếu `include` thì list trả `author: null` -> thẻ mất tên tác giả.
+      expect(byAuthor['include'], 'author,creator,genres');
+      expect(calls.last.queryParameters['filter[creator]'], '1000493');
+    },
+  );
 
   test('không có id thì không gọi mạng', () async {
     expect(await backend.fetchStoriesByAuthor(''), isEmpty);
@@ -128,28 +135,30 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('chi tiết truyện nạp kèm author/creator để dựng hai dải gợi ý',
-      () async {
-    backend.dispose();
-    backend = MetruyenCvBackend(
-      client: MockClient((req) async {
-        calls.add(req.url);
-        return http.Response(
-          '{"data":{"id":104789,"name":"Truyện",'
-          '"author":{"id":3167,"name":"Tác giả"},'
-          '"creator":{"id":1000493,"name":"Phan Phan"}}}',
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }),
-    );
+  test(
+    'chi tiết truyện nạp kèm author/creator để dựng hai dải gợi ý',
+    () async {
+      backend.dispose();
+      backend = MetruyenCvBackend(
+        client: MockClient((req) async {
+          calls.add(req.url);
+          return http.Response(
+            '{"data":{"id":104789,"name":"Truyện",'
+            '"author":{"id":3167,"name":"Tác giả"},'
+            '"creator":{"id":1000493,"name":"Phan Phan"}}}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
 
-    final story = await backend.fetchStoryDetail('104789');
+      final story = await backend.fetchStoryDetail('104789');
 
-    expect(calls.single.path, endsWith('/books/104789'));
-    expect(calls.single.queryParameters['include'], 'author,creator,genres');
-    expect(story.authorId, '3167');
-    expect(story.uploader?.id, '1000493');
-    expect(story.uploader?.name, 'Phan Phan');
-  });
+      expect(calls.single.path, endsWith('/books/104789'));
+      expect(calls.single.queryParameters['include'], 'author,creator,genres');
+      expect(story.authorId, '3167');
+      expect(story.uploader?.id, '1000493');
+      expect(story.uploader?.name, 'Phan Phan');
+    },
+  );
 }

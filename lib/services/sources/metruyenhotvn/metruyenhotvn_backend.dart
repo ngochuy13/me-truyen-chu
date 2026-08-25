@@ -105,10 +105,8 @@ class MetruyenHotVNBackend extends NovelBackend with SourceHttp {
   Future<List<Story>> searchStories(String keyword, {int page = 1}) async {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
-    final html = await get('tim-truyen', {
-      'q': q,
-      if (page > 1) 'page': page,
-    }) as String;
+    final html =
+        await get('tim-truyen', {'q': q, if (page > 1) 'page': page}) as String;
     return _map.stories(_parse.stories(html));
   }
 
@@ -143,10 +141,7 @@ class MetruyenHotVNBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) async {
     final items = await _chapterItems(bookId);
-    return _map
-        .chapterNavs(items)
-        .where((e) => e.id.isNotEmpty)
-        .toList()
+    return _map.chapterNavs(items).where((e) => e.id.isNotEmpty).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
   }
 

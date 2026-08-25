@@ -59,24 +59,21 @@ class YeuTruyenParser {
   static final RegExp _latest = RegExp(r'Chương\s+(\d+)');
 
   /// Trạng thái — `span.tien_to.trang_thai_full` (Full) / `_dang_ra` / ...
-  static final RegExp _status = RegExp(
-    r'class="tien_to trang_thai_([a-z_]+)"',
-  );
+  static final RegExp _status = RegExp(r'class="tien_to trang_thai_([a-z_]+)"');
 
   // ---- Chi tiết ----
   static final RegExp _detailName = RegExp(
     r'<h1[^>]*>\s*<a[^>]*class="[^"]*title-truyen[^"]*"[^>]*>(.*?)</a>',
     dotAll: true,
   );
+
   /// Khối `Thể Loại` của trang chi tiết.
   static final RegExp _genreBlock = RegExp(
     r'<b>Thể Loại:</b>(.*?)(?=</li>)',
     dotAll: true,
   );
   static final RegExp _anchorText = RegExp(r'<a[^>]*>(.*?)</a>', dotAll: true);
-  static final RegExp _statusDetail = RegExp(
-    r'<b>Trạng Thái:</b>\s*([^<]+)',
-  );
+  static final RegExp _statusDetail = RegExp(r'<b>Trạng Thái:</b>\s*([^<]+)');
   static final RegExp _synopsis = RegExp(
     r'class="noi-dung"\s*>(.*?)</div>',
     dotAll: true,
@@ -100,12 +97,8 @@ class YeuTruyenParser {
     r'class="chapter-title"[^>]*>(.*?)<',
     dotAll: true,
   );
-  static final RegExp _nextLink = RegExp(
-    r'id="next_chap"[^>]*href="([^"]+)"',
-  );
-  static final RegExp _prevLink = RegExp(
-    r'id="prev_chap"[^>]*href="([^"]+)"',
-  );
+  static final RegExp _nextLink = RegExp(r'id="next_chap"[^>]*href="([^"]+)"');
+  static final RegExp _prevLink = RegExp(r'id="prev_chap"[^>]*href="([^"]+)"');
   static final RegExp _chapPath = RegExp(r'/([a-z0-9-]+/chuong-\d+)');
 
   // ---- Thể loại ----
@@ -161,15 +154,13 @@ class YeuTruyenParser {
     final result = <JsonMap>[];
     for (final m in _chapter.allMatches(html)) {
       final path = m.group(1)!;
-      final num = int.tryParse(_chapterNum.firstMatch(path)?.group(1) ?? '') ?? 0;
+      final num =
+          int.tryParse(_chapterNum.firstMatch(path)?.group(1) ?? '') ?? 0;
       if (num == 0) continue;
-      result.add({
-        'id': path,
-        'name': _clean(m.group(2)!),
-        'index': num,
-      });
+      result.add({'id': path, 'name': _clean(m.group(2)!), 'index': num});
     }
-    return result..sort((x, y) => (x['index'] as int).compareTo(y['index'] as int));
+    return result
+      ..sort((x, y) => (x['index'] as int).compareTo(y['index'] as int));
   }
 
   /// Nội dung chương — `div.reading > p`.
@@ -197,13 +188,13 @@ class YeuTruyenParser {
 
   /// Ảnh bìa — thử đủ thứ tự `data-src`/`src` so với `class`.
   static String _cover(String html) {
-    final m = _coverClassFirst.firstMatch(html) ?? _coverSrcFirst.firstMatch(html);
+    final m =
+        _coverClassFirst.firstMatch(html) ?? _coverSrcFirst.firstMatch(html);
     return m?.group(1) ?? '';
   }
 
   /// Tên truyện — bỏ phần `.chap-title` (chương mới nhất) khỏi khối tên.
-  static String _nameText(String raw) =>
-      raw.replaceAll(_chapTitleDiv, '');
+  static String _nameText(String raw) => raw.replaceAll(_chapTitleDiv, '');
   static final RegExp _chapTitleDiv = RegExp(
     r'<div class="chap-title".*?</div>',
     dotAll: true,

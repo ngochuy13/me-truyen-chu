@@ -110,5 +110,4 @@ class TruyenDichFullMapper extends SourceMapper {
       .map((e) => Json.text(e is Map ? e['name'] : e))
       .where((e) => e.isNotEmpty)
       .toList();
-
 }

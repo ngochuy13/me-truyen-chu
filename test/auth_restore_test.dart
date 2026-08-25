@@ -143,8 +143,7 @@ void main() {
 
   test('token bị từ chối (401) -> mới xoá phiên', () async {
     final auth = await authWith(
-      () async =>
-          throw const ApiException('Phiên hết hạn.', statusCode: 401),
+      () async => throw const ApiException('Phiên hết hạn.', statusCode: 401),
     );
 
     await auth.restore();

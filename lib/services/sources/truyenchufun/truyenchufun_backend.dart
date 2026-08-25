@@ -36,7 +36,8 @@ const NovelSource kTruyenChuFunSource = NovelSource(
   build: _buildTruyenChuFun,
 );
 
-NovelBackend _buildTruyenChuFun() => TruyenChuFunBackend(site: kTruyenChuFunSite);
+NovelBackend _buildTruyenChuFun() =>
+    TruyenChuFunBackend(site: kTruyenChuFunSite);
 
 /// Client `truyenchu.fun` — [unwrap] trả HTML thô, parser bóc ra.
 class TruyenChuFunBackend extends NovelBackend with SourceHttp {

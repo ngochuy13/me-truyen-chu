@@ -13,42 +13,48 @@ void main() {
   const map = TruyenDichFullMapper();
 
   group('story', () {
-    test('dịch JSON đầy đủ — id UUID, bìa tương đối nối host, status chuẩn hoá', () {
-      final story = map.story({
-        'id': '9f3b1c2e-7d4a-4b8c-9e10-abcdef123456',
-        'title': 'Bắc Phái Đạo Mộ Bút Ký',
-        'description': 'Tóm tắt truyện.',
-        'author': 'Tác Giả A',
-        'status': 'ONGOING',
-        'chapterCount': 1850,
-        'updatedAt': '2026-08-01T09:12:51.000Z',
-        'createdAt': '2025-04-20T00:00:00.000Z',
-        'coverImage': '/uploads/covers/bp.jpg',
-        'views': 1200,
-        'genres': [
-          {'name': 'Tiên Hiệp'},
-          'Huyền Huyễn',
-          {'name': ''},
-        ],
-      });
+    test(
+      'dịch JSON đầy đủ — id UUID, bìa tương đối nối host, status chuẩn hoá',
+      () {
+        final story = map.story({
+          'id': '9f3b1c2e-7d4a-4b8c-9e10-abcdef123456',
+          'title': 'Bắc Phái Đạo Mộ Bút Ký',
+          'description': 'Tóm tắt truyện.',
+          'author': 'Tác Giả A',
+          'status': 'ONGOING',
+          'chapterCount': 1850,
+          'updatedAt': '2026-08-01T09:12:51.000Z',
+          'createdAt': '2025-04-20T00:00:00.000Z',
+          'coverImage': '/uploads/covers/bp.jpg',
+          'views': 1200,
+          'genres': [
+            {'name': 'Tiên Hiệp'},
+            'Huyền Huyễn',
+            {'name': ''},
+          ],
+        });
 
-      expect(story.id, '9f3b1c2e-7d4a-4b8c-9e10-abcdef123456');
-      expect(story.name, 'Bắc Phái Đạo Mộ Bút Ký');
-      // Nguồn định danh bằng id, không dùng slug.
-      expect(story.slug, isEmpty);
-      expect(story.synopsis, 'Tóm tắt truyện.');
-      expect(story.author, 'Tác Giả A');
-      expect(story.statusName, 'Đang ra');
-      expect(story.latestIndex, 1850);
-      expect(story.chapterCount, 1850);
-      expect(story.viewCount, 1200);
-      // Đường dẫn tương đối -> nối host CDN.
-      expect(story.poster.url, 'https://api.truyendichfull.site/uploads/covers/bp.jpg');
-      // Genres lọc mục tên rỗng và chấp cả object lẫn chuỗi.
-      expect(story.genres, ['Tiên Hiệp', 'Huyền Huyễn']);
-      expect(story.newChapAt, DateTime.parse('2026-08-01T09:12:51.000Z'));
-      expect(story.publishedAt, DateTime.parse('2025-04-20T00:00:00.000Z'));
-    });
+        expect(story.id, '9f3b1c2e-7d4a-4b8c-9e10-abcdef123456');
+        expect(story.name, 'Bắc Phái Đạo Mộ Bút Ký');
+        // Nguồn định danh bằng id, không dùng slug.
+        expect(story.slug, isEmpty);
+        expect(story.synopsis, 'Tóm tắt truyện.');
+        expect(story.author, 'Tác Giả A');
+        expect(story.statusName, 'Đang ra');
+        expect(story.latestIndex, 1850);
+        expect(story.chapterCount, 1850);
+        expect(story.viewCount, 1200);
+        // Đường dẫn tương đối -> nối host CDN.
+        expect(
+          story.poster.url,
+          'https://api.truyendichfull.site/uploads/covers/bp.jpg',
+        );
+        // Genres lọc mục tên rỗng và chấp cả object lẫn chuỗi.
+        expect(story.genres, ['Tiên Hiệp', 'Huyền Huyễn']);
+        expect(story.newChapAt, DateTime.parse('2026-08-01T09:12:51.000Z'));
+        expect(story.publishedAt, DateTime.parse('2025-04-20T00:00:00.000Z'));
+      },
+    );
 
     test('COMPLETED -> Hoàn thành; bìa tuyệt đối giữ nguyên', () {
       final story = map.story({
@@ -106,11 +112,7 @@ void main() {
     });
 
     test('chapterNav bóc id/number/isLocked', () {
-      final nav = map.chapterNav({
-        'id': 'chap-3',
-        'order': 3,
-        'locked': false,
-      });
+      final nav = map.chapterNav({'id': 'chap-3', 'order': 3, 'locked': false});
       expect(nav.id, 'chap-3');
       expect(nav.number, 3);
       expect(nav.isLocked, isFalse);
@@ -124,7 +126,8 @@ void main() {
         'storyId': 'book-1',
         'title': 'Chương 5: Gặp gỡ',
         'order': 5,
-        'content': '<p>Đoạn văn một về kiếm tu.</p><p>Đoạn văn hai của chương.</p>',
+        'content':
+            '<p>Đoạn văn một về kiếm tu.</p><p>Đoạn văn hai của chương.</p>',
         'locked': false,
       }, fallbackId: 'x');
 
@@ -132,7 +135,10 @@ void main() {
       expect(cc.bookId, 'book-1');
       expect(cc.name, 'Chương 5: Gặp gỡ');
       expect(cc.index, 5);
-      expect(cc.paragraphs, ['Đoạn văn một về kiếm tu.', 'Đoạn văn hai của chương.']);
+      expect(cc.paragraphs, [
+        'Đoạn văn một về kiếm tu.',
+        'Đoạn văn hai của chương.',
+      ]);
       expect(cc.isLocked, isFalse);
     });
 

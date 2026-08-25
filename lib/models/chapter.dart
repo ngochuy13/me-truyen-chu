@@ -44,10 +44,6 @@ class ChapterNavItem {
     name: c.name,
   );
 
-  ChapterNavItem withName(String value) => ChapterNavItem(
-    id: id,
-    number: number,
-    isLocked: isLocked,
-    name: value,
-  );
+  ChapterNavItem withName(String value) =>
+      ChapterNavItem(id: id, number: number, isLocked: isLocked, name: value);
 }

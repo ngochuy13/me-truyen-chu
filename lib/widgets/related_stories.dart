@@ -67,7 +67,8 @@ class _RelatedStoriesState extends State<RelatedStories> {
     // Chiều cao hàng = bìa 3:4 + khối chữ, khối chữ co giãn theo cỡ chữ hệ
     // thống (textScaler) để phóng chữ không tràn khối cố định.
     final rowHeight =
-        _cardWidth * 4 / 3 + _textBlock * MediaQuery.textScalerOf(context).scale(1);
+        _cardWidth * 4 / 3 +
+        _textBlock * MediaQuery.textScalerOf(context).scale(1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

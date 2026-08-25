@@ -165,7 +165,8 @@ class TruyenDocBackend extends NovelBackend with SourceHttp {
   Future<void> login(String email, String password) async => throw _kNoAccount;
 
   @override
-  Future<void> register(String email, String password) async => throw _kNoAccount;
+  Future<void> register(String email, String password) async =>
+      throw _kNoAccount;
 
   @override
   void restoreSession({

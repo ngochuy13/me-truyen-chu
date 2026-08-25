@@ -66,10 +66,10 @@ void main() {
       client: MockClient((req) async {
         calls.add(req);
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         final path = req.url.path;
         if (path.endsWith('/chuong-1.html')) return html(chapterPage);
         if (path == '/enigma.13/' || path == '/enigma.13') {
@@ -94,7 +94,11 @@ void main() {
   test('fetchStories: chọn thể loại -> GET /truyen-{slug}/', () async {
     final stories = await backend.fetchStories(
       filter: const StoryFilter(
-        category: Category(id: 'tien-hiep', name: 'Tiên Hiệp', slug: 'tien-hiep'),
+        category: Category(
+          id: 'tien-hiep',
+          name: 'Tiên Hiệp',
+          slug: 'tien-hiep',
+        ),
       ),
     );
     expect(stories, hasLength(2));
@@ -119,40 +123,50 @@ void main() {
     expect(calls.last.url.path, '/enigma.13');
   });
 
-  test('fetchChapters: lọc ads/không nhầm truyện khác, giữ thứ tự HTML',
-      () async {
-    final chapters = await backend.fetchChapters('enigma.13');
-    expect(chapters, hasLength(2));
-    expect(chapters.first.id, 'enigma/chuong-1');
-    expect(chapters.first.index, 1);
-    expect(chapters.first.name, 'Chương 1: Sở Dật');
-  });
+  test(
+    'fetchChapters: lọc ads/không nhầm truyện khác, giữ thứ tự HTML',
+    () async {
+      final chapters = await backend.fetchChapters('enigma.13');
+      expect(chapters, hasLength(2));
+      expect(chapters.first.id, 'enigma/chuong-1');
+      expect(chapters.first.index, 1);
+      expect(chapters.first.name, 'Chương 1: Sở Dật');
+    },
+  );
 
-  test('fetchChapterContent: GET /{slug}/chuong-{n}.html, bỏ ads + spam',
-      () async {
-    final cc = await backend.fetchChapterContent('enigma/chuong-1');
-    expect(cc.bookId, 'enigma');
-    expect(cc.name, 'Chương 1: Sở Dật');
-    // Ads + tên chương lặp lại đầu trang + keyword spam đều bị lọc.
-    expect(cc.paragraphs, [
-      '"Vù...vù...!!"',
-      'Một chiếc xe ô tô màu đen lao vút qua.',
-      'Nước bùn văng lên.',
-      'Anh đứng dậy.',
-    ]);
-    expect(cc.prevId, isNull);
-    expect(cc.nextId, 'enigma/chuong-2');
-    expect(calls.last.url.path, '/enigma/chuong-1.html');
-  });
+  test(
+    'fetchChapterContent: GET /{slug}/chuong-{n}.html, bỏ ads + spam',
+    () async {
+      final cc = await backend.fetchChapterContent('enigma/chuong-1');
+      expect(cc.bookId, 'enigma');
+      expect(cc.name, 'Chương 1: Sở Dật');
+      // Ads + tên chương lặp lại đầu trang + keyword spam đều bị lọc.
+      expect(cc.paragraphs, [
+        '"Vù...vù...!!"',
+        'Một chiếc xe ô tô màu đen lao vút qua.',
+        'Nước bùn văng lên.',
+        'Anh đứng dậy.',
+      ]);
+      expect(cc.prevId, isNull);
+      expect(cc.nextId, 'enigma/chuong-2');
+      expect(calls.last.url.path, '/enigma/chuong-1.html');
+    },
+  );
 
-  test('fetchCategories: bóc thể loại từ trang chủ, bỏ mục danh sách', () async {
-    final cats = await backend.fetchCategories();
-    expect(cats.map((c) => c.id), containsAll(['tien-hiep', 'ngon-tinh']));
-    expect(cats.map((c) => c.id), isNot(contains('hot')));
-  });
+  test(
+    'fetchCategories: bóc thể loại từ trang chủ, bỏ mục danh sách',
+    () async {
+      final cats = await backend.fetchCategories();
+      expect(cats.map((c) => c.id), containsAll(['tien-hiep', 'ngon-tinh']));
+      expect(cats.map((c) => c.id), isNot(contains('hot')));
+    },
+  );
 
   test('nguồn đọc chay: không tài khoản, không BXH', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
+    );
     await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
     expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);

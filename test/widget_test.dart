@@ -17,8 +17,9 @@ void main() {
 
   // Bảo vệ chống lỗi bố cục kiểu "lồng scrollable trong scrollable" (viewport
   // unbounded height) — từng làm treo tab Tài khoản sau khi thêm bộ chọn nguồn.
-  testWidgets('Tab Tài khoản render được, không lỗi bố cục',
-      (WidgetTester tester) async {
+  testWidgets('Tab Tài khoản render được, không lỗi bố cục', (
+    WidgetTester tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MeTruyenApp());
     await tester.pumpAndSettle();

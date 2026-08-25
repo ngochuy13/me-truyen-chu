@@ -60,8 +60,7 @@ class RungTruyenBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-    'accept':
-        'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'user-agent':
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
         '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
@@ -89,10 +88,10 @@ class RungTruyenBackend extends NovelBackend with SourceHttp {
     final path = genre.isNotEmpty
         ? _site.genrePath(genre)
         : _site.listPath(sort: filter.sort);
-    final html = await get(path, {
-      if (page > 1) 'page': page,
-    }) as String;
-    return _map.stories(_parse.stories(html, host: Uri.parse(_site.baseUrl).host));
+    final html = await get(path, {if (page > 1) 'page': page}) as String;
+    return _map.stories(
+      _parse.stories(html, host: Uri.parse(_site.baseUrl).host),
+    );
   }
 
   @override
@@ -123,15 +122,13 @@ class RungTruyenBackend extends NovelBackend with SourceHttp {
     final path = page > 1 ? '$base/page/$page' : base;
     final html = await get(path, const {}) as String;
     final items = _parse.chapters(html, bookId: bookId)
-      ..sort((a, b) =>
-          Json.integer(b['index']).compareTo(Json.integer(a['index'])));
+      ..sort(
+        (a, b) => Json.integer(b['index']).compareTo(Json.integer(a['index'])),
+      );
     final start = (page - 1) * _pageSize;
     final slice = start >= items.length
         ? const <JsonMap>[]
-        : items.sublist(
-            start,
-            (start + _pageSize).clamp(0, items.length),
-          );
+        : items.sublist(start, (start + _pageSize).clamp(0, items.length));
     return _map.chapters(slice);
   }
 

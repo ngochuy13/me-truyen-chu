@@ -26,5 +26,6 @@ class SauTruyenSite {
 }
 
 /// `sautruyen.com`.
-const SauTruyenSite kSauTruyenSite =
-    SauTruyenSite(baseUrl: 'https://sautruyen.com');
+const SauTruyenSite kSauTruyenSite = SauTruyenSite(
+  baseUrl: 'https://sautruyen.com',
+);

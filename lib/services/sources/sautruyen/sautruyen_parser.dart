@@ -22,12 +22,8 @@ class SauTruyenParser {
     r'<article\s+class="group[^"]*"[^>]*>(.*?)</article>',
     dotAll: true,
   );
-  static final RegExp _cardLink = RegExp(
-    r'href="(/truyen/([a-z0-9-]+))"',
-  );
-  static final RegExp _imgAlt = RegExp(
-    r'<img[^>]+alt="([^"]*)"',
-  );
+  static final RegExp _cardLink = RegExp(r'href="(/truyen/([a-z0-9-]+))"');
+  static final RegExp _imgAlt = RegExp(r'<img[^>]+alt="([^"]*)"');
   static final RegExp _imgSrc = RegExp(
     r'<img[^>]+src="(https://[^"]+\.(?:webp|png|jpe?g))"',
   );
@@ -57,18 +53,13 @@ class SauTruyenParser {
 
   // ------------------------------------------------------------ Chi tiết
 
-  static final RegExp _title = RegExp(
-    r'<title>([^<]*)<',
-  );
-  static final RegExp _author = RegExp(
-    r'Tác giả:\s*<!-- -->([^<]+)</p>',
-  );
-  static final RegExp _status = RegExp(
-    r'aria-label="Trạng thái:\s*([^"]+)"',
-  );
+  static final RegExp _title = RegExp(r'<title>([^<]*)<');
+  static final RegExp _author = RegExp(r'Tác giả:\s*<!-- -->([^<]+)</p>');
+  static final RegExp _status = RegExp(r'aria-label="Trạng thái:\s*([^"]+)"');
   static final RegExp _chapterCount = RegExp(
     r'aria-label="Số chương:\s*([^"]+)"',
   );
+
   /// Link thể loại của truyện nằm trong `<div ...>Thể loại</h2><div ...>`
   /// ngay sau đó (các `<a href="/the-loai/...">`), đóng bằng `</section>`.
   static final RegExp _genreZone = RegExp(
@@ -99,7 +90,9 @@ class SauTruyenParser {
       'chapterCount': Json.integer(
         _chapterCount.firstMatch(html)?.group(1)?.replaceAll(' chương', ''),
       ),
-      'synopsis': HtmlText.strip(_ogDescription.firstMatch(html)?.group(1) ?? ''),
+      'synopsis': HtmlText.strip(
+        _ogDescription.firstMatch(html)?.group(1) ?? '',
+      ),
       'views': 0,
     };
   }
@@ -123,7 +116,9 @@ class SauTruyenParser {
         'index': n,
       });
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 
@@ -139,10 +134,7 @@ class SauTruyenParser {
     final box = _contentBox.firstMatch(html)?.group(1);
     final paragraphs = box == null
         ? const <String>[]
-        : HtmlText
-              .paragraphs(box)
-              .where((p) => p.length > 5)
-              .toList();
+        : HtmlText.paragraphs(box).where((p) => p.length > 5).toList();
     return {
       'id': id,
       'name': '',

@@ -53,8 +53,7 @@ class DocTruyenVnParser {
       'slug': t.group(1)!,
       'name': HtmlText.strip(t.group(2)!),
       'cover': _cardCover.firstMatch(block)?.group(1) ?? '',
-      'author':
-          _cardAuthor.firstMatch(block) == null
+      'author': _cardAuthor.firstMatch(block) == null
           ? ''
           : HtmlText.strip(_cardAuthor.firstMatch(block)!.group(1)!),
       'latest': latest == null ? 0 : int.tryParse(latest.group(1)!) ?? 0,
@@ -135,7 +134,10 @@ class DocTruyenVnParser {
     r'[^>]*class="[^"]*hover-chapter[^"]*"[^>]*>(.*?)</a>',
     dotAll: true,
   );
-  static final RegExp _chapterNum = RegExp(r'Chương\s+(\d+)[:\s]*(.*)', dotAll: true);
+  static final RegExp _chapterNum = RegExp(
+    r'Chương\s+(\d+)[:\s]*(.*)',
+    dotAll: true,
+  );
 
   /// Danh sách chương từ trang chi tiết / phân trang `?page=`.
   List<JsonMap> chapters(String html) {
@@ -146,7 +148,9 @@ class DocTruyenVnParser {
       out.add({
         'id': '${m.group(1)}/chuong-${m.group(2)}',
         'index': int.tryParse(m.group(2)!) ?? 0,
-        'name': n == null ? nameRaw : 'Chương ${n.group(1)}: ${n.group(2)?.trim()}',
+        'name': n == null
+            ? nameRaw
+            : 'Chương ${n.group(1)}: ${n.group(2)?.trim()}',
       });
     }
     return out;
@@ -158,9 +162,7 @@ class DocTruyenVnParser {
     r'id="chapterContent"[^>]*>(.*?)</div>',
     dotAll: true,
   );
-  static final RegExp _chapterTitle = RegExp(
-    r'og:title" content="([^"]*)"',
-  );
+  static final RegExp _chapterTitle = RegExp(r'og:title" content="([^"]*)"');
 
   /// Nội dung chương từ trang `/{slug}/chuong-{n}/`.
   ///
@@ -211,6 +213,8 @@ class DocTruyenVnParser {
   static String _group(RegExpMatch? m, {bool multiline = false}) {
     if (m == null) return '';
     final raw = m.group(1) ?? '';
-    return multiline ? HtmlText.paragraphs(raw).join('\n') : HtmlText.strip(raw);
+    return multiline
+        ? HtmlText.paragraphs(raw).join('\n')
+        : HtmlText.strip(raw);
   }
 }

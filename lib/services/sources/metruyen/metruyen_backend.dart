@@ -64,8 +64,7 @@ class MetruyenBackend extends NovelBackend with SourceHttp {
 
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
-    'accept':
-        'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'user-agent':
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
         '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
@@ -91,7 +90,8 @@ class MetruyenBackend extends NovelBackend with SourceHttp {
   }) async {
     // Site không phân trang truyện — `/truyen/` liệt kê mọi truyện; trang >1 rỗng.
     if (page > 1) return const <Story>[];
-    final html = await get(_site.listPath(sort: filter.sort), const {}) as String;
+    final html =
+        await get(_site.listPath(sort: filter.sort), const {}) as String;
     return _map.stories(_parse.stories(html));
   }
 
@@ -119,8 +119,9 @@ class MetruyenBackend extends NovelBackend with SourceHttp {
     final path = page > 1 ? '$base/chuong/page/$page' : base;
     final html = await get(path, const {}) as String;
     final items = _parse.chapters(html, bookId: bookId)
-      ..sort((a, b) =>
-          Json.integer(b['index']).compareTo(Json.integer(a['index'])));
+      ..sort(
+        (a, b) => Json.integer(b['index']).compareTo(Json.integer(a['index'])),
+      );
     return _map.chapters(items);
   }
 

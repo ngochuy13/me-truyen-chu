@@ -20,7 +20,8 @@ void main() {
   final calls = <http.Request>[];
 
   const cover = 'https://truyenchuvip.s3.amazonaws.com/1485/Dao-tinh.jpg';
-  const listPage = '''
+  const listPage =
+      '''
 <div class="row">
 <div class="post-item">
 <div class="box-image"><a href="https://truyenchuvip.com/dao-tinh/"><img src="$cover"></a></div>
@@ -35,7 +36,8 @@ void main() {
 <a href="https://truyenchuvip.com/category/dam-my/">Đam Mỹ</a>
 ''';
 
-  const detailPage = '''
+  const detailPage =
+      '''
 <html><head><title>Đạo Tình | Truyện Chữ Vip</title></head>
 <body>
 <div class="article-inner">
@@ -106,10 +108,7 @@ void main() {
   });
 
   test('registered in source registry', () {
-    expect(
-      SourceRegistry.all.map((s) => s.id),
-      contains('truyenchuvip'),
-    );
+    expect(SourceRegistry.all.map((s) => s.id), contains('truyenchuvip'));
   });
 
   test('browse home/category reads cards', () async {
@@ -123,7 +122,11 @@ void main() {
 
     final viaGenre = await backend.fetchStories(
       filter: const StoryFilter(
-        category: Category(id: 'ngon-tinh-do-thi', name: 'Đô Thị', slug: 'ngon-tinh-do-thi'),
+        category: Category(
+          id: 'ngon-tinh-do-thi',
+          name: 'Đô Thị',
+          slug: 'ngon-tinh-do-thi',
+        ),
       ),
     );
     expect(viaGenre, isNotEmpty);
@@ -152,7 +155,10 @@ void main() {
     final content = await backend.fetchChapterContent(chapters.last.id);
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('chuông đồng hồ'));
-    expect(content.paragraphs, isNot(contains(contains('Chương 1:'))),
-        reason: 'đoạn tiêu đề chương bị bỏ');
+    expect(
+      content.paragraphs,
+      isNot(contains(contains('Chương 1:'))),
+      reason: 'đoạn tiêu đề chương bị bỏ',
+    );
   });
 }

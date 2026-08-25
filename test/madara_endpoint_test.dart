@@ -72,10 +72,10 @@ void main() {
       client: MockClient((req) async {
         calls.add(req);
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         final path = req.url.path;
         if (path == '/manga/lam-vu-than/chuong-3-thuc-tinh/') {
           return html(chapterPage);
@@ -95,28 +95,39 @@ void main() {
     expect(stories, hasLength(1));
     expect(stories.first.id, 'lam-vu-than');
     expect(stories.first.name, 'Làm Vũ Thần');
-    expect(stories.first.poster.url,
-        'https://truyendichfree.com/wp-content/uploads/2024/01/lam-vu-than.jpg');
+    expect(
+      stories.first.poster.url,
+      'https://truyendichfree.com/wp-content/uploads/2024/01/lam-vu-than.jpg',
+    );
   });
 
   test('fetchStories: có category -> GET /manga-genre/{slug}', () async {
     final stories = await backend.fetchStories(
-      filter: const StoryFilter(category: Category(id: 'huyen-huyen', name: 'Huyền Huyễn', slug: 'huyen-huyen')),
+      filter: const StoryFilter(
+        category: Category(
+          id: 'huyen-huyen',
+          name: 'Huyền Huyễn',
+          slug: 'huyen-huyen',
+        ),
+      ),
     );
     expect(stories, hasLength(1));
     expect(calls.last.url.path, '/manga-genre/huyen-huyen/');
   });
 
-  test('fetchStoryDetail: GET /manga/{slug}, bóc chi tiết + trạng thái', () async {
-    final story = await backend.fetchStoryDetail('lam-vu-than');
-    expect(story.name, 'Làm Vũ Thần');
-    expect(story.author, 'Ngô Hiếu');
-    expect(story.authorId, 'ngo-hieu');
-    expect(story.genres, ['Huyền Huyễn', 'Tiên Hiệp']);
-    expect(story.statusName, 'Đang ra');
-    expect(story.synopsis, contains('Tóm tắt về bộ truyện này.'));
-    expect(calls.last.url.path, '/manga/lam-vu-than/');
-  });
+  test(
+    'fetchStoryDetail: GET /manga/{slug}, bóc chi tiết + trạng thái',
+    () async {
+      final story = await backend.fetchStoryDetail('lam-vu-than');
+      expect(story.name, 'Làm Vũ Thần');
+      expect(story.author, 'Ngô Hiếu');
+      expect(story.authorId, 'ngo-hieu');
+      expect(story.genres, ['Huyền Huyễn', 'Tiên Hiệp']);
+      expect(story.statusName, 'Đang ra');
+      expect(story.synopsis, contains('Tóm tắt về bộ truyện này.'));
+      expect(calls.last.url.path, '/manga/lam-vu-than/');
+    },
+  );
 
   test('fetchChapters: POST AJAX, sắp tăng dần theo số chương', () async {
     final chapters = await backend.fetchChapters('lam-vu-than');

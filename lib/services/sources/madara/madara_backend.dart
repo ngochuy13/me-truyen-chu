@@ -23,10 +23,8 @@ import 'madara_site.dart';
 /// `/{slug}/ajax/chapters/?t=1` (→2089 chương/1 lần). `SourceHttp.post` gửi body
 /// JSON nên không dùng được — backend này gửi `POST` form qua [_postForm].
 class MadaraBackend extends NovelBackend with SourceHttp {
-  MadaraBackend({
-    required this.site,
-    http.Client? client,
-  }) : _map = MadaraMapper(baseUrl: site.baseUrl),
+  MadaraBackend({required this.site, http.Client? client})
+    : _map = MadaraMapper(baseUrl: site.baseUrl),
       httpClient = client ?? http.Client();
 
   final MadaraSite site;
@@ -61,8 +59,10 @@ class MadaraBackend extends NovelBackend with SourceHttp {
 
   /// POST form rỗng tới endpoint AJAX — dùng cho danh sách chương Madara.
   Future<String> _postForm(Uri uri) async {
-    final res =
-        await httpClient.post(uri, headers: headers(auth: false, json: false));
+    final res = await httpClient.post(
+      uri,
+      headers: headers(auth: false, json: false),
+    );
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
         'Máy chủ trả về lỗi ${res.statusCode}.',
@@ -143,8 +143,7 @@ class MadaraBackend extends NovelBackend with SourceHttp {
     final slug = parts.first;
     final chapter = parts.length > 1 ? parts[1] : '';
     if (chapter.isEmpty) throw const ApiException('Sai định dạng id chương.');
-    final html =
-        await get('${site.pathOf(slug)}$chapter/', const {}) as String;
+    final html = await get('${site.pathOf(slug)}$chapter/', const {}) as String;
     final json = _parse.chapterContent(html, storyId: slug)..['id'] = id;
     if (json['paragraphs'].isEmpty) {
       throw const ApiException('Không đọc được nội dung chương.');
@@ -156,8 +155,7 @@ class MadaraBackend extends NovelBackend with SourceHttp {
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
     final path = site.ajaxChaptersPath(bookId, page);
-    final html =
-        await _postForm(Uri.parse('${site.baseUrl}/$path'));
+    final html = await _postForm(Uri.parse('${site.baseUrl}/$path'));
     return _map.chapters(_parse.chapters(html, storyId: bookId));
   }
 
@@ -181,7 +179,8 @@ class MadaraBackend extends NovelBackend with SourceHttp {
   Future<void> login(String email, String password) async => throw _kNoAccount;
 
   @override
-  Future<void> register(String email, String password) async => throw _kNoAccount;
+  Future<void> register(String email, String password) async =>
+      throw _kNoAccount;
 
   @override
   void restoreSession({

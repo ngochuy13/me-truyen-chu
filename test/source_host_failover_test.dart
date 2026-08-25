@@ -120,8 +120,8 @@ void main() {
       // Flutter, chỉ http trả 200. Ép https là làm hỏng nguồn này trên máy thật.
       // Mọi nguồn khác phải https.
       for (final url in hosts) {
-        final isHttpOnlyLegacy = (source.id == 'rungtruyen' ||
-                source.id == 'truyenyy') &&
+        final isHttpOnlyLegacy =
+            (source.id == 'rungtruyen' || source.id == 'truyenyy') &&
             Uri.parse(url).isScheme('http');
         expect(
           isHttpOnlyLegacy || Uri.parse(url).isScheme('https'),

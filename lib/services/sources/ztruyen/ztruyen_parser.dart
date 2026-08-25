@@ -51,7 +51,9 @@ class ZtruyenParser {
     r'<span class="author"><a[^>]*>(.*?)</a>',
     dotAll: true,
   );
-  static final RegExp _genreViews = RegExp(r'<span class="stat">\s*<i[^>]*fa-eye[^>]*></i>\s*([0-9][0-9.,]*)');
+  static final RegExp _genreViews = RegExp(
+    r'<span class="stat">\s*<i[^>]*fa-eye[^>]*></i>\s*([0-9][0-9.,]*)',
+  );
 
   /// Danh sách truyện từ trang bất kỳ — ưu tiên khuôn thể loại (có tác giả),
   /// fallback khuôn home.
@@ -73,9 +75,7 @@ class ZtruyenParser {
       final teaser = _homeTeaser.firstMatch(block)?.group(1) ?? '';
       final slug = _slugOf(teaser.isNotEmpty ? teaser : card.group(1)!);
       if (slug.isEmpty || !seen.add(slug)) continue;
-      final name = HtmlText.strip(
-        _homeTitle.firstMatch(block)?.group(2) ?? '',
-      );
+      final name = HtmlText.strip(_homeTitle.firstMatch(block)?.group(2) ?? '');
       if (name.isEmpty) continue;
       out.add({
         'id': slug,
@@ -84,7 +84,9 @@ class ZtruyenParser {
         'author': '',
         'status': '',
         'cover': img,
-        'viewCount': _views(_homeViews.firstMatch(card.group(2)!)?.group(1) ?? ''),
+        'viewCount': _views(
+          _homeViews.firstMatch(card.group(2)!)?.group(1) ?? '',
+        ),
         'latest': _chapterIndex(teaser),
       });
     }
@@ -116,10 +118,9 @@ class ZtruyenParser {
         'id': slug,
         'slug': slug,
         'name': name,
-        'author': HtmlText
-            .strip(_genreAuthor.firstMatch(post)?.group(1) ?? '')
-            .replaceAll(RegExp(r'<[^>]+>'), '')
-            .trim(),
+        'author': HtmlText.strip(
+          _genreAuthor.firstMatch(post)?.group(1) ?? '',
+        ).replaceAll(RegExp(r'<[^>]+>'), '').trim(),
         'status': '',
         'cover': _imgIn(post),
         'viewCount': _views(_genreViews.firstMatch(post)?.group(1) ?? ''),
@@ -289,7 +290,6 @@ class ZtruyenParser {
     return out;
   }
 
-
   // ------------------------------------------------------- Search (HTML)
 
   /// Kết quả tìm kiếm `/?s=` của WordPress dùng khuôn `hentry` như thể loại.
@@ -324,7 +324,10 @@ class ZtruyenParser {
 
   /// Tên chương — text dạng `Chương 103:  Ngoại truyện: ...`, bỏ tiền tố
   /// `Chương {n}` (thường kèm phần `: Tên`).
-  static final RegExp _chapterTitle = RegExp(r'Chương\s+\d+\s*:?\s*(.*)', dotAll: true);
+  static final RegExp _chapterTitle = RegExp(
+    r'Chương\s+\d+\s*:?\s*(.*)',
+    dotAll: true,
+  );
 
   static String _chapterName(String raw) {
     final m = _chapterTitle.firstMatch(raw);
@@ -344,7 +347,6 @@ class ZtruyenParser {
     return int.tryParse(digits) ?? 0;
   }
 
-  static String _status(String raw) => raw.toLowerCase().contains('cập nhật')
-      ? 'Đang ra'
-      : raw.trim();
+  static String _status(String raw) =>
+      raw.toLowerCase().contains('cập nhật') ? 'Đang ra' : raw.trim();
 }

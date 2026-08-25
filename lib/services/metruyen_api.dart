@@ -150,7 +150,8 @@ class MeTruyenApi {
   /// Bộ nhớ đệm danh sách chương (chapter-select) theo nguồn + truyện, TTL ngắn
   /// như dòng [fetchStoryDetail]. Chương mới thường ra theo ngày nên TTL này đủ
   /// an toàn, mà mở đi mở lại reader thì khỏi gọi mạng lần nào.
-  final Map<String, Map<String, _Entry<List<ChapterNavItem>>>> _chapterListCache = {};
+  final Map<String, Map<String, _Entry<List<ChapterNavItem>>>>
+  _chapterListCache = {};
 
   /// Bộ nhớ đệm dải related ("Cùng tác giả", "Cùng đăng bởi") theo nguồn. Key
   /// bọc tên loại (`author:`/`uploader:`) vì hai loại đó có thể trùng id, đổi
@@ -174,8 +175,10 @@ class MeTruyenApi {
     final hit = bySource?[id];
     if (hit != null && hit.fresh) return hit.value;
     final story = await _impl.fetchStoryDetail(id);
-    (_detailCache[_source.id] ??= {})[id] =
-        _Entry(story, DateTime.now().add(_detailTtl));
+    (_detailCache[_source.id] ??= {})[id] = _Entry(
+      story,
+      DateTime.now().add(_detailTtl),
+    );
     return story;
   }
 
@@ -186,15 +189,20 @@ class MeTruyenApi {
     final hit = _categoriesCache[_source.id];
     if (hit != null && hit.fresh) return hit.value;
     final list = await _impl.fetchCategories();
-    _categoriesCache[_source.id] = _Entry(list, DateTime.now().add(_categoriesTtl));
+    _categoriesCache[_source.id] = _Entry(
+      list,
+      DateTime.now().add(_categoriesTtl),
+    );
     return list;
   }
 
   Future<List<Story>> fetchStoriesByAuthor(String authorId) =>
       _related('author:$authorId', () => _impl.fetchStoriesByAuthor(authorId));
 
-  Future<List<Story>> fetchStoriesByUploader(String uploaderId) =>
-      _related('uploader:$uploaderId', () => _impl.fetchStoriesByUploader(uploaderId));
+  Future<List<Story>> fetchStoriesByUploader(String uploaderId) => _related(
+    'uploader:$uploaderId',
+    () => _impl.fetchStoriesByUploader(uploaderId),
+  );
 
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) {
     // Chỉ cache trang-1 (phần xem trước mục lục): page sau là load-more, giữ
@@ -205,8 +213,10 @@ class MeTruyenApi {
     if (hit != null && hit.fresh) return Future.value(hit.value);
     return _impl.fetchChapters(bookId, page: 1).then((list) {
       if (list.isNotEmpty) {
-        (_chaptersP1Cache[_source.id] ??= {})[bookId] =
-            _Entry(list, DateTime.now().add(_chaptersP1Ttl));
+        (_chaptersP1Cache[_source.id] ??= {})[bookId] = _Entry(
+          list,
+          DateTime.now().add(_chaptersP1Ttl),
+        );
       }
       return list;
     });
@@ -223,8 +233,10 @@ class MeTruyenApi {
     if (hit != null && hit.fresh) return hit.value;
     final list = await load();
     if (list.isNotEmpty) {
-      (_relatedCache[_source.id] ??= {})[key] =
-          _Entry(list, DateTime.now().add(_relatedTtl));
+      (_relatedCache[_source.id] ??= {})[key] = _Entry(
+        list,
+        DateTime.now().add(_relatedTtl),
+      );
     }
     return list;
   }
@@ -238,8 +250,10 @@ class MeTruyenApi {
     if (hit != null && hit.fresh) return hit.value;
     final nav = await _impl.fetchChapterSelectList(bookId);
     if (nav.isNotEmpty) {
-      (_chapterListCache[_source.id] ??= {})[bookId] =
-          _Entry(nav, DateTime.now().add(_chapterListTtl));
+      (_chapterListCache[_source.id] ??= {})[bookId] = _Entry(
+        nav,
+        DateTime.now().add(_chapterListTtl),
+      );
     }
     return nav;
   }
@@ -258,32 +272,33 @@ class MeTruyenApi {
     final hit = bySource?[id];
     if (hit != null && hit.fresh) return Future.value(hit.value);
     return _impl.fetchChapterContent(id).then((content) {
-      (_chapterContentCache[_source.id] ??= {})[id] =
-          _Entry(content, DateTime.now().add(_chapterContentTtl));
+      (_chapterContentCache[_source.id] ??= {})[id] = _Entry(
+        content,
+        DateTime.now().add(_chapterContentTtl),
+      );
       return content;
     });
   }
 
+  /// Xoá lười các entry hết hạn trong một map cache lồng (theo nguồn) để khỏi
+  /// phình RAM qua phiên dài — mỗi lần đọc một nguồn chỉ quét đúng map nguồn đó.
+  static Map<String, _Entry<T>>? _pruneSource<T>(
+    Map<String, Map<String, _Entry<T>>> cache,
+    String sourceId,
+  ) {
+    final bySource = cache[sourceId];
+    if (bySource == null) return null;
+    final now = DateTime.now();
+    bySource.removeWhere((_, e) => !now.isBefore(e.expires));
+    if (bySource.isEmpty) cache.remove(sourceId);
+    return bySource;
+  }
 
-/// Xoá lười các entry hết hạn trong một map cache lồng (theo nguồn) để khỏi
-/// phình RAM qua phiên dài — mỗi lần đọc một nguồn chỉ quét đúng map nguồn đó.
-static Map<String, _Entry<T>>? _pruneSource<T>(
-  Map<String, Map<String, _Entry<T>>> cache,
-  String sourceId,
-) {
-  final bySource = cache[sourceId];
-  if (bySource == null) return null;
-  final now = DateTime.now();
-  bySource.removeWhere((_, e) => !now.isBefore(e.expires));
-  if (bySource.isEmpty) cache.remove(sourceId);
-  return bySource;
-}
-
-/// Xoá lười entry hết hạn cho cache phẳng (danh sách thể loại theo nguồn).
-static void _pruneSingle<T>(Map<String, _Entry<T>> cache) {
-  final now = DateTime.now();
-  cache.removeWhere((_, e) => !now.isBefore(e.expires));
-}
+  /// Xoá lười entry hết hạn cho cache phẳng (danh sách thể loại theo nguồn).
+  static void _pruneSingle<T>(Map<String, _Entry<T>> cache) {
+    final now = DateTime.now();
+    cache.removeWhere((_, e) => !now.isBefore(e.expires));
+  }
 
   Future<void> login(String email, String password) =>
       _impl.login(email, password);
@@ -327,7 +342,11 @@ static void _pruneSingle<T>(Map<String, _Entry<T>> cache) {
   Timer? _serverReadCooldown;
   static const _serverReadCooldownDur = Duration(seconds: 30);
 
-  void _trackReadingThrottled(String bookId, String chapterId, int chapterIndex) {
+  void _trackReadingThrottled(
+    String bookId,
+    String chapterId,
+    int chapterIndex,
+  ) {
     final key = (bookId, chapterId);
     if (_lastServerRead == key) return; // đã đẩy chương này gần đây
     _serverReadCooldown?.cancel();
@@ -335,7 +354,9 @@ static void _pruneSingle<T>(Map<String, _Entry<T>> cache) {
     _serverReadCooldown = Timer(_serverReadCooldownDur, () {
       _lastServerRead = null; // hết cooldown -> chương mới có thể đẩy tiếp
     });
-    unawaited(_impl.trackReading(bookId, chapterId, chapterIndex).catchError((_) {}));
+    unawaited(
+      _impl.trackReading(bookId, chapterId, chapterIndex).catchError((_) {}),
+    );
   }
 
   /// Có đẩy tiến độ lên máy chủ được không — nguồn phải hỗ trợ **và** phải đang
@@ -368,8 +389,11 @@ static void _pruneSingle<T>(Map<String, _Entry<T>> cache) {
   /// Danh sách "Đang đọc" — đọc từ kho cục bộ chung nên gom được mọi nguồn,
   /// không phụ thuộc tài khoản hay nguồn đang chọn. Trả trọn trong một trang;
   /// trang sau rỗng để vòng tải dừng.
-  Future<List<Reading>> fetchReadings({int page = 1}) =>
-      Future.value(page <= 1 ? (_localReadings?.all() ?? const <Reading>[]) : const <Reading>[]);
+  Future<List<Reading>> fetchReadings({int page = 1}) => Future.value(
+    page <= 1
+        ? (_localReadings?.all() ?? const <Reading>[])
+        : const <Reading>[],
+  );
 
   /// Tiến độ đọc của [bookId] (thuộc nguồn đang chọn) — đọc từ kho cục bộ, là
   /// nguồn sự thật cho mọi nguồn sau khi đã đồng bộ khi đăng nhập.

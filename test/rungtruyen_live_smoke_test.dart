@@ -15,40 +15,55 @@ void main() {
     final stories = await backend.fetchStories(filter: const StoryFilter());
     expect(stories, isNotEmpty);
     expect(stories.first.name, isNotEmpty);
-    expect(stories.first.id.split('/').length, 2,
-        reason: 'id phải là {genre}/{story}');
+    expect(
+      stories.first.id.split('/').length,
+      2,
+      reason: 'id phải là {genre}/{story}',
+    );
     expect(stories.first.poster.url, isNotEmpty);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   test('live browse genre /category/', () async {
     final stories = await backend.fetchStories(
       filter: const StoryFilter(
-        category: Category(id: 'ngon-tinh', name: 'Truyện Ngôn Tình', slug: 'ngon-tinh'),
+        category: Category(
+          id: 'ngon-tinh',
+          name: 'Truyện Ngôn Tình',
+          slug: 'ngon-tinh',
+        ),
       ),
     );
     expect(stories, isNotEmpty);
     expect(stories.first.name, isNotEmpty);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  test('live categories bóc /category/ nav', () async {
-    final cats = await backend.fetchCategories();
-    expect(cats, isNotEmpty);
-    expect(cats.map((c) => c.name), contains('Truyện Ngôn Tình'));
-  }, timeout: const Timeout(Duration(seconds: 30)));
+  test(
+    'live categories bóc /category/ nav',
+    () async {
+      final cats = await backend.fetchCategories();
+      expect(cats, isNotEmpty);
+      expect(cats.map((c) => c.name), contains('Truyện Ngôn Tình'));
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
 
-  test('live detail -> chapters -> content', () async {
-    final stories = await backend.fetchStories(filter: const StoryFilter());
-    final id = stories.first.id;
-    final detail = await backend.fetchStoryDetail(id);
-    expect(detail.name, isNotEmpty);
-    expect(detail.author, isNotEmpty);
+  test(
+    'live detail -> chapters -> content',
+    () async {
+      final stories = await backend.fetchStories(filter: const StoryFilter());
+      final id = stories.first.id;
+      final detail = await backend.fetchStoryDetail(id);
+      expect(detail.name, isNotEmpty);
+      expect(detail.author, isNotEmpty);
 
-    final chapters = await backend.fetchChapters(detail.id);
-    expect(chapters, isNotEmpty);
-    expect(chapters.first.index, greaterThan(0));
+      final chapters = await backend.fetchChapters(detail.id);
+      expect(chapters, isNotEmpty);
+      expect(chapters.first.index, greaterThan(0));
 
-    final content = await backend.fetchChapterContent(chapters.last.id);
-    expect(content.paragraphs, isNotEmpty);
-    expect(content.bookId, detail.id);
-  }, timeout: const Timeout(Duration(seconds: 45)));
+      final content = await backend.fetchChapterContent(chapters.last.id);
+      expect(content.paragraphs, isNotEmpty);
+      expect(content.bookId, detail.id);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 }

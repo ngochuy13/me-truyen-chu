@@ -19,9 +19,8 @@ class TruyenDocMoiSite {
   String listPath() => '';
 
   /// Trang thể loại `/the-loai/{slug}/` (phân trang WP).
-  String categoryPath(String slug, int page) => page <= 1
-      ? 'the-loai/$slug/'
-      : 'the-loai/$slug/page/$page/';
+  String categoryPath(String slug, int page) =>
+      page <= 1 ? 'the-loai/$slug/' : 'the-loai/$slug/page/$page/';
 
   /// Trang chi tiết truyện — id là slug.
   String bookPath(String slug) => 'truyen/$slug/';

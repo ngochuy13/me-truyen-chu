@@ -20,7 +20,8 @@ void main() {
   const cover =
       'https://truyenkimdung.net/public/uploads/covers/1777047221936-338ae3a2744c4.png';
 
-  const listPage = '''
+  const listPage =
+      '''
 <div class="story-grid">
 <a class="story-card" href="/truyen/tieu-ngao-giang-ho-ban-tan-tu-moi-nhat">
 <div class="cover">
@@ -151,7 +152,10 @@ void main() {
     expect(content.bookId, 'anh-hung-xa-dieu-ban-tan-tu-moi-nhat');
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('Nước sông Tiền Đường'));
-    expect(content.paragraphs, isNot(contains(contains('reader'))),
-        reason: 'không nuốt phần footnote/boilerplate');
+    expect(
+      content.paragraphs,
+      isNot(contains(contains('reader'))),
+      reason: 'không nuốt phần footnote/boilerplate',
+    );
   });
 }

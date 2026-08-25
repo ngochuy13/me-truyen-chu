@@ -131,10 +131,8 @@ class TieuthuyetBackend extends NovelBackend with SourceHttp {
   /// Dánh sách chương được phân trang `?page_chapter=N` — tải đủ các trang.
   @override
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) async {
-    final html = await get(
-      site.bookPath(bookId),
-      {'page_chapter': page},
-    ) as String;
+    final html =
+        await get(site.bookPath(bookId), {'page_chapter': page}) as String;
     return _map.chapters(_parse.chapters(html, storyId: bookId));
   }
 
@@ -160,7 +158,9 @@ class TieuthuyetBackend extends NovelBackend with SourceHttp {
   Future<ChapterContent> fetchChapterContent(String id) async {
     final parts = id.split('/');
     final slug = parts.first;
-    final n = parts.length > 1 ? int.tryParse(parts[1].replaceFirst('chuong-', '')) ?? 0 : 0;
+    final n = parts.length > 1
+        ? int.tryParse(parts[1].replaceFirst('chuong-', '')) ?? 0
+        : 0;
     final html = await get(site.chapterPath(slug, n), const {}) as String;
     final json = _parse.chapterContent(html, storyId: slug)..['id'] = id;
     if (json['paragraphs'].isEmpty) {

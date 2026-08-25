@@ -76,7 +76,9 @@ class TruyenKimDungParser {
 
   /// Missa tìm pill trạng thái trong meta (dòng `class="pill">Hoàn thành<`).
   static String? _pill(String html, String word) {
-    final m = RegExp(r'class="pill">\s*' + RegExp.escape(word)).firstMatch(html);
+    final m = RegExp(
+      r'class="pill">\s*' + RegExp.escape(word),
+    ).firstMatch(html);
     return m == null ? null : word;
   }
 
@@ -101,7 +103,9 @@ class TruyenKimDungParser {
         'index': n,
       });
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 
@@ -117,10 +121,7 @@ class TruyenKimDungParser {
     final box = _contentBox.firstMatch(html)?.group(1);
     final paragraphs = box == null
         ? const <String>[]
-        : HtmlText
-              .paragraphs(box)
-              .where((p) => p.length > 5)
-              .toList();
+        : HtmlText.paragraphs(box).where((p) => p.length > 5).toList();
     return {
       'id': id,
       'name': '',
@@ -134,10 +135,10 @@ class TruyenKimDungParser {
   // ------------------------------------------------- Tiện ích
 
   static String _status(String raw) => switch (raw) {
-        'Hoàn thành' || 'Full' || 'Hoàn' => 'Hoàn thành',
-        'Đang ra' || 'Còn tiếp' => 'Đang ra',
-        _ => raw,
-      };
+    'Hoàn thành' || 'Full' || 'Hoàn' => 'Hoàn thành',
+    'Đang ra' || 'Còn tiếp' => 'Đang ra',
+    _ => raw,
+  };
 
   static int _chapterIndex(String id) =>
       int.tryParse(RegExp(r'hoi-(\d+)').firstMatch(id)?.group(1) ?? '') ?? 0;

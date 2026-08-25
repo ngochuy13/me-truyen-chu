@@ -31,7 +31,11 @@ class CoverPlaceholder extends StatelessWidget {
           colors: [scheme.surfaceContainerHighest, scheme.surfaceContainerHigh],
         ),
       ),
-      child: Icon(Icons.menu_book_rounded, color: scheme.outline, size: iconSize),
+      child: Icon(
+        Icons.menu_book_rounded,
+        color: scheme.outline,
+        size: iconSize,
+      ),
     );
   }
 }
@@ -80,10 +84,7 @@ class AppCover extends StatelessWidget {
     // bìa mỗi lần build). Chỉ khi width null (cha chỉ định bằng AspectRatio như
     // hero / lưới desktop) mới bọc LayoutBuilder để đo cỡ ô thật mà decode đúng.
     Widget image = _cover(
-      image: _image(
-        placeholder,
-        decodeWidth(context, width ?? 200),
-      ),
+      image: _image(placeholder, decodeWidth(context, width ?? 200)),
     );
     if (width == null) {
       image = LayoutBuilder(
@@ -107,11 +108,7 @@ class AppCover extends StatelessWidget {
     return RepaintBoundary(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: image,
-        ),
+        child: SizedBox(width: width, height: height, child: image),
       ),
     );
   }

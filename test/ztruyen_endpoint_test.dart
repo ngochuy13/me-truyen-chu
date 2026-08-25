@@ -25,7 +25,8 @@ void main() {
   final calls = <http.Request>[];
 
   const base = 'https://ztruyen.vn';
-  const homeHtml = '''
+  const homeHtml =
+      '''
 <html><head><title>ZTruyen - Đọc Truyện Chữ Online</title></head>
 <body>
 <ul class="uk-navbar-nav">
@@ -61,7 +62,8 @@ void main() {
 </body></html>
 ''';
 
-  const genreHtml = '''
+  const genreHtml =
+      '''
 <html><head><title>Cổ Đại - ZTruyen</title></head>
 <body>
 <article class="card-item uk-card hentry">
@@ -84,7 +86,8 @@ void main() {
 </body></html>
 ''';
 
-  const detailHtml = '''
+  const detailHtml =
+      '''
 <html><head><title>Yêu Em Nhiều Đến Thế - ztruyen</title></head>
 <body>
 <div class="story-infor">
@@ -106,7 +109,8 @@ var StoryAjax = {"url":"$base/wp-admin/admin-ajax.php","nonce":"9422bc9be6","per
 </body></html>
 ''';
 
-  final ajaxHtml = '''
+  final ajaxHtml =
+      '''
 <li class="chap-item"><a class="chap-link" href="$base/yeu-em-nhieu-den-the/yeu-em-nhieu-den-the-chuong-103/">Chương 103: Ngoại truyện</a></li>
 <li class="chap-item"><a class="chap-link" href="$base/yeu-em-nhieu-den-the/yeu-em-nhieu-den-the-chuong-2/">Chương 2</a></li>
 <li class="chap-item"><a class="chap-link" href="$base/yeu-em-nhieu-den-the/yeu-em-nhieu-den-the-chuong-1/">Chương 1</a></li>
@@ -195,7 +199,9 @@ var StoryAjax = {"url":"$base/wp-admin/admin-ajax.php","nonce":"9422bc9be6","per
 
   test('browse genre uses genre page cards (author + views)', () async {
     final stories = await backend.fetchStories(
-      filter: const StoryFilter(category: Category(id: 'co-dai', name: 'Cổ Đại', slug: 'co-dai')),
+      filter: const StoryFilter(
+        category: Category(id: 'co-dai', name: 'Cổ Đại', slug: 'co-dai'),
+      ),
     );
     expect(calls.first.url.path, '/co-dai');
     expect(stories, isNotEmpty);
@@ -206,7 +212,9 @@ var StoryAjax = {"url":"$base/wp-admin/admin-ajax.php","nonce":"9422bc9be6","per
 
   test('browse genre page 2 uses /page/2', () async {
     await backend.fetchStories(
-      filter: const StoryFilter(category: Category(id: 'co-dai', name: 'Cổ Đại', slug: 'co-dai')),
+      filter: const StoryFilter(
+        category: Category(id: 'co-dai', name: 'Cổ Đại', slug: 'co-dai'),
+      ),
       page: 2,
     );
     expect(calls.first.url.path, '/co-dai/page/2');
@@ -230,8 +238,7 @@ var StoryAjax = {"url":"$base/wp-admin/admin-ajax.php","nonce":"9422bc9be6","per
       'yeu-em-nhieu-den-the/yeu-em-nhieu-den-the-chuong-1/',
     );
 
-    final content =
-        await backend.fetchChapterContent(chapters.first.id);
+    final content = await backend.fetchChapterContent(chapters.first.id);
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('Điện thoại đổ chuông'));
   });

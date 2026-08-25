@@ -21,7 +21,8 @@ void main() {
   const cover =
       'https://metruyen.org/wp-content/uploads/2026/07/Ban-gai-toi-dang-yeu-nhat-tren-doi.jpg';
 
-  const listPage = '''
+  const listPage =
+      '''
 <div class="uk-grid-small">
 <div>
 <div class="uk-panel uk-position-relative">
@@ -130,21 +131,26 @@ Bạn gái tôi đáng yêu nhất trên đời</a>
     expect(stories.first.poster.url, isNotEmpty);
   });
 
-  test('browse page 1 lists all cards, beyond is empty (no story paging)', () async {
-    final page1 = await backend.fetchStories(
-      filter: const StoryFilter(sort: SortOption.latest),
-    );
-    expect(page1.length, 2);
+  test(
+    'browse page 1 lists all cards, beyond is empty (no story paging)',
+    () async {
+      final page1 = await backend.fetchStories(
+        filter: const StoryFilter(sort: SortOption.latest),
+      );
+      expect(page1.length, 2);
 
-    final page2 = await backend.fetchStories(
-      filter: const StoryFilter(sort: SortOption.latest),
-      page: 2,
-    );
-    expect(page2, isEmpty);
-  });
+      final page2 = await backend.fetchStories(
+        filter: const StoryFilter(sort: SortOption.latest),
+        page: 2,
+      );
+      expect(page2, isEmpty);
+    },
+  );
 
   test('detail -> chapters -> content', () async {
-    final detail = await backend.fetchStoryDetail('ban-gai-toi-dang-yeu-nhat-tren-doi');
+    final detail = await backend.fetchStoryDetail(
+      'ban-gai-toi-dang-yeu-nhat-tren-doi',
+    );
     expect(detail.name, contains('Bạn gái tôi'));
     expect(detail.author, 'Xa Li Tửu');
     expect(detail.statusName, 'Hoàn thành');
@@ -153,11 +159,11 @@ Bạn gái tôi đáng yêu nhất trên đời</a>
     final chapters = await backend.fetchChapters(detail.id, page: 1);
     expect(chapters, isNotEmpty);
     expect(chapters.first.index, 2);
-    expect(chapters.first.id,
-        'ban-gai-toi-dang-yeu-nhat-tren-doi/chuong-2');
+    expect(chapters.first.id, 'ban-gai-toi-dang-yeu-nhat-tren-doi/chuong-2');
 
-    final content =
-        await backend.fetchChapterContent('ban-gai-toi-dang-yeu-nhat-tren-doi/chuong-1');
+    final content = await backend.fetchChapterContent(
+      'ban-gai-toi-dang-yeu-nhat-tren-doi/chuong-1',
+    );
     expect(content.bookId, 'ban-gai-toi-dang-yeu-nhat-tren-doi');
     expect(content.paragraphs, isNotEmpty);
     expect(content.paragraphs.first, contains('Giữa mùa hè'));

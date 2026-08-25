@@ -55,7 +55,10 @@ class EtruyenParser {
 
   // ------------------------------------------------------------ Chi tiết
 
-  static final RegExp _detailTitle = RegExp(r'<h1[^>]*>(.*?)</h1>', dotAll: true);
+  static final RegExp _detailTitle = RegExp(
+    r'<h1[^>]*>(.*?)</h1>',
+    dotAll: true,
+  );
   static final RegExp _genreLink = RegExp(
     r'href="[^"]*/the-loai/([a-z0-9-]+)">([^<]+)</a>',
   );
@@ -87,7 +90,9 @@ class EtruyenParser {
   /// Tên tác giả — JSON-LD `author` là `{"@type":"Person","name":...}` hoặc một
   /// chuỗi; chỉ lấy phần tên.
   static String _author(dynamic author) {
-    if (author is Map && author['name'] != null) return author['name'].toString();
+    if (author is Map && author['name'] != null) {
+      return author['name'].toString();
+    }
     return Json.text(author);
   }
 
@@ -128,13 +133,11 @@ class EtruyenParser {
     for (final m in _prefetchChapter.allMatches(html)) {
       final n = int.parse(m.group(1)!);
       if (!seen.add(n)) continue;
-      out.add({
-        'id': '$bookId/chuong-$n',
-        'name': 'Chương $n',
-        'index': n,
-      });
+      out.add({'id': '$bookId/chuong-$n', 'name': 'Chương $n', 'index': n});
     }
-    out.sort((a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])));
+    out.sort(
+      (a, b) => Json.integer(a['index']).compareTo(Json.integer(b['index'])),
+    );
     return out;
   }
 

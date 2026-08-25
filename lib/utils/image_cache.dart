@@ -58,9 +58,7 @@ void prefetchCovers(
       maxWidth: decode,
       errorListener: (_) {},
     ).resolve(const ImageConfiguration());
-    stream.addListener(
-      ImageStreamListener((_, _) {}, onError: (_, _) {}),
-    );
+    stream.addListener(ImageStreamListener((_, _) {}, onError: (_, _) {}));
   }
 }
 

@@ -36,10 +36,9 @@ class TruyenDocVietParser {
   }
 
   /// Id số của sách (`CurrentBook._id`) — cần cho `/chapters/listByBook`.
-  String bookNumericId(JsonMap initial) =>
-      initial['CurrentBook'] is Map
-          ? ((initial['CurrentBook'] as Map)['_id']?.toString() ?? '')
-          : '';
+  String bookNumericId(JsonMap initial) => initial['CurrentBook'] is Map
+      ? ((initial['CurrentBook'] as Map)['_id']?.toString() ?? '')
+      : '';
 
   /// Danh sách sách từ một `Results` của JSON API (filter/search).
   List<JsonMap> booksFromResults(dynamic results) =>
@@ -48,9 +47,11 @@ class TruyenDocVietParser {
   /// Sách chi tiết từ trang SSR: `CurrentBook` + thống kê `PageData` + thể loại
   /// giải qua `Categories`. Rỗng khi không có sách (soft 404).
   JsonMap detailBook(JsonMap initial) {
-    final book = _book(initial['CurrentBook'] is Map
-        ? (initial['CurrentBook'] as Map).cast<String, dynamic>()
-        : const <String, dynamic>{});
+    final book = _book(
+      initial['CurrentBook'] is Map
+          ? (initial['CurrentBook'] as Map).cast<String, dynamic>()
+          : const <String, dynamic>{},
+    );
     final pd = _pageData(initial);
     book['views'] = Json.integer(pd['totalViews']);
     book['follows'] = Json.integer(pd['totalFollows']);
@@ -59,29 +60,32 @@ class TruyenDocVietParser {
   }
 
   /// Sách của một tác giả từ trang `/tac-gia/{slug}.html` — `PageData.arrAuthorBooks`.
-  List<JsonMap> authorBooks(JsonMap initial) => Json.objects(
-    _pageData(initial)['arrAuthorBooks'],
-  ).map(_book).toList();
+  List<JsonMap> authorBooks(JsonMap initial) =>
+      Json.objects(_pageData(initial)['arrAuthorBooks']).map(_book).toList();
 
   /// Danh sách thể loại từ trang SSR `Categories`.
-  List<JsonMap> categories(JsonMap initial) =>
-      _categories(initial).where((c) => c['name'].toString().isNotEmpty).toList();
+  List<JsonMap> categories(JsonMap initial) => _categories(
+    initial,
+  ).where((c) => c['name'].toString().isNotEmpty).toList();
 
   /// Danh sách chương từ `Results` của `/chapters/listByBook`. Id chương là
   /// `{slug}/{chapterId}` để backend bóc lại được trang đọc khi mở chương.
   List<JsonMap> chapters(dynamic results, {required String slug}) =>
       Json.objects(results)
-          .map((c) => {
-                'id': '$slug/${c['_id']}',
-                'name': Json.text(c['ContentTitle']),
-                'index': Json.integer(c['ContentOrder']),
-              })
+          .map(
+            (c) => {
+              'id': '$slug/${c['_id']}',
+              'name': Json.text(c['ContentTitle']),
+              'index': Json.integer(c['ContentOrder']),
+            },
+          )
           .toList();
 
   /// Nội dung chương từ trang đọc SSR: `chapterInfo.Description` (text, ngắt
   /// dòng `\n`) + chương trước/sau.
   JsonMap chapterContent(JsonMap initial, {required String slug}) {
-    final ci = initial['PageData'] is Map &&
+    final ci =
+        initial['PageData'] is Map &&
             (initial['PageData'] as Map)['chapterInfo'] is Map
         ? ((initial['PageData'] as Map)['chapterInfo'] as Map)
               .cast<String, dynamic>()
@@ -95,7 +99,8 @@ class TruyenDocVietParser {
     // Chương VIP giữa/những chương sau quyền đọc tự do chỉ trả lời mời đăng
     // nhập -> coi là khoá chứ không phải nội dung thật.
     final isLocked =
-        Json.flag(ci['IsVip']) || desc.toLowerCase().contains('đăng nhập để đọc');
+        Json.flag(ci['IsVip']) ||
+        desc.toLowerCase().contains('đăng nhập để đọc');
     final chapterId = ci['_id']?.toString() ?? '';
     return {
       'id': chapterId.isEmpty ? '' : '$slug/$chapterId',
@@ -114,10 +119,9 @@ class TruyenDocVietParser {
     return id.isEmpty ? null : '$slug/$id';
   }
 
-  static JsonMap _pageData(JsonMap initial) =>
-      initial['PageData'] is Map
-          ? (initial['PageData'] as Map).cast<String, dynamic>()
-          : const <String, dynamic>{};
+  static JsonMap _pageData(JsonMap initial) => initial['PageData'] is Map
+      ? (initial['PageData'] as Map).cast<String, dynamic>()
+      : const <String, dynamic>{};
 
   /// Chuẩn hoá một object sách (mức danh sách lẫn chi tiết dùng chung).
   static JsonMap _book(JsonMap b) {
@@ -145,24 +149,24 @@ class TruyenDocVietParser {
     };
   }
 
-  static List<JsonMap> _categories(JsonMap initial) => Json.objects(
-    initial['Categories'],
-  ).map((c) => {
-      'id': c['_id']?.toString() ?? '',
-      'name': Json.text(c['CategoryName']),
-      'slug': Json.text(c['Alias']),
-    }).toList();
+  static List<JsonMap> _categories(JsonMap initial) =>
+      Json.objects(initial['Categories'])
+          .map(
+            (c) => {
+              'id': c['_id']?.toString() ?? '',
+              'name': Json.text(c['CategoryName']),
+              'slug': Json.text(c['Alias']),
+            },
+          )
+          .toList();
 
   /// Giải id thể loại con (`SubCategories`) qua danh sách `Categories`.
   static List<String> _genres(dynamic subCategories, List<JsonMap> categories) {
-    final ids =
-        subCategories is List
-            ? subCategories.map((e) => e?.toString()).whereType<String>().toSet()
-            : <String>{};
+    final ids = subCategories is List
+        ? subCategories.map((e) => e?.toString()).whereType<String>().toSet()
+        : <String>{};
     if (ids.isEmpty || categories.isEmpty) return const [];
-    final byId = {
-      for (final c in categories) c['id']: Json.text(c['name']),
-    };
+    final byId = {for (final c in categories) c['id']: Json.text(c['name'])};
     return ids
         .map((id) => byId[id])
         .where((n) => n != null && n.isNotEmpty)

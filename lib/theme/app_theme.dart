@@ -26,10 +26,7 @@ class CalmPageTransitions extends PageTransitionsBuilder {
     ).animate(curved);
     return SlideTransition(
       position: slide,
-      child: FadeTransition(
-        opacity: curved,
-        child: child,
-      ),
+      child: FadeTransition(opacity: curved, child: child),
     );
   }
 }

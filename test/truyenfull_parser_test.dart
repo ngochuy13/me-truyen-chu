@@ -96,7 +96,10 @@ void main() {
   test('chương: chỉ trong #list-chapter, tên bỏ phần tên truyện', () {
     final chapters = parser.chapters(bookPage);
 
-    expect(chapters, hasLength(2)); // không dính "chương mới nhất" của truyện khác
+    expect(
+      chapters,
+      hasLength(2),
+    ); // không dính "chương mới nhất" của truyện khác
     expect(chapters.first['id'], 'tu-tien/chuong-1');
     expect(chapters.first['index'], 1);
     expect(chapters.first['name'], 'Chương 1: Tiên duyên mở đầu');
@@ -188,7 +191,10 @@ Nửa đêm, ráng chiều chiếu đầy nửa ngày.&#13;
     title="Bão Tố Giữa Đời Thường - Chương 1: Khởi đầu">Chương 1</a></li>
 </ul></div>''';
 
-      expect(live.chapters(page).single['id'], 'bao-to-giua-doi-thuong/chuong-1');
+      expect(
+        live.chapters(page).single['id'],
+        'bao-to-giua-doi-thuong/chuong-1',
+      );
       // Khuôn của site kia (.html) không được lọt sang.
       expect(parser.chapters(page), isEmpty);
     });

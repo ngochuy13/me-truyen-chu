@@ -64,7 +64,11 @@ class EpubBuilder {
     final archive = Archive()
       // `mimetype` phải là mục đầu tiên và KHÔNG nén.
       ..addFile(
-        ArchiveFile.noCompress('mimetype', _mimetype.length, ascii.encode(_mimetype)),
+        ArchiveFile.noCompress(
+          'mimetype',
+          _mimetype.length,
+          ascii.encode(_mimetype),
+        ),
       )
       ..addFile(ArchiveFile.string('META-INF/container.xml', _containerXml))
       ..addFile(ArchiveFile.string('OEBPS/style.css', _css))
@@ -72,7 +76,14 @@ class EpubBuilder {
       ..addFile(
         ArchiveFile.string(
           'OEBPS/content.opf',
-          _opf(manifest, done, modified, hasCover: hasCover, coverExt: coverExt, coverMime: coverMime),
+          _opf(
+            manifest,
+            done,
+            modified,
+            hasCover: hasCover,
+            coverExt: coverExt,
+            coverMime: coverMime,
+          ),
         ),
       )
       ..addFile(ArchiveFile.string('OEBPS/nav.xhtml', _nav(manifest, done)))
@@ -81,10 +92,14 @@ class EpubBuilder {
     if (hasCover) {
       archive
         ..addFile(ArchiveFile.bytes('OEBPS/images/cover.$coverExt', coverBytes))
-        ..addFile(ArchiveFile.string('OEBPS/cover.xhtml', _coverXhtml(coverExt)));
+        ..addFile(
+          ArchiveFile.string('OEBPS/cover.xhtml', _coverXhtml(coverExt)),
+        );
     }
     for (final c in done) {
-      archive.addFile(ArchiveFile.string(zipPathForChapter(c.index), chapters[c.index]!));
+      archive.addFile(
+        ArchiveFile.string(zipPathForChapter(c.index), chapters[c.index]!),
+      );
     }
     return ZipEncoder().encode(archive);
   }
@@ -100,22 +115,36 @@ class EpubBuilder {
     required String coverMime,
   }) {
     final items = StringBuffer()
-      ..writeln('<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>')
-      ..writeln('<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>')
+      ..writeln(
+        '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
+      )
+      ..writeln(
+        '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
+      )
       ..writeln('<item id="css" href="style.css" media-type="text/css"/>')
-      ..writeln('<item id="meta-json" href="metruyen.json" media-type="application/json"/>');
+      ..writeln(
+        '<item id="meta-json" href="metruyen.json" media-type="application/json"/>',
+      );
     final spine = StringBuffer();
     if (hasCover) {
       items
-        ..writeln('<item id="cover-img" href="images/cover.$coverExt" media-type="$coverMime" properties="cover-image"/>')
-        ..writeln('<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>');
+        ..writeln(
+          '<item id="cover-img" href="images/cover.$coverExt" media-type="$coverMime" properties="cover-image"/>',
+        )
+        ..writeln(
+          '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>',
+        );
       spine.writeln('<itemref idref="cover"/>');
     }
     for (final c in done) {
-      items.writeln('<item id="c${c.index}" href="${_opfHref(c.index)}" media-type="application/xhtml+xml"/>');
+      items.writeln(
+        '<item id="c${c.index}" href="${_opfHref(c.index)}" media-type="application/xhtml+xml"/>',
+      );
       spine.writeln('<itemref idref="c${c.index}"/>');
     }
-    final coverMeta = hasCover ? '<meta name="cover" content="cover-img"/>' : '';
+    final coverMeta = hasCover
+        ? '<meta name="cover" content="cover-img"/>'
+        : '';
     return '<?xml version="1.0" encoding="utf-8"?>\n'
         '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">\n'
         '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
@@ -131,7 +160,9 @@ class EpubBuilder {
   static String _nav(EpubManifest m, List<EpubChapterEntry> done) {
     final li = StringBuffer();
     for (final c in done) {
-      li.writeln('<li><a href="${_opfHref(c.index)}">${_esc(_label(c))}</a></li>');
+      li.writeln(
+        '<li><a href="${_opfHref(c.index)}">${_esc(_label(c))}</a></li>',
+      );
     }
     return '<?xml version="1.0" encoding="utf-8"?>\n'
         '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="vi" lang="vi">\n'

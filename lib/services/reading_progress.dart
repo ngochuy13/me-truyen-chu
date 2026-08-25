@@ -104,18 +104,19 @@ class ReadingProgressStore {
 
   /// Giữ [_maxEntries] chương được đụng tới gần nhất, bỏ phần còn lại.
   JsonMap _pruned(JsonMap table) {
-    final all = <({String bookId, String chapterId, int seenAt, dynamic entry})>[
-      for (final book in table.entries)
-        for (final chapter in (_chapters(book.value) ?? const {}).entries)
-          (
-            bookId: book.key,
-            chapterId: chapter.key,
-            seenAt: chapter.value is Map
-                ? Json.integer((chapter.value as Map)[_kSeenAt])
-                : 0,
-            entry: chapter.value,
-          ),
-    ];
+    final all =
+        <({String bookId, String chapterId, int seenAt, dynamic entry})>[
+          for (final book in table.entries)
+            for (final chapter in (_chapters(book.value) ?? const {}).entries)
+              (
+                bookId: book.key,
+                chapterId: chapter.key,
+                seenAt: chapter.value is Map
+                    ? Json.integer((chapter.value as Map)[_kSeenAt])
+                    : 0,
+                entry: chapter.value,
+              ),
+        ];
     if (all.length <= _maxEntries) return table;
 
     all.sort((a, b) => b.seenAt.compareTo(a.seenAt));

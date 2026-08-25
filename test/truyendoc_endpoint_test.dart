@@ -44,10 +44,10 @@ void main() {
         calls.add(req);
         final path = req.url.path;
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         if (path.startsWith('/xem/')) return html(chapterPage);
         if (path.startsWith('/truyen/')) return html(detailPage);
         return html(homePage);

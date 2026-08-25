@@ -27,7 +27,8 @@ void main() {
 
   // Trang danh sách: một thẻ truyện (footer lồng thêm một khối ảnh + overlay
   // là "nhiễu" — chiếm luôn cả class uk-cover-container nhưng không có de-cu-title).
-  const listPage = '''
+  const listPage =
+      '''
 <h2><a href="https://yeutruyen.me/co-dai/">Cổ Đại</a></h2>
 $listCard
 <!-- nhiễu: khối dropdown/footer cũng mang class uk-cover-container -->
@@ -79,7 +80,8 @@ $listCard
 ''';
 
   // Trang chủ — có thanh sidebar "danh mục" thể loại.
-  const homePage = '''
+  const homePage =
+      '''
 <div class="uk-accordion-content"><ul class="uk-nav danh-muc">
   <li class="cat-item"><a class="menu-item" href="/ngoc"><span uk-icon></span> Ngọc</a></li>
   <li class="cat-item"><a class="menu-item" href="/ngon-tinh"><span uk-icon></span> Ngôn Tình</a></li>
@@ -95,10 +97,10 @@ $listCard
       client: MockClient((req) async {
         calls.add(req);
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         final path = req.url.path;
         if (path == '/yeu-phi-co-nhi/chuong-1') return html(chapterPage);
         if (path == '/yeu-phi-co-nhi/') return html(detailPage);
@@ -113,18 +115,23 @@ $listCard
 
   tearDown(() => backend.dispose());
 
-  test('fetchStories: sort path theo kiểu sắp xếp, bóc thẻ danh sách', () async {
-    final stories = await backend.fetchStories(filter: const StoryFilter());
-    expect(stories, hasLength(1));
-    expect(stories.first.id, 'yeu-phi-co-nhi');
-    expect(stories.first.name, 'YÊU PHI CỐ NHỊ');
-    expect(stories.first.latestIndex, 10);
-    expect(stories.first.statusName, 'Hoàn thành');
-    expect(stories.first.poster.url,
-        'https://yeutruyen.me/wp-content/uploads/2026/08/yeu-phi.jpg');
-    // Mặc định sort = latest -> /moi-cap-nhat/.
-    expect(calls.last.url.path, '/moi-cap-nhat/');
-  });
+  test(
+    'fetchStories: sort path theo kiểu sắp xếp, bóc thẻ danh sách',
+    () async {
+      final stories = await backend.fetchStories(filter: const StoryFilter());
+      expect(stories, hasLength(1));
+      expect(stories.first.id, 'yeu-phi-co-nhi');
+      expect(stories.first.name, 'YÊU PHI CỐ NHỊ');
+      expect(stories.first.latestIndex, 10);
+      expect(stories.first.statusName, 'Hoàn thành');
+      expect(
+        stories.first.poster.url,
+        'https://yeutruyen.me/wp-content/uploads/2026/08/yeu-phi.jpg',
+      );
+      // Mặc định sort = latest -> /moi-cap-nhat/.
+      expect(calls.last.url.path, '/moi-cap-nhat/');
+    },
+  );
 
   test('fetchStories: chọn category -> /the-loai/{slug}/', () async {
     final stories = await backend.fetchStories(
@@ -136,17 +143,20 @@ $listCard
     expect(calls.last.url.path, '/the-loai/co-dai/');
   });
 
-  test('searchStories: /?s=...&post_type=post, từ khoá rỗng không gọi mạng', () async {
-    final empty = await backend.searchStories('   ');
-    expect(empty, isEmpty);
-    expect(calls, isEmpty);
+  test(
+    'searchStories: /?s=...&post_type=post, từ khoá rỗng không gọi mạng',
+    () async {
+      final empty = await backend.searchStories('   ');
+      expect(empty, isEmpty);
+      expect(calls, isEmpty);
 
-    final results = await backend.searchStories('yeu phi');
-    expect(results, hasLength(1));
-    expect(calls.last.url.path, '/');
-    expect(calls.last.url.queryParameters['s'], 'yeu phi');
-    expect(calls.last.url.queryParameters['post_type'], 'post');
-  });
+      final results = await backend.searchStories('yeu phi');
+      expect(results, hasLength(1));
+      expect(calls.last.url.path, '/');
+      expect(calls.last.url.queryParameters['s'], 'yeu phi');
+      expect(calls.last.url.queryParameters['post_type'], 'post');
+    },
+  );
 
   test('fetchStoryDetail: bóc tên/bìa/thể loại/trạng thái/tóm tắt', () async {
     final story = await backend.fetchStoryDetail('yeu-phi-co-nhi');
@@ -162,32 +172,38 @@ $listCard
     expect(stories, isEmpty);
   });
 
-  test('fetchChapters: GET chi tiết, bóc toàn bộ chương, sắp tăng dần', () async {
-    final chapters = await backend.fetchChapters('yeu-phi-co-nhi');
-    expect(chapters, hasLength(2));
-    expect(chapters.first.id, 'yeu-phi-co-nhi/chuong-1');
-    expect(chapters.first.index, 1);
-    expect(chapters.last.id, 'yeu-phi-co-nhi/chuong-2');
-    expect(calls.last.url.path, '/yeu-phi-co-nhi/');
-  });
+  test(
+    'fetchChapters: GET chi tiết, bóc toàn bộ chương, sắp tăng dần',
+    () async {
+      final chapters = await backend.fetchChapters('yeu-phi-co-nhi');
+      expect(chapters, hasLength(2));
+      expect(chapters.first.id, 'yeu-phi-co-nhi/chuong-1');
+      expect(chapters.first.index, 1);
+      expect(chapters.last.id, 'yeu-phi-co-nhi/chuong-2');
+      expect(calls.last.url.path, '/yeu-phi-co-nhi/');
+    },
+  );
 
   test('fetchChapterSelectList: cùng danh sách, sắp theo số chương', () async {
     final navs = await backend.fetchChapterSelectList('yeu-phi-co-nhi');
     expect(navs.map((e) => e.number), [1, 2]);
   });
 
-  test('fetchChapterContent: GET theo path chương, bóc nội dung + next', () async {
-    final cc = await backend.fetchChapterContent('yeu-phi-co-nhi/chuong-1');
-    expect(cc.bookId, 'yeu-phi-co-nhi');
-    expect(cc.name, 'Chương 1');
-    expect(cc.paragraphs, [
-      'Kiếp trước, ta là yêu phi nổi danh cả trong chính sử lẫn dã sử.',
-      'Ta cậy sắc làm càn, ép vị hoàng đế vì ta mà ba lần muốn phế hậu.',
-    ]);
-    expect(cc.nextId, 'yeu-phi-co-nhi/chuong-2');
-    expect(cc.prevId, isNull);
-    expect(calls.last.url.path, '/yeu-phi-co-nhi/chuong-1');
-  });
+  test(
+    'fetchChapterContent: GET theo path chương, bóc nội dung + next',
+    () async {
+      final cc = await backend.fetchChapterContent('yeu-phi-co-nhi/chuong-1');
+      expect(cc.bookId, 'yeu-phi-co-nhi');
+      expect(cc.name, 'Chương 1');
+      expect(cc.paragraphs, [
+        'Kiếp trước, ta là yêu phi nổi danh cả trong chính sử lẫn dã sử.',
+        'Ta cậy sắc làm càn, ép vị hoàng đế vì ta mà ba lần muốn phế hậu.',
+      ]);
+      expect(cc.nextId, 'yeu-phi-co-nhi/chuong-2');
+      expect(cc.prevId, isNull);
+      expect(calls.last.url.path, '/yeu-phi-co-nhi/chuong-1');
+    },
+  );
 
   test('fetchCategories: bóc sidebar danh mục trang chủ', () async {
     final cats = await backend.fetchCategories();
@@ -197,10 +213,7 @@ $listCard
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH, không đồng bộ', () async {
-    expect(
-      () => backend.login('a', 'b'),
-      throwsA(isA<ApiException>()),
-    );
+    expect(() => backend.login('a', 'b'), throwsA(isA<ApiException>()));
     final rank = await backend.fetchRanking(type: LeaderboardType.overall);
     expect(rank, isEmpty);
     final readings = await backend.fetchReadings();

@@ -103,8 +103,10 @@ class TruyenChuFunParser {
     r'<a href="https://[^"]*/chapter/([^"/]+)/?">\s*(.*?)\s*</a>',
     dotAll: true,
   );
+
   /// Điểm ngắt tóm tắt: khối "Danh sách chương" nằm ngay trong `.entry-content`.
   static final RegExp _chapterHeading = RegExp(r'<h3>Danh sách chương</h3>');
+
   /// Khối `.truyen-views-box` (lượt xem) nằm đầu `.entry-content`.
   static final RegExp _viewsBoxWhole = RegExp(
     r'<div class="truyen-views-box"[^>]*>.*?</div>',
@@ -125,8 +127,7 @@ class TruyenChuFunParser {
       'author_id': author?.group(1) ?? '',
       'status': _statusName(tax),
       'genres': [
-        for (final g in _genreLink.allMatches(tax))
-          HtmlText.strip(g.group(2)!),
+        for (final g in _genreLink.allMatches(tax)) HtmlText.strip(g.group(2)!),
       ],
       'cover': _cover.firstMatch(html)?.group(1) ?? '',
       'views': _number(_viewsBox.firstMatch(html)?.group(1)),
@@ -173,8 +174,7 @@ class TruyenChuFunParser {
     final name = title == null ? '' : HtmlText.strip(title.group(1)!);
     final body = box?.group(1) ?? '';
     final paragraphs = [
-      for (final p in _paragraph.allMatches(body))
-        HtmlText.strip(p.group(1)!),
+      for (final p in _paragraph.allMatches(body)) HtmlText.strip(p.group(1)!),
     ].where((s) => s.isNotEmpty).toList();
     return {
       'id': id,
@@ -244,8 +244,10 @@ class TruyenChuFunParser {
   ).join('\n');
 
   static String _statusName(String tax) {
-    final m = RegExp(r'Tình trạng\s*:.*?rel="tag">(.*?)</a>', dotAll: true)
-        .firstMatch(tax);
+    final m = RegExp(
+      r'Tình trạng\s*:.*?rel="tag">(.*?)</a>',
+      dotAll: true,
+    ).firstMatch(tax);
     return m == null ? '' : HtmlText.strip(m.group(1)!);
   }
 

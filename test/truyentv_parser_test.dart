@@ -48,20 +48,23 @@ void main() {
 </div>
 ''';
 
-  test('danh sách: id = slug, tên giải thực thể, số chương = chương lớn nhất', () {
-    final list = parser.stories('$listOne$listTwo');
+  test(
+    'danh sách: id = slug, tên giải thực thể, số chương = chương lớn nhất',
+    () {
+      final list = parser.stories('$listOne$listTwo');
 
-    expect(list, hasLength(2));
-    expect(list.first['id'], 'cong-chua-that-sung-nam-lai-menh');
-    expect(list.first['name'], 'CÔNG CHÚA THẤT SỦNG NẮM LẠI MỆNH');
-    expect(list.first['latest'], 5);
-    expect(list.first['status'], 'Full'); // có label-full
-    expect(list.first['cover'], startsWith('https://'));
+      expect(list, hasLength(2));
+      expect(list.first['id'], 'cong-chua-that-sung-nam-lai-menh');
+      expect(list.first['name'], 'CÔNG CHÚA THẤT SỦNG NẮM LẠI MỆNH');
+      expect(list.first['latest'], 5);
+      expect(list.first['status'], 'Full'); // có label-full
+      expect(list.first['cover'], startsWith('https://'));
 
-    // Card thứ hai không có label full -> status rỗng, nhưng vẫn đủ id.
-    expect(list.last['id'], 'den-sang-nguoi-ben-canh');
-    expect(list.last['status'], '');
-  });
+      // Card thứ hai không có label full -> status rỗng, nhưng vẫn đủ id.
+      expect(list.last['id'], 'den-sang-nguoi-ben-canh');
+      expect(list.last['status'], '');
+    },
+  );
 
   test('trang lạ / không có card -> rỗng, không ném lỗi', () {
     expect(parser.stories('<html><body>trang chủ</body></html>'), isEmpty);
@@ -93,7 +96,10 @@ void main() {
     final s = parser.story(bookPage, id: 'den-sang-nguoi-ben-canh');
 
     expect(s['name'], 'Đèn Sáng Người Bên Cạnh');
-    expect(s['cover'], 'https://cdn-2.cscldsck.com/comics/thumb/den-sang-nguoi-ben-canh.webp');
+    expect(
+      s['cover'],
+      'https://cdn-2.cscldsck.com/comics/thumb/den-sang-nguoi-ben-canh.webp',
+    );
     expect(s['genres'], ['Hiện đại']);
     expect(s['author'], ''); // tác giả trống -> không tạo dải "cùng tác giả"
     expect(s['status'], 'Full');
@@ -136,9 +142,15 @@ void main() {
 
     expect(c['name'], 'Chương 5'); // bỏ "#5. " dẫn đầu
     expect(c['index'], 5);
-    expect(c['paragraphs'], ['Đoạn thứ nhất.', 'Đoạn thứ hai, văn bản viết hoa.']);
+    expect(c['paragraphs'], [
+      'Đoạn thứ nhất.',
+      'Đoạn thứ hai, văn bản viết hoa.',
+    ]);
     expect(c['prev_id'], 'den-sang-nguoi-ben-canh/chuong-4');
-    expect(c['next_id'], isNull); // nút next trỏ về trang truyện, không phải chương
+    expect(
+      c['next_id'],
+      isNull,
+    ); // nút next trỏ về trang truyện, không phải chương
   });
 
   const menuPage = '''
@@ -149,13 +161,18 @@ void main() {
 <a href="https://www.tvtruyen.vip/the-loai/hien-dai.html" title="Truyện Hiện đại">Hiện đại (lặp)</a>
 ''';
 
-  test('thể loại lấy từ menu, bỏ "Tất cả" & lọc trùng, bỏ tiền tố "Truyện "', () {
-    final cats = parser.categories(menuPage);
+  test(
+    'thể loại lấy từ menu, bỏ "Tất cả" & lọc trùng, bỏ tiền tố "Truyện "',
+    () {
+      final cats = parser.categories(menuPage);
 
-    final byId = {for (final c in cats) c['id'] as String: c['name'] as String};
-    expect(byId['hien-dai'], 'Hiện đại');
-    expect(byId['ngon-tinh'], 'Ngôn Tình');
-    expect(byId, isNot(contains('tat-ca')));
-    expect(cats, hasLength(2)); // hien-dai xuất hiện 2 lần -> gom còn 1
-  });
+      final byId = {
+        for (final c in cats) c['id'] as String: c['name'] as String,
+      };
+      expect(byId['hien-dai'], 'Hiện đại');
+      expect(byId['ngon-tinh'], 'Ngôn Tình');
+      expect(byId, isNot(contains('tat-ca')));
+      expect(cats, hasLength(2)); // hien-dai xuất hiện 2 lần -> gom còn 1
+    },
+  );
 }

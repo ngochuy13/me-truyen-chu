@@ -43,7 +43,8 @@ void main() {
 <a href="/the-loai/kiem-hiep">Kiếm Hiệp</a>
 ''';
 
-  const detailPage = '''
+  const detailPage =
+      '''
 <html><head><title>Ta Đưa Tiên Quân Đi Ngồi Tù | TruyenHot</title></head>
 <body>
 <a href="/truyen/ta-dua-tien-quan-di-ngoi-tu/chuong-1">Chương 1</a>

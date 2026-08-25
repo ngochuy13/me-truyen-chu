@@ -29,18 +29,15 @@ class HtmlText {
         .replaceAll(_blockBreak, '\n')
         // Nguồn cào về hay lẫn CR của Windows dưới dạng thực thể.
         .replaceAll('&#13;', '\n');
-    return unescape(broken.replaceAll(_tag, ''))
-        .split('\n')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    return unescape(
+      broken.replaceAll(_tag, ''),
+    ).split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
   }
 
   /// Gộp cả khối HTML thành **một dòng** chữ (tên truyện, tên tác giả…).
-  static String strip(String html) =>
-      unescape(html.replaceAll(_script, '').replaceAll(_tag, ' '))
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
+  static String strip(String html) => unescape(
+    html.replaceAll(_script, '').replaceAll(_tag, ' '),
+  ).replaceAll(RegExp(r'\s+'), ' ').trim();
 
   static final RegExp _numeric = RegExp(r'&#(x?)([0-9a-fA-F]+);');
 

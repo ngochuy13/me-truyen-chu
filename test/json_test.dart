@@ -44,8 +44,13 @@ void main() {
   test('httpUrl: chuỗi, {url}, mảng của cả hai', () {
     expect(Json.httpUrl('https://a/b.jpg'), 'https://a/b.jpg');
     expect(Json.httpUrl({'url': 'https://c/d.jpg'}), 'https://c/d.jpg');
-    expect(Json.httpUrl(['/relative', {'url': 'https://e/f.jpg'}]),
-        'https://e/f.jpg');
+    expect(
+      Json.httpUrl([
+        '/relative',
+        {'url': 'https://e/f.jpg'},
+      ]),
+      'https://e/f.jpg',
+    );
     expect(Json.httpUrl('/chi-co-duong-dan'), isNull);
     expect(Json.httpUrl(null), isNull);
   });

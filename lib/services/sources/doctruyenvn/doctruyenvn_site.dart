@@ -20,17 +20,15 @@ class DocTruyenVnSite {
   String listPath() => '';
 
   /// Trang thể loại `/the-loai/{slug}/` (phân trang `?page=`).
-  String categoryPath(String slug, int page) => page <= 1
-      ? 'the-loai/$slug/'
-      : 'the-loai/$slug/?page=$page';
+  String categoryPath(String slug, int page) =>
+      page <= 1 ? 'the-loai/$slug/' : 'the-loai/$slug/?page=$page';
 
   /// Trang chi tiết truyện — id là slug.
   String bookPath(String slug) => '$slug/';
 
   /// Trang chương (trang 1) của truyện.
-  String chapterListPath(String slug, int page) => page <= 1
-      ? '$slug/'
-      : '$slug/?page=$page';
+  String chapterListPath(String slug, int page) =>
+      page <= 1 ? '$slug/' : '$slug/?page=$page';
 
   /// Trang đọc chương — id là `{slug}/chuong-{n}`.
   String chapterPath(String id) => '$id/';

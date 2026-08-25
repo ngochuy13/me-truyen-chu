@@ -64,14 +64,16 @@ class FeedCache {
   /// to nhất, giúp render cache cũ ngay ở frame đầu thật mượt.
   Future<CachedFeed?> read(String sourceId, StoryFilter f) async {
     try {
-      final file = File('${_resolveDir().path}${Platform.pathSeparator}${_key(sourceId, f)}');
+      final file = File(
+        '${_resolveDir().path}${Platform.pathSeparator}${_key(sourceId, f)}',
+      );
       if (!await file.exists()) return null;
       final raw = await file.readAsString();
       if (raw.isEmpty) return null;
       // Chỉ chuỗi (serializable) qua biên giới isolate; parse xong trả về object.
-      return await Isolate.run(() => CachedFeed.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      ));
+      return await Isolate.run(
+        () => CachedFeed.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+      );
     } catch (_) {
       return null; // dữ liệu hỏng -> coi như chưa có
     }

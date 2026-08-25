@@ -72,10 +72,10 @@ void main() {
       client: MockClient((req) async {
         calls.add(req);
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         final path = req.url.path;
         if (path.endsWith('/chuong-1') || path.endsWith('/chuong-1/')) {
           return html(chapterPage);
@@ -102,7 +102,11 @@ void main() {
   test('fetchStories: chọn thể loại -> GET /the-loai/{slug}', () async {
     final stories = await backend.fetchStories(
       filter: const StoryFilter(
-        category: Category(id: 'huyen-huyen', name: 'Huyền Huyễn', slug: 'huyen-huyen'),
+        category: Category(
+          id: 'huyen-huyen',
+          name: 'Huyền Huyễn',
+          slug: 'huyen-huyen',
+        ),
       ),
     );
     expect(stories, hasLength(2));
@@ -149,7 +153,10 @@ void main() {
   });
 
   test('nguồn đọc chay: không tài khoản, không BXH', () async {
-    await expectLater(backend.login('a@b.c', 'x'), throwsA(isA<ApiException>()));
+    await expectLater(
+      backend.login('a@b.c', 'x'),
+      throwsA(isA<ApiException>()),
+    );
     await expectLater(backend.fetchAccount(), throwsA(isA<ApiException>()));
     expect(await backend.fetchRanking(type: LeaderboardType.overall), isEmpty);
     expect(await backend.fetchReadings(), isEmpty);

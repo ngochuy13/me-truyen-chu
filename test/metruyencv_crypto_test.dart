@@ -23,18 +23,29 @@ void main() {
 
   test('tách đoạn và bỏ dòng tiêu đề lặp lại', () {
     expect(
-      MetruyenCvCrypto.decryptParagraphs(_content, title: 'Chương 1: Thử Nghiệm'),
+      MetruyenCvCrypto.decryptParagraphs(
+        _content,
+        title: 'Chương 1: Thử Nghiệm',
+      ),
       ['Đoạn một.', 'Đoạn hai.', 'Đoạn ba.'],
     );
   });
 
   test('không truyền title thì giữ nguyên dòng đầu', () {
-    expect(MetruyenCvCrypto.decryptParagraphs(_content).first,
-        'Chương 1: Thử Nghiệm');
+    expect(
+      MetruyenCvCrypto.decryptParagraphs(_content).first,
+      'Chương 1: Thử Nghiệm',
+    );
   });
 
   test('nội dung hỏng -> ApiException chứ không crash', () {
-    expect(() => MetruyenCvCrypto.decrypt('quá-ngắn'), throwsA(isA<ApiException>()));
-    expect(() => MetruyenCvCrypto.decrypt('x' * 200), throwsA(isA<ApiException>()));
+    expect(
+      () => MetruyenCvCrypto.decrypt('quá-ngắn'),
+      throwsA(isA<ApiException>()),
+    );
+    expect(
+      () => MetruyenCvCrypto.decrypt('x' * 200),
+      throwsA(isA<ApiException>()),
+    );
   });
 }

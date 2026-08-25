@@ -24,9 +24,7 @@ class MetruyenParser {
   static final RegExp _cover = RegExp(
     r'<img class="image-3-4"[^>]*src="([^"]+\.(?:png|jpe?g|webp)[^"]*)"',
   );
-  static final RegExp _bookLink = RegExp(
-    r'href="[^"]*/truyen/([a-z0-9-]+)/"',
-  );
+  static final RegExp _bookLink = RegExp(r'href="[^"]*/truyen/([a-z0-9-]+)/"');
   static final RegExp _name = RegExp(
     r'<h3[^>]*>\s*<a class="uk-link-heading"[^>]*>(.*?)</a>',
     dotAll: true,
@@ -60,8 +58,10 @@ class MetruyenParser {
     r'<div id="tab-overview"[^>]*>(.*?)(?=<div id="tab-|</body>)',
     dotAll: true,
   );
-  static final RegExp _intro = RegExp(r'Giới thiệu[:\s]*(.+?)(?=</(?:p|div)>)',
-      dotAll: true);
+  static final RegExp _intro = RegExp(
+    r'Giới thiệu[:\s]*(.+?)(?=</(?:p|div)>)',
+    dotAll: true,
+  );
 
   JsonMap story(String html, {required String id}) {
     final title = _title.firstMatch(html);
@@ -74,10 +74,12 @@ class MetruyenParser {
       'author': author,
       'status': _meta(html, 'Tình trạng:'),
       // Tóm tắt lấy từ tab overview (đoạn sau "Giới thiệu").
-      'synopsis': HtmlText.strip(_intro.firstMatch(
-            _overviewBox.firstMatch(html)?.group(1) ?? '',
-          )?.group(1) ??
-          ''),
+      'synopsis': HtmlText.strip(
+        _intro
+                .firstMatch(_overviewBox.firstMatch(html)?.group(1) ?? '')
+                ?.group(1) ??
+            '',
+      ),
       'cover': _cover.firstMatch(html)?.group(1) ?? '',
     };
   }
@@ -131,10 +133,7 @@ class MetruyenParser {
     final box = _contentBox.firstMatch(html)?.group(1);
     final paragraphs = box == null
         ? const <String>[]
-        : HtmlText
-              .paragraphs(box)
-              .where((p) => p.length > 5)
-              .toList();
+        : HtmlText.paragraphs(box).where((p) => p.length > 5).toList();
     return {
       'id': id,
       'name': '',

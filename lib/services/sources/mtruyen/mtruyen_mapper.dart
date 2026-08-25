@@ -28,7 +28,9 @@ class MtruyenMapper extends SourceMapper {
     chapterCount: Json.integer(json['total'], or: Json.integer(json['latest'])),
     viewCount: Json.integer(json['views']),
     genres: (json['genres'] as List?)?.map(Json.text).toList() ?? const [],
-    poster: Poster(url: _abs(Json.httpUrl(json['cover']) ?? Json.text(json['cover']))),
+    poster: Poster(
+      url: _abs(Json.httpUrl(json['cover']) ?? Json.text(json['cover'])),
+    ),
   );
 
   @override
@@ -84,10 +86,10 @@ class MtruyenMapper extends SourceMapper {
 
   String _status(String raw) =>
       raw.contains('Hoàn thành') || raw.toLowerCase().contains('full')
-          ? 'Hoàn thành'
-          : raw.isEmpty
-          ? ''
-          : 'Đang ra';
+      ? 'Hoàn thành'
+      : raw.isEmpty
+      ? ''
+      : 'Đang ra';
 
   String? _abs(dynamic v) {
     final s = Json.text(v);

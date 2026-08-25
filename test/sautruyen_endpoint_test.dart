@@ -19,7 +19,8 @@ void main() {
   final calls = <http.Request>[];
 
   const cover = 'https://img.example.com/cover.webp';
-  const listHtml = '''
+  const listHtml =
+      '''
 <html><head><title>Đọc truyện online - Sâu Truyện</title></head>
 <body>
 <nav><a href="/the-loai/ngon-tinh">Ngôn tình</a><a href="/the-loai/trung-sinh">Trùng sinh</a></nav>
@@ -102,10 +103,7 @@ void main() {
     final chapters = await backend.fetchChapters(detail.id);
     expect(chapters, isNotEmpty);
     expect(chapters.first.index, 8, reason: 'danh sách chương sắp giảm dần');
-    expect(
-      chapters.last.id,
-      'nguyet-anh-tram-cung/chuong-1-tram-cai-hoa-mai',
-    );
+    expect(chapters.last.id, 'nguyet-anh-tram-cung/chuong-1-tram-cai-hoa-mai');
 
     final content = await backend.fetchChapterContent(chapters.last.id);
     expect(content.paragraphs, isNotEmpty);

@@ -45,10 +45,10 @@ Người đăng: Updater
         calls.add(req);
         final path = req.url.path;
         http.Response html(String body) => http.Response(
-              body,
-              200,
-              headers: {'content-type': 'text/html; charset=utf-8'},
-            );
+          body,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
         if (path == '/truyen/2277') return html(detailPage);
         if (path.startsWith('/doc-truyen/')) return html(chapterPage);
         return html(listPage);
@@ -70,7 +70,11 @@ Người đăng: Updater
       filter: const StoryFilter(
         sort: SortOption.newest,
         status: StatusFilter.updating,
-        category: Category(id: 'tien-hiep', name: 'Tiên Hiệp', slug: 'tien-hiep'),
+        category: Category(
+          id: 'tien-hiep',
+          name: 'Tiên Hiệp',
+          slug: 'tien-hiep',
+        ),
         sex: SexFilter.male,
       ),
     );
