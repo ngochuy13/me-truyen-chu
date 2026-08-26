@@ -84,6 +84,40 @@ class ReadingProgressStore {
     await _sp.setString(_key(source), jsonEncode(_pruned(table)));
   }
 
+  /// Bảng thô của [source], đúng hình dạng trong SharedPreferences — cho file
+  /// sao lưu. Rỗng nghĩa là nguồn này chưa đọc dở chương nào.
+  JsonMap exportTable(NovelSource source) => _table(source);
+
+  /// Trộn bảng từ file sao lưu vào bảng của [source]: với mỗi chương giữ bản có
+  /// dấu thời gian [_kSeenAt] **lớn hơn** — cùng luật "lấy cái mới nhất" như
+  /// danh sách "Đang đọc". Trả về số chương được thêm hoặc thay.
+  ///
+  /// Không so [ReadingSpot.layout] ở đây: bố cục lệch thì [ReadingSpot.fits]
+  /// tự phát hiện lúc mở chương và lùi về [ReadingSpot.ratio].
+  Future<int> mergeTable(NovelSource source, JsonMap incoming) async {
+    final table = _table(source);
+    var changed = 0;
+    for (final book in incoming.entries) {
+      final theirChapters = _chapters(book.value);
+      if (theirChapters == null || theirChapters.isEmpty) continue;
+      final mine = _chapters(table[book.key]) ?? <String, dynamic>{};
+      for (final chapter in theirChapters.entries) {
+        final entry = chapter.value;
+        if (entry is! Map) continue;
+        final ours = mine[chapter.key];
+        // Chưa có -> -1 để bản kia (dù `t` = 0) vẫn được nhận.
+        final oursSeenAt = ours is Map ? Json.integer(ours[_kSeenAt]) : -1;
+        if (Json.integer(entry[_kSeenAt]) <= oursSeenAt) continue;
+        mine[chapter.key] = JsonMap.from(entry);
+        changed++;
+      }
+      if (mine.isNotEmpty) table[book.key] = mine;
+    }
+    if (changed == 0) return 0;
+    await _sp.setString(_key(source), jsonEncode(_pruned(table)));
+    return changed;
+  }
+
   static double _round(double v, int digits) =>
       double.parse(v.toStringAsFixed(digits));
 

@@ -87,6 +87,45 @@ class LocalReadingsStore {
     await _sp.setString(_kKey, jsonEncode(items));
   }
 
+  /// Bản thô của cả kho, đúng hình dạng đang nằm trong SharedPreferences.
+  ///
+  /// Dùng cho file sao lưu: giữ nguyên cả `book` đã nhúng nên máy đích dựng lại
+  /// được tủ truyện mà không phải gọi mạng lần nào.
+  List<Map<String, dynamic>> exportRaw() => _raw();
+
+  /// Trộn bản thô từ file sao lưu (máy khác) vào kho. Luật y hệt [merge]: mỗi
+  /// cặp `(source, bookId)` giữ bản có `updatedAt` **mới nhất**. Mục lạ được
+  /// chuẩn hoá qua [_toReading]/[_toMap] nên rác trong file không lọt vào kho.
+  ///
+  /// Trả về số mục thực sự được thêm hoặc thay.
+  Future<int> mergeRaw(List<Map<String, dynamic>> incoming) async {
+    final items = _raw();
+    var changed = 0;
+    for (final m in incoming) {
+      final src = Json.text(m['source']);
+      final bookId = Json.text(m['bookId']);
+      if (src.isEmpty || bookId.isEmpty) continue;
+      final slot = items.indexWhere(
+        (e) => e['source'] == src && e['bookId'] == bookId,
+      );
+      final incomingReading = _toReading(m);
+      if (slot < 0) {
+        items.add(_toMap(src, incomingReading));
+        changed++;
+      } else if (_newer(incomingReading, _toReading(items[slot]))) {
+        items[slot] = _toMap(src, incomingReading);
+        changed++;
+      }
+    }
+    if (changed == 0) return 0;
+    items.sort(_byNewest);
+    if (items.length > _maxEntries) {
+      items.removeRange(_maxEntries, items.length);
+    }
+    await _sp.setString(_kKey, jsonEncode(items));
+    return changed;
+  }
+
   Future<void> _upsert({
     required String sourceId,
     required Story book,

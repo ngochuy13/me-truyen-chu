@@ -11,6 +11,7 @@ import 'services/epub/epub_download_service.dart';
 import 'services/epub/epub_paths.dart';
 import 'services/metruyen_api.dart';
 import 'services/prefs.dart';
+import 'services/sync/sync_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive.dart';
 import 'widgets/app_logo.dart';
@@ -44,7 +45,7 @@ class MeTruyenApp extends StatefulWidget {
   State<MeTruyenApp> createState() => _MeTruyenAppState();
 }
 
-class _MeTruyenAppState extends State<MeTruyenApp> {
+class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
   Prefs? _prefs;
   bool _ready = false;
   late final MeTruyenApi _api;
@@ -59,7 +60,20 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bootstrap();
+  }
+
+  /// App quay lại foreground -> kéo về xem máy khác đã đọc tới đâu.
+  ///
+  /// Đây là nửa còn thiếu của đồng bộ: nửa "đẩy" đã có hẹn giờ sau mỗi chương,
+  /// nhưng lúc đó máy này đang là máy đang đọc. Cái người dùng thực sự thấy là
+  /// mở app lên và truyện đã ở đúng chương vừa đọc dở trên máy kia.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!SyncService.instance.enabled) return;
+    SyncService.instance.syncNow().catchError((_) => SyncResult.nothing);
   }
 
   /// Tải prefs nền rồi dựng khung ứng dụng — không chặn frame đầu.
@@ -75,6 +89,13 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
       );
       _auth = AuthController(api: _api, prefs: prefs);
       EpubDownloadService.instance.configure(api: _api, prefs: prefs);
+      SyncService.instance.configure(prefs: prefs);
+      // Một lượt lúc mở app: đây là lúc dễ lệch nhất (máy khác đọc trong khi
+      // máy này đang tắt). Chạy nền, hỏng thì thôi — bấm "Đồng bộ ngay" trong
+      // trang Tải xuống sẽ báo lỗi tử tế.
+      if (SyncService.instance.enabled) {
+        SyncService.instance.syncNow().catchError((_) => SyncResult.nothing);
+      }
       // Đổi nguồn -> khôi phục phiên nguồn mới + dựng lại danh sách.
       _api.onSourceChanged = () {
         // Không huỷ "tự tải": hàng đợi đã gắn nguồn từng truyện nên vẫn tải
@@ -104,6 +125,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     // Chỉ dispose nếu bootstrap đã khởi tạo xong api/auth.
     if (_ready) {
       _auth.dispose();

@@ -101,6 +101,17 @@ class SourceRegistry {
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
   static const NovelSource fallback = kMetruyenChuSource;
 
+  /// Tra nguồn theo [id], `null` nếu không có. Khác [byId] ở chỗ **không** lùi
+  /// về [fallback] — dùng khi id lạ phải bị bỏ qua chứ không được đoán bừa
+  /// (vd trộn file sao lưu: đổ tiến độ của nguồn đã gỡ vào nguồn mặc định là
+  /// làm hỏng dữ liệu).
+  static NovelSource? find(String? id) {
+    for (final s in all) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
   /// Tra nguồn theo [id] đã lưu. Id lạ (nguồn bị gỡ) -> [fallback].
   static NovelSource byId(String? id) {
     for (final s in all) {

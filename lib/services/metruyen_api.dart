@@ -14,6 +14,7 @@ import 'novel_backend.dart';
 import 'source/novel_source.dart';
 import 'source/source_capabilities.dart';
 import 'source/source_registry.dart';
+import 'sync/sync_service.dart';
 
 export 'api_types.dart';
 export 'source/novel_source.dart';
@@ -330,6 +331,10 @@ class MeTruyenApi {
       chapterId: chapterId,
       chapterIndex: chapterIndex,
     );
+    // Hẹn đẩy lên Firestore cho các máy khác. Gọi vô điều kiện — chưa bật đồng
+    // bộ thì đây là no-op, còn bật rồi thì phải chạy kể cả với nguồn không có
+    // máy chủ riêng (đó mới đúng là nơi cần đồng bộ nhất).
+    SyncService.instance.schedule();
     if (!_syncsToServer) return;
     // Đẩy lên máy chủ thì gom lại: qua prefetch/đổi chương nhanh, nhiều cuộc
     // gọi mạng trùng chương xảy ra ngay sát nhau. Throttle để mỗi chương chỉ

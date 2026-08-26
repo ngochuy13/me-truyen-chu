@@ -18,6 +18,7 @@ cơ chế mã hoá (DRM) của họ và giải mã cục bộ.
 | [them-nguon-truyen.md](them-nguon-truyen.md) | Cách thêm một nguồn mới: hợp đồng `NovelBackend`, mapper, `SourceCapabilities`, tên miền dự phòng, nguồn không có API (cào HTML). |
 | [app.md](app.md) | Kiến trúc app: cấu trúc thư mục, các layer (service / model / page / widget), luồng dữ liệu, cách chạy & build. |
 | [style-guide.md](style-guide.md) | Hệ thống thiết kế: bảng màu, gradient, glassmorphism, typography, responsive, quy ước code. |
+| [dong-bo-khong-can-be.md](dong-bo-khong-can-be.md) | Đồng bộ tủ truyện + tiến độ giữa nhiều máy **không cần backend**: sao lưu file JSON (đã có) và hướng dẫn dựng đồng bộ tự động qua Firestore REST + mã đồng bộ mã hoá đầu-cuối. |
 | [dieu-tra-mat-dang-nhap.md](dieu-tra-mat-dang-nhap.md) | Vì sao hay bị đăng xuất: lỗi xoá phiên khi mạng hỏng (đã sửa), `flutter install` xoá dữ liệu máy, và giới hạn token của từng nguồn. |
 
 ## Tổng quan nhanh

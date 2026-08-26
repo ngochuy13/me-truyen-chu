@@ -46,6 +46,26 @@ class FirebaseAuthRest {
   Future<FirebaseSession> signUp(String email, String password) =>
       _passwordCall('signUp', email, password);
 
+  /// Tạo/mở một phiên **ẩn danh** — không email, không mật khẩu.
+  ///
+  /// Dùng cho đồng bộ nhiều máy: Firestore Rules chỉ cần `request.auth != null`
+  /// để chặn người lạ quét bừa, còn "ai là chủ dữ liệu" thì đã do mã đồng bộ
+  /// quyết định (xem `SyncCode`). Mỗi máy là một user ẩn danh khác nhau và
+  /// **không** cần dùng chung tài khoản.
+  ///
+  /// Nhớ giữ lại [FirebaseSession.refreshToken]: mất nó là mất luôn user ẩn
+  /// danh đó (không có cách đăng nhập lại), tuy với đồng bộ thì cũng chỉ tốn
+  /// thêm một user mới chứ không mất dữ liệu.
+  Future<FirebaseSession> signInAnonymously() async {
+    final uri = Uri.parse('$_identityBase:signUp?key=$_apiKey');
+    final body = await _post(uri, {'returnSecureToken': true});
+    return FirebaseSession(
+      idToken: body['idToken']?.toString() ?? '',
+      refreshToken: body['refreshToken']?.toString() ?? '',
+      localId: body['localId']?.toString() ?? '',
+    );
+  }
+
   Future<FirebaseSession> _passwordCall(
     String action,
     String email,
@@ -141,6 +161,14 @@ class FirebaseAuthRest {
       return 'Mật khẩu quá yếu (tối thiểu 6 ký tự).';
     }
     if (code.startsWith('USER_DISABLED')) return 'Tài khoản đã bị khoá.';
+    if (code.startsWith('ADMIN_ONLY_OPERATION')) {
+      // Chỉ gặp khi đăng nhập ẩn danh mà chưa bật Anonymous trong Console.
+      return 'Project Firebase chưa bật đăng nhập ẩn danh '
+          '(Authentication -> Sign-in method -> Anonymous).';
+    }
+    if (code.startsWith('OPERATION_NOT_ALLOWED')) {
+      return 'Cách đăng nhập này chưa được bật trong project Firebase.';
+    }
     if (code.startsWith('TOO_MANY_ATTEMPTS')) {
       return 'Thử quá nhiều lần, vui lòng thử lại sau ít phút.';
     }

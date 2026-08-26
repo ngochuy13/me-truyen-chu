@@ -7,10 +7,12 @@ import '../models/category.dart';
 import '../models/epub_settings.dart';
 import '../theme/reader/reader_settings.dart';
 import 'api_types.dart';
+import 'json.dart';
 import 'local_readings.dart';
 import 'reading_progress.dart';
 import 'source/novel_source.dart';
 import 'source/source_registry.dart';
+import 'sync/sync_store.dart';
 
 /// Lưu/đọc tuỳ chọn người dùng (bộ lọc, cỡ chữ, phiên) qua [SharedPreferences].
 class Prefs {
@@ -214,6 +216,13 @@ class Prefs {
 
   late final LocalReadingsStore localReadings = LocalReadingsStore(_sp);
 
+  // ----- Đồng bộ nhiều máy -----
+  //
+  // Chỉ giữ *trạng thái* đồng bộ (mã, phiên, lần chạy cuối). Dữ liệu đem đồng
+  // bộ vẫn là hai kho ở trên, gói lại bởi `BackupService`.
+
+  late final SyncStore sync = SyncStore(_sp);
+
   // ----- Phiên đăng nhập (tách riêng theo từng nguồn truyện) -----
   //
   // Mỗi nguồn là một tài khoản khác nhau (Firebase vs Sanctum vs ...). Dùng
@@ -240,6 +249,110 @@ class Prefs {
     await _sp.remove(_key(_kToken, b));
     await _sp.remove(_key(_kRefreshToken, b));
     await _sp.remove(_key(_kUserId, b));
+  }
+
+  // ----- Sao lưu / khôi phục tuỳ chọn -----
+
+  /// Ảnh chụp các tuỳ chọn để đưa vào file sao lưu.
+  ///
+  /// **Không** gồm phiên đăng nhập (token/refresh/userId): file sao lưu hay
+  /// được bưng qua Zalo, Drive, USB — lộ token là mất tài khoản. Cũng không
+  /// gồm đường dẫn thư mục EPUB: máy khác thì path khác, chép sang chỉ tổ trỏ
+  /// vào chỗ không tồn tại.
+  Map<String, dynamic> exportSettings() {
+    final r = readerSettings;
+    final f = filter;
+    return {
+      'source': source.id,
+      'reader': {
+        'fontSize': r.fontSize,
+        'lineHeight': r.lineHeight,
+        'themeId': r.themeId,
+        'fontId': r.fontId,
+      },
+      'filter': {
+        'status': f.status.name,
+        'sex': f.sex.name,
+        'sort': f.sort.name,
+        'categoryId': f.category.id,
+        'categoryName': f.category.name,
+      },
+      'epub': {'enabled': epubSettings.enabled},
+      'searchHistory': searchHistory,
+    };
+  }
+
+  /// Ghi đè tuỳ chọn bằng bản trong file sao lưu. Khoá nào thiếu thì giữ
+  /// nguyên giá trị đang có — file của bản app cũ vẫn dùng được.
+  ///
+  /// Chỉ chạm đĩa: bản đang nằm trong bộ nhớ của các màn hình không tự đổi
+  /// theo, nên nơi gọi phải bảo người dùng khởi động lại app.
+  Future<void> restoreSettings(Map<String, dynamic> data) async {
+    final reader = data['reader'];
+    if (reader is Map) {
+      final now = readerSettings;
+      await saveReaderSettings(
+        ReaderSettings(
+          fontSize: Json.decimal(
+            reader['fontSize'],
+            or: now.fontSize,
+          ).clamp(kReaderFontMin, kReaderFontMax),
+          lineHeight: Json.decimal(
+            reader['lineHeight'],
+            or: now.lineHeight,
+          ).clamp(kReaderLineHeightMin, kReaderLineHeightMax),
+          themeId: Json.text(reader['themeId'], or: now.themeId),
+          fontId: Json.text(reader['fontId'], or: now.fontId),
+        ),
+      );
+    }
+
+    final f = data['filter'];
+    if (f is Map) {
+      final now = filter;
+      final categoryId = Json.text(f['categoryId']);
+      await saveFilter(
+        StoryFilter(
+          status:
+              _enumByName(StatusFilter.values, f['status']?.toString()) ??
+              now.status,
+          sex: _enumByName(SexFilter.values, f['sex']?.toString()) ?? now.sex,
+          sort:
+              _enumByName(SortOption.values, f['sort']?.toString()) ?? now.sort,
+          category: categoryId.isEmpty
+              ? kAllCategories
+              : Category(
+                  id: categoryId,
+                  name: Json.text(f['categoryName'], or: 'Thể loại'),
+                  slug: '',
+                ),
+        ),
+      );
+    }
+
+    final epub = data['epub'];
+    if (epub is Map && epub.containsKey('enabled')) {
+      // Path giữ nguyên của máy này — chỉ nhận cờ bật/tắt.
+      await saveEpubSettings(
+        epubSettings.copyWith(enabled: Json.flag(epub['enabled'])),
+      );
+    }
+
+    final history = data['searchHistory'];
+    if (history is List) {
+      await _sp.setStringList(
+        _kSearchHistory,
+        history
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .take(maxSearchHistory)
+            .toList(),
+      );
+    }
+
+    // Nguồn để cuối: đổi nguồn là thứ nặng đô nhất, các phần trên đã ghi xong.
+    final restored = SourceRegistry.find(Json.text(data['source']));
+    if (restored != null) await saveSource(restored);
   }
 
   static T? _enumByName<T extends Enum>(List<T> values, String? name) {
