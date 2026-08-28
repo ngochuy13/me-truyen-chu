@@ -24,10 +24,8 @@ class LoginForm extends StatefulWidget {
 
 class LoginFormState extends State<LoginForm> {
   final _formKey = GlobalKey<FormState>();
-  // Điền sẵn tài khoản cho tiện đăng nhập nhanh (đã đăng ký trên backend mới).
-  // TODO(BE): mật khẩu nhúng trong mã nguồn — bỏ trước khi phát hành.
-  final _email = TextEditingController(text: 'phamngochuy.1989@gmail.com');
-  final _password = TextEditingController(text: 'B4Wom9e3');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
   bool _register = false; // false = đăng nhập, true = đăng ký
   String? _error;

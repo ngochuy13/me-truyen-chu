@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// Thư mục lưu EPUB mặc định — giải theo nền tảng lúc chạy, vì đường dẫn tuyệt
 /// đối kiểu máy Mac không tồn tại (và không ghi được) trên iPhone.
 ///
@@ -19,6 +21,8 @@ class EpubPaths {
   static String get defaultDir => _default;
 
   static void init() {
+    // Web không có filesystem cục bộ; tránh Platform.* (crash khi chạy web).
+    if (kIsWeb) return;
     if (Platform.isMacOS) {
       _default = _macDefault;
       return;
