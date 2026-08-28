@@ -31,12 +31,24 @@ class FeedCache {
   /// Quá tuổi này (giây) mà vẫn render được thì tải nền làm mới song song.
   static const int staleSeconds = 60;
 
-  /// Khoá đúng độ dài dùng cho một bộ lọc — ngắn để không phình SharedPreferences.
+  /// Khoá đúng độ dài dùng cho một bộ lọc — ngắn để không phình cache.
   static String _filterKey(StoryFilter f) =>
-      '${f.status.name}|${f.sex.name}|${f.sort.name}|${f.category.id}';
+      '${f.status.name}-${f.sex.name}-${f.sort.name}-${f.category.id}';
 
-  String _key(String sourceId, StoryFilter f) =>
-      'feed_v1_${sourceId}_${_filterKey(f)}';
+  /// Bỏ mọi ký tự không an toàn cho **tên file**.
+  ///
+  /// Khoá này thành tên file, và Windows cấm `| \ / : * ? " < >` — trước đây
+  /// khoá ghép bằng dấu `|` nên trên Windows mọi lần ghi đều ném lỗi, bị `catch`
+  /// nuốt mất: cache im lặng không bao giờ chạy, app mở lên là vòng quay dù đã
+  /// đọc trang đó phút trước. Id thể loại và id nguồn cũng đi qua đây vì chúng
+  /// đến từ backend, có nguồn dùng slug kèm dấu `/`.
+  static String _safe(String s) =>
+      s.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
+  /// Tên file cache của một nguồn + bộ lọc.
+  @visibleForTesting
+  static String fileNameFor(String sourceId, StoryFilter f) =>
+      'feed_v1_${_safe(sourceId)}_${_safe(_filterKey(f))}';
 
   /// Thư mục chứa file cache. Mặc định là `<thư mục cha của defaultDir>/feed_cache`
   /// (macOS dev: cạnh thư mục `books` của repo; nền tảng khác: cạnh Documents).
@@ -65,7 +77,8 @@ class FeedCache {
   Future<CachedFeed?> read(String sourceId, StoryFilter f) async {
     try {
       final file = File(
-        '${_resolveDir().path}${Platform.pathSeparator}${_key(sourceId, f)}',
+        '${_resolveDir().path}${Platform.pathSeparator}'
+        '${fileNameFor(sourceId, f)}',
       );
       if (!await file.exists()) return null;
       final raw = await file.readAsString();
@@ -96,7 +109,7 @@ class FeedCache {
       final json = await Isolate.run(() => jsonEncode(cached.toJson()));
       final dir = _resolveDir();
       await File(
-        '${dir.path}${Platform.pathSeparator}${_key(sourceId, f)}',
+        '${dir.path}${Platform.pathSeparator}${fileNameFor(sourceId, f)}',
       ).writeAsString(json);
     } catch (_) {
       // Không ghi được cache cũng chẳng sao — chỉ mất phần "mở nhanh".

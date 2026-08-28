@@ -14,6 +14,27 @@
 - **Sao lưu & Đồng bộ**: backup file, đồng bộ tiến độ/đánh dấu nhiều máy qua Firestore (dữ liệu mã hoá, không cần backend riêng).
 - **Tài khoản**: đăng nhập/đăng ký, đăng nhập bằng Google (Firebase).
 - **Giao diện**: Material, chủ đề tuỳ biến, font nhúng sẵn (đọc offline không chờ mạng).
+- **Mở là có ngay**: feed trang-1 được cache ra file JSON theo từng nguồn + bộ
+  lọc (stale-while-revalidate) — mở app render dữ liệu cũ ở frame đầu rồi mới
+  tải nền bản mới, thay vì nhìn vòng quay.
+
+## Hệ thiết kế (app chuẩn của bộ)
+
+`me-truyen-chu` là **bản chuẩn UI/UX** mà `me-truyen-tranh`, `me-phim`,
+`me-podcast` port theo. Luật chung:
+
+- **Token tập trung** — `theme/tokens.dart` giữ `AppPalette` / `AppSpace` /
+  `AppControl` / `AppMotion` + extension `context.palette` / `context.surface`.
+  Không có màu hay khoảng cách "chế" rải rác trong page.
+- **Responsive thật** — `Breakpoints` (medium 720 / expanded 1080) +
+  `ContentWidth`; `NavigationRail` trên màn rộng, thanh dưới trên điện thoại;
+  số cột tính theo bề rộng **nội dung** chứ không theo bề rộng màn.
+- **Skeleton theo đúng hình** của nội dung sắp hiện, không phải spinner giữa
+  màn — dữ liệu về thì không có cú nhảy bố cục.
+- **Empty & error luôn có lối ra** — mọi màn "chưa có gì" kèm một nút đưa người
+  dùng đi tiếp, mọi lỗi đều có "Thử lại". Không có ngõ cụt.
+- **Accessibility** — thẻ gộp thành một nhãn cho trình đọc màn hình; thanh tiến
+  độ mang giá trị thật thay vì vòng xoay vô định.
 
 ## Công nghệ
 
@@ -79,6 +100,22 @@ dart run flutter_launcher_icons
 - **Nguồn truyện**: base URL nằm ngay trong từng `services/sources/<nguồn>/` — thêm nguồn mới không cần sửa `lib/config.dart`.
 - **Đồng bộ & đăng nhập**: cần Firebase Web API key và project id trong `lib/config.dart` (đã cấu hình sẵn). Dữ liệu đồng bộ được mã hoá trước khi ghi lên Firestore; xem `docs/dong-bo-khong-can-be.md`.
 - **Tài khoản nguồn**: một số tính năng (đồng bộ đang đọc của nguồn metruyen) cần Bearer token đăng nhập từ trình duyệt (DevTools → Network → header `authorization`).
+
+## Kiểm tra
+
+```bash
+dart format lib/ test/
+flutter analyze     # 0 issue
+flutter test        # 400 test offline
+```
+
+Ba bộ `api_smoke_test.dart` và `*_live_smoke_test.dart` **gọi mạng thật** tới
+site nguồn: chúng đỏ khi máy không ra được internet hoặc khi site đổi HTML —
+đó là tín hiệu về nguồn, không phải regression của app. Chạy riêng phần offline:
+
+```bash
+flutter test $(ls test/*.dart | grep -vE "api_smoke_test|live_smoke_test")
+```
 
 ## Tài liệu
 

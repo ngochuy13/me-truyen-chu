@@ -91,10 +91,48 @@ void main() {
     // Ghi trực tiếp một file "không phải JSON" đúng khoá cache.
     final file = File(
       '${tmp.path}${Platform.pathSeparator}'
-      'feed_v1_src-bad_all|all|latest|',
+      '${FeedCache.fileNameFor('src-bad', const StoryFilter())}',
     );
     file.writeAsStringSync('không phải json');
     final got = await FeedCache.instance.read('src-bad', const StoryFilter());
     expect(got, isNull);
+  });
+
+  // Khoá cache trở thành **tên file**: một ký tự Windows cấm là mọi lần ghi
+  // ném lỗi, bị catch nuốt, cache chết lặng lẽ trên desktop.
+  group('tên file cache hợp lệ trên mọi nền tảng', () {
+    test('không chứa ký tự cấm của Windows', () {
+      final name = FeedCache.fileNameFor(
+        'src-a',
+        const StoryFilter(
+          category: Category(id: 'a/b', name: 'X', slug: 'x'),
+        ),
+      );
+      for (final c in r'|\/:*?"<>'.split('')) {
+        expect(name.contains(c), isFalse, reason: 'còn ký tự "$c" trong $name');
+      }
+    });
+
+    test('hai bộ lọc khác nhau vẫn ra hai tên khác nhau', () {
+      expect(
+        FeedCache.fileNameFor('s', StoryFilter(status: StatusFilter.completed)),
+        isNot(
+          FeedCache.fileNameFor(
+            's',
+            StoryFilter(status: StatusFilter.updating),
+          ),
+        ),
+      );
+    });
+
+    test('ghi được thật ra đĩa (không bị catch nuốt lỗi)', () async {
+      const filter = StoryFilter();
+      await FeedCache.instance.write('src-a', filter, [_story('1')], const []);
+      expect(
+        tmp.listSync().whereType<File>().length,
+        1,
+        reason: 'write() nuốt lỗi, nên phải soi đĩa mới biết nó có ghi không',
+      );
+    });
   });
 }
