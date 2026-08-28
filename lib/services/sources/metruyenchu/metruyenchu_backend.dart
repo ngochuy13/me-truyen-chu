@@ -27,7 +27,7 @@ import 'metruyenchu_mapper.dart';
 /// sống lại cũng không cắm thẳng được: nó dùng
 /// `book/get-chapter-list-version-2/{slug}/13` trả base64, khác hẳn bộ endpoint
 /// ở đây).
-const String _kBaseUrl = 'http://localhost:8787/api';
+const String _kBaseUrl = 'https://api-app.metruyenchu.co/api';
 
 /// Nguồn `api-app.metruyenchu.co`.
 const NovelSource kMetruyenChuSource = NovelSource(
