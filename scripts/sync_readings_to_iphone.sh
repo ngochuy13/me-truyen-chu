@@ -20,7 +20,8 @@
 #     --no-kill     Không tắt app trước khi ghi (có thể bị app ghi đè).
 #     --no-relaunch Không tự mở app sau khi sync.
 #     -h|--help     In hướng dẫn này.
-#   Ghi đè bằng biến môi trường: DEVICE, BUNDLE_ID, DESKTOP_PREFS, SYNC_MODE
+#   Ghi đè bằng biến môi trường: DEVICE, BUNDLE_ID (iOS), DESKTOP_BUNDLE_ID (macOS),
+#   DESKTOP_PREFS, SYNC_MODE
 #
 # LƯU Ý: cần Xcode 15+ (devicectl). App nên được tắt trước khi ghi; mặc định
 # script tự tắt và mở lại.
@@ -32,9 +33,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/detect_iphone.sh
 source "$SCRIPT_DIR/lib/detect_iphone.sh"
 
-BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenMoi}"
+BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenchu}"
+# Bundle ID app macOS khác iOS (iOS đổi sang metruyenchu vì App ID cũ kẹt team khác).
+DESKTOP_BUNDLE_ID="${DESKTOP_BUNDLE_ID:-com.metruyen.metruyenMoi}"
 MODE="${SYNC_MODE:-readings}"
-DESKTOP_PREFS="${DESKTOP_PREFS:-$HOME/Library/Preferences/$BUNDLE_ID.plist}"
+DESKTOP_PREFS="${DESKTOP_PREFS:-$HOME/Library/Preferences/$DESKTOP_BUNDLE_ID.plist}"
 PREFS_REL="Library/Preferences/$BUNDLE_ID.plist"
 
 usage() { sed -n '1,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' | sed -n '/Cách dùng:/,$p'; }
