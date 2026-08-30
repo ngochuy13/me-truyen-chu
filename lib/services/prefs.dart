@@ -37,6 +37,7 @@ class Prefs {
   static const _kEpubEnabled = 'epub_auto_download';
   static const _kEpubPath = 'epub_download_path';
   static const _kSearchHistory = 'search_history';
+  static const _kHiddenSources = 'hidden_sources';
   // Khoá mới và cũ của danh sách "Đang đọc" cục bộ (để di chuyển dữ liệu cũ).
   static const _kLocalReadings = 'local_readings';
   static const _kLegacyReadingsPrefix = 'local_readings_';
@@ -124,6 +125,40 @@ class Prefs {
   NovelSource get source => SourceRegistry.byId(_sp.getString(_kSource));
 
   Future<void> saveSource(NovelSource s) => _sp.setString(_kSource, s.id);
+
+  /// Id các nguồn người dùng đã giấu khỏi danh sách chọn nguồn.
+  ///
+  /// Nguồn là site ngoài: có site chết hẳn, có site đổi tên miền rồi không bao
+  /// giờ trả dữ liệu nữa. Bỏ hẳn khỏi registry thì người khác mất nguồn còn
+  /// sống, nên chỉ **giấu khỏi danh sách của máy này** — và luôn hiện lại được.
+  Set<String> get hiddenSources =>
+      (_sp.getStringList(_kHiddenSources) ?? const []).toSet();
+
+  /// Giấu / hiện lại một nguồn.
+  ///
+  /// Nguồn **đang dùng** không giấu được: giấu xong thì màn chọn nguồn trỏ vào
+  /// một dòng không còn ở đó, và người dùng hết đường đổi lại. Trả về `false`
+  /// khi không có gì đổi (đã ở đúng trạng thái đó, hoặc bị chặn).
+  Future<bool> setSourceHidden(String id, bool hidden) async {
+    if (hidden && id == source.id) return false;
+    final next = hiddenSources;
+    if (hidden ? !next.add(id) : !next.remove(id)) return false;
+    await _sp.setStringList(_kHiddenSources, next.toList()..sort());
+    return true;
+  }
+
+  /// Các nguồn hiện ra ở màn chọn nguồn.
+  ///
+  /// Nguồn đang dùng luôn có mặt kể cả khi nằm trong danh sách giấu — file sao
+  /// lưu từ máy khác có thể giấu đúng nguồn máy này đang chạy.
+  List<NovelSource> get visibleSources {
+    final hidden = hiddenSources;
+    final current = source;
+    return [
+      for (final s in SourceRegistry.all)
+        if (s.id == current.id || !hidden.contains(s.id)) s,
+    ];
+  }
 
   // ----- Bộ lọc trang chủ -----
 
@@ -279,6 +314,7 @@ class Prefs {
       },
       'epub': {'enabled': epubSettings.enabled},
       'searchHistory': searchHistory,
+      'hiddenSources': hiddenSources.toList()..sort(),
     };
   }
 
@@ -347,6 +383,19 @@ class Prefs {
             .where((e) => e.isNotEmpty)
             .take(maxSearchHistory)
             .toList(),
+      );
+    }
+
+    final hidden = data['hiddenSources'];
+    if (hidden is List) {
+      await _sp.setStringList(
+        _kHiddenSources,
+        hidden
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort(),
       );
     }
 

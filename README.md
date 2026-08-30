@@ -5,6 +5,10 @@
 ## Tính năng
 
 - **Đa nguồn truyện**: tổng hợp từ hàng chục nguồn (metruyencv, truyenfull, truyendocmoi, truyenchuvip, doctruyenvn, ztruyen, yeutruyen...). Kiến trúc plugin — thêm nguồn mới không cần sửa code lõi.
+- **Ẩn nguồn đã chết**: site đóng cửa hoặc đổi tên miền thì bấm nút mắt ở tab
+  Nguồn cho nó rời danh sách; thanh "Đang ẩn N nguồn" + **Xem** luôn còn đó để
+  hiện lại, snackbar có **Hoàn tác**, và **không bao giờ ẩn được nguồn đang
+  dùng** (ẩn xong là hết đường đổi nguồn). Danh sách đã ẩn đi theo file sao lưu.
 - **Trang chủ**: hero carousel, danh sách truyện theo bộ lọc (mới nhất / xem nhiều / đánh giá / bình luận; đang ra / hoàn thành; nam / nữ) và cuộn vô hạn.
 - **Tìm kiếm**: gợi ý theo lịch sử, truyện hot.
 - **Chi tiết truyện**: bìa lớn, tác giả, thể loại, thống kê (chương / lượt xem / đánh giá / cất giữ), tóm tắt mở rộng, danh sách chương phân trang, truyện liên quan.
@@ -106,7 +110,7 @@ dart run flutter_launcher_icons
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 400 test offline
+flutter test        # 415 test offline
 ```
 
 Ba bộ `api_smoke_test.dart` và `*_live_smoke_test.dart` **gọi mạng thật** tới
