@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:metruyen_moi/pages/source_page.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
 import 'package:metruyen_moi/services/prefs.dart';
-import 'package:metruyen_moi/services/source/source_registry.dart';
 
 const _hideTip = 'Ẩn nguồn này khỏi danh sách';
 const _showTip = 'Hiện lại nguồn này';

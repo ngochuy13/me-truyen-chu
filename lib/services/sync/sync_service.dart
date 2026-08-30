@@ -208,8 +208,10 @@ class SyncService {
       if (remote != null && remote.blob.isNotEmpty) {
         final data = BackupService.decode(SyncCrypto.open(remote.blob, key));
         // restoreSettings: false — cỡ chữ, nền, nguồn là chuyện riêng từng máy
-        // (điện thoại với máy bàn khác nhau xa); đồng bộ chỉ lo tủ truyện và
-        // chỗ đọc dở. Cài đặt vẫn nằm trong gói, ai muốn thì lấy qua file.
+        // (điện thoại với máy bàn khác nhau xa); đồng bộ lo tủ truyện, chỗ đọc
+        // dở, và **danh sách nguồn đã ẩn** (site chết là chết ở mọi máy — xem
+        // BackupService.import). Cài đặt còn lại vẫn nằm trong gói, ai muốn thì
+        // lấy qua file.
         pulled = await backup.import(data);
       }
 

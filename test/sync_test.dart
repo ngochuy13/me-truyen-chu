@@ -9,6 +9,7 @@ import 'package:metruyen_moi/models/story.dart';
 import 'package:metruyen_moi/services/firebase_auth_rest.dart';
 import 'package:metruyen_moi/services/prefs.dart';
 import 'package:metruyen_moi/services/reading_progress.dart';
+import 'package:metruyen_moi/services/source/source_registry.dart';
 import 'package:metruyen_moi/services/sources/metruyenchu/metruyenchu_backend.dart';
 import 'package:metruyen_moi/services/sync/firestore_doc.dart';
 import 'package:metruyen_moi/services/sync/sync_code.dart';
@@ -547,6 +548,122 @@ void main() {
       );
       expect(_cloud.writes, 0);
       expect(_cloud.reads, 0);
+    });
+  });
+
+  /// Nguồn chết là chết ở **mọi máy** — nên danh sách đã ẩn đi theo đồng bộ,
+  /// khác với cỡ chữ hay nền (chuyện riêng từng máy). Cái khó nằm ở lượt *hiện
+  /// lại*: trộn kiểu hợp hai tập thì máy kia sẽ ẩn lại ở vòng sau và người dùng
+  /// không bao giờ bỏ ẩn được.
+  group('đồng bộ nguồn đã ẩn', () {
+    late SyncCode code;
+    late _Device a;
+    late _Device b;
+
+    /// Hai nguồn không phải nguồn đang dùng (nguồn đang dùng không ẩn được).
+    final dead = SourceRegistry.all
+        .where((s) => s.id != SourceRegistry.fallback.id)
+        .take(2)
+        .toList();
+
+    setUp(() {
+      code = SyncCode.generate();
+      a = _Device('A');
+      b = _Device('B');
+    });
+
+    test('A ẩn một nguồn, B kéo về là mất nguồn đó khỏi danh sách', () async {
+      final prefsA = await _activate(a);
+      await prefsA.setSourceHidden(dead[0].id, true);
+      await SyncService.instance.enableWith(code);
+      _park(a);
+
+      final prefsB = await _activate(b);
+      final pull = await SyncService.instance.enableWith(code);
+
+      expect(pull.pulled.hiddenSources, 1);
+      expect(pull.pulled.summary, contains('1 nguồn đã ẩn'));
+      expect(prefsB.hiddenSources, {dead[0].id});
+      expect(
+        prefsB.visibleSources.map((s) => s.id),
+        isNot(contains(dead[0].id)),
+      );
+      // Cài đặt còn lại vẫn là chuyện riêng của B.
+      expect(pull.pulled.settingsRestored, isFalse);
+    });
+
+    test('B hiện lại thì A cũng hiện lại, không bị ẩn lại vòng sau', () async {
+      final prefsA = await _activate(a);
+      await prefsA.setSourceHidden(dead[0].id, true);
+      await SyncService.instance.enableWith(code);
+      _park(a);
+
+      final prefsB = await _activate(b);
+      await SyncService.instance.enableWith(code);
+      await prefsB.setSourceHidden(dead[0].id, false);
+      await SyncService.instance.syncNow();
+      expect(prefsB.hiddenSources, isEmpty);
+      _park(b);
+
+      final prefsA2 = await _activate(a);
+      await SyncService.instance.syncNow();
+      expect(
+        prefsA2.hiddenSources,
+        isEmpty,
+        reason: 'lượt hiện lại phải thắng',
+      );
+      _park(a);
+
+      // Vòng nữa: cả hai máy phải đứng yên chứ không kéo qua kéo lại.
+      final prefsB2 = await _activate(b);
+      await SyncService.instance.syncNow();
+      expect(prefsB2.hiddenSources, isEmpty);
+    });
+
+    test('hai máy ẩn hai nguồn khác nhau thì gộp lại đủ cả hai', () async {
+      final prefsA = await _activate(a);
+      await prefsA.setSourceHidden(dead[0].id, true);
+      await SyncService.instance.enableWith(code);
+      _park(a);
+
+      final prefsB = await _activate(b);
+      await prefsB.setSourceHidden(dead[1].id, true);
+      await SyncService.instance.enableWith(code);
+      expect(prefsB.hiddenSources, {dead[0].id, dead[1].id});
+      _park(b);
+
+      final prefsA2 = await _activate(a);
+      await SyncService.instance.syncNow();
+      expect(prefsA2.hiddenSources, {dead[0].id, dead[1].id});
+    });
+
+    test('nguồn máy kia ẩn mà máy này đang dùng thì vẫn hiện ra', () async {
+      // Không có luật này thì B mất luôn dòng đang chọn và hết đường đổi nguồn.
+      final prefsA = await _activate(a);
+      await prefsA.setSourceHidden(dead[0].id, true);
+      await SyncService.instance.enableWith(code);
+      _park(a);
+
+      final prefsB = await _activate(b);
+      await prefsB.saveSource(dead[0]);
+      await SyncService.instance.enableWith(code);
+
+      expect(prefsB.hiddenSources, {dead[0].id});
+      expect(prefsB.visibleSources.map((s) => s.id), contains(dead[0].id));
+    });
+
+    test('không có gì đổi thì không ghi thêm lên Firestore', () async {
+      final prefsA = await _activate(a);
+      await prefsA.setSourceHidden(dead[0].id, true);
+      await SyncService.instance.enableWith(code);
+      final writes = _cloud.writes;
+
+      await SyncService.instance.syncNow();
+      expect(
+        _cloud.writes,
+        writes,
+        reason: 'gói không đổi -> khỏi tốn lượt ghi',
+      );
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
@@ -22,17 +23,27 @@ class _SourcePageState extends State<SourcePage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  /// Bản trong bộ nhớ của danh sách nguồn đã giấu — đọc lại từ [Prefs] sau mỗi
-  /// lần đổi để hai bên không lệch nhau.
-  late Set<String> _hidden = widget.prefs.hiddenSources;
-
   /// Đang xem cả nguồn đã giấu (để hiện lại) hay không.
   bool _showHidden = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Danh sách đã giấu đọc thẳng từ [Prefs] mỗi lần dựng (không giữ bản sao),
+    // nhưng phải có ai đó gọi dựng lại: một lượt đồng bộ chạy nền có thể giấu
+    // hoặc hiện nguồn ngay lúc màn đang mở.
+    SyncService.instance.status.addListener(_onSync);
+  }
+
+  @override
   void dispose() {
+    SyncService.instance.status.removeListener(_onSync);
     _search.dispose();
     super.dispose();
+  }
+
+  void _onSync() {
+    if (mounted) setState(() {});
   }
 
   void _switchSource(NovelSource s) {
@@ -46,14 +57,14 @@ class _SourcePageState extends State<SourcePage> {
   /// khác có thể giấu đúng nguồn máy này đang chạy, giấu nốt nó khỏi danh sách
   /// thì không còn dòng nào sáng lên để biết mình đang ở nguồn nào.
   bool _isHidden(NovelSource s) =>
-      s.id != widget.api.source.id && _hidden.contains(s.id);
+      s.id != widget.api.source.id && widget.prefs.hiddenSources.contains(s.id);
 
   /// Giấu / hiện lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm nút mắt
   /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
   Future<void> _setHidden(NovelSource s, bool hidden) async {
     final changed = await widget.prefs.setSourceHidden(s.id, hidden);
     if (!changed || !mounted) return;
-    setState(() => _hidden = widget.prefs.hiddenSources);
+    setState(() {});
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

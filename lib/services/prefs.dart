@@ -38,6 +38,7 @@ class Prefs {
   static const _kEpubPath = 'epub_download_path';
   static const _kSearchHistory = 'search_history';
   static const _kHiddenSources = 'hidden_sources';
+  static const _kHiddenSourcesAt = 'hidden_sources_at';
   // Khoá mới và cũ của danh sách "Đang đọc" cục bộ (để di chuyển dữ liệu cũ).
   static const _kLocalReadings = 'local_readings';
   static const _kLegacyReadingsPrefix = 'local_readings_';
@@ -143,8 +144,91 @@ class Prefs {
     if (hidden && id == source.id) return false;
     final next = hiddenSources;
     if (hidden ? !next.add(id) : !next.remove(id)) return false;
-    await _sp.setStringList(_kHiddenSources, next.toList()..sort());
+    final stamps = hiddenSourcesAt;
+    // Dấu phải **luôn tiến**: bấm ẩn rồi bấm hiện lại trong cùng một mili-giây
+    // (hoặc đồng hồ máy chạy lùi) mà hai dấu bằng nhau thì luật hoà "ẩn thắng"
+    // sẽ nuốt mất lượt hiện lại.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final prev = stamps[id] ?? 0;
+    await _writeHidden(next, {...stamps, id: now > prev ? now : prev + 1});
     return true;
+  }
+
+  /// Lần cuối **máy này** đổi trạng thái giấu của từng nguồn (millis).
+  ///
+  /// Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu: không có dấu cho lượt hiện
+  /// lại thì máy kia (vẫn đang giấu nguồn đó) sẽ giấu lại ở vòng đồng bộ sau, và
+  /// người dùng không bao giờ bỏ giấu được.
+  Map<String, int> get hiddenSourcesAt {
+    final raw = _sp.getString(_kHiddenSourcesAt);
+    if (raw == null || raw.isEmpty) return const {};
+    final Object? parsed;
+    try {
+      parsed = jsonDecode(raw);
+    } on FormatException {
+      return const {}; // prefs hỏng -> coi như chưa có dấu, đừng làm sập app
+    }
+    if (parsed is! Map) return const {};
+    return {
+      for (final e in parsed.entries)
+        if (Json.integer(e.value) > 0) '${e.key}': Json.integer(e.value),
+    };
+  }
+
+  Future<void> _writeHidden(Set<String> ids, Map<String, int> stamps) async {
+    await _sp.setStringList(_kHiddenSources, ids.toList()..sort());
+    // Chỉ giữ dấu của id còn nghĩa lý: id đang giấu, hoặc id từng giấu rồi hiện
+    // lại (bia mộ — thứ giữ cho lượt hiện lại thắng máy kia).
+    final kept = {
+      for (final id in (stamps.keys.toList()..sort()))
+        if (stamps[id]! > 0) id: stamps[id]!,
+    };
+    await _sp.setString(_kHiddenSourcesAt, jsonEncode(kept));
+  }
+
+  /// Trộn danh sách nguồn đã giấu từ một gói `settings` (file sao lưu hoặc bản
+  /// kéo về từ đồng bộ) vào máy này. Trả về **số nguồn đổi trạng thái**.
+  ///
+  /// Trộn theo dấu thời gian **từng id**, không phải cả danh sách: hai máy giấu
+  /// hai nguồn khác nhau thì giữ cả hai, còn giấu/hiện cùng một nguồn thì bên
+  /// ra tay sau thắng. Hoà (cả hai cùng chưa có dấu — gói của bản app cũ) thì
+  /// *giấu* thắng: bên kia biết site đã chết, máy này chỉ là chưa nghe tin.
+  Future<int> mergeHiddenSources(JsonMap settings) async {
+    final remoteIds = settings['hiddenSources'];
+    if (remoteIds is! List) return 0;
+    final remote = remoteIds
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    final rawAt = settings['hiddenSourcesAt'];
+    final remoteAt = <String, int>{
+      if (rawAt is Map)
+        for (final e in rawAt.entries)
+          if (Json.integer(e.value) > 0) '${e.key}': Json.integer(e.value),
+    };
+
+    final local = hiddenSources;
+    final localAt = hiddenSourcesAt;
+    final ids = {...local, ...remote, ...localAt.keys, ...remoteAt.keys};
+
+    final merged = <String>{};
+    final mergedAt = <String, int>{};
+    var changed = 0;
+    for (final id in ids) {
+      final lAt = localAt[id] ?? 0;
+      final rAt = remoteAt[id] ?? 0;
+      final lHidden = local.contains(id);
+      final rHidden = remote.contains(id);
+      final takeRemote = rAt > lAt || (rAt == lAt && rHidden);
+      final hidden = takeRemote ? rHidden : lHidden;
+      if (hidden) merged.add(id);
+      final at = takeRemote ? rAt : lAt;
+      if (at > 0) mergedAt[id] = at;
+      if (hidden != lHidden) changed++;
+    }
+    if (changed == 0 && mergedAt.length == localAt.length) return 0;
+    await _writeHidden(merged, mergedAt);
+    return changed;
   }
 
   /// Các nguồn hiện ra ở màn chọn nguồn.
@@ -315,6 +399,7 @@ class Prefs {
       'epub': {'enabled': epubSettings.enabled},
       'searchHistory': searchHistory,
       'hiddenSources': hiddenSources.toList()..sort(),
+      'hiddenSourcesAt': hiddenSourcesAt,
     };
   }
 
@@ -388,15 +473,21 @@ class Prefs {
 
     final hidden = data['hiddenSources'];
     if (hidden is List) {
-      await _sp.setStringList(
-        _kHiddenSources,
-        hidden
-            .map((e) => e.toString().trim())
-            .where((e) => e.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort(),
-      );
+      final ids = hidden
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      // Đây là nhánh **đè** (người dùng bấm "phục hồi cài đặt"): lấy nguyên
+      // danh sách trong file, kèm dấu thời gian của file để vòng đồng bộ sau
+      // không lôi lại thứ vừa bị đè.
+      final rawAt = data['hiddenSourcesAt'];
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await _writeHidden(ids, {
+        for (final id in {...ids, ...hiddenSourcesAt.keys})
+          id: rawAt is Map && Json.integer(rawAt[id]) > 0
+              ? Json.integer(rawAt[id])
+              : now,
+      });
     }
 
     // Nguồn để cuối: đổi nguồn là thứ nặng đô nhất, các phần trên đã ghi xong.

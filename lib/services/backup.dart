@@ -17,7 +17,9 @@ import 'source/source_registry.dart';
 /// Nội dung gói theo:
 /// - `readings`  — tủ "Đang đọc" của mọi nguồn (kèm bìa, tên -> khỏi gọi mạng)
 /// - `progress`  — chỗ đọc dở từng chương, gom theo `NovelSource.id`
-/// - `settings`  — cỡ chữ, nền, font, bộ lọc, lịch sử tìm, nguồn đang chọn
+/// - `settings`  — cỡ chữ, nền, font, bộ lọc, lịch sử tìm, nguồn đang chọn,
+///   danh sách nguồn đã giấu (phần duy nhất trong `settings` được **trộn** kể
+///   cả khi không phục hồi cài đặt — xem [import])
 ///
 /// Cố ý **bỏ ra ngoài**: token đăng nhập (xem [Prefs.exportSettings]) và file
 /// `.epub` đã tải (nặng, tải lại được).
@@ -130,9 +132,19 @@ class BackupService {
     }
 
     var settingsRestored = false;
-    if (restoreSettings && data['settings'] is Map) {
-      await _prefs.restoreSettings(JsonMap.from(data['settings'] as Map));
+    var hiddenSources = 0;
+    final rawSettings = data['settings'];
+    if (restoreSettings && rawSettings is Map) {
+      await _prefs.restoreSettings(JsonMap.from(rawSettings));
       settingsRestored = true;
+    } else if (rawSettings is Map) {
+      // Nguồn đã giấu đi cả đường đồng bộ, không chờ ai bấm "phục hồi cài đặt":
+      // site chết là chết ở mọi máy, còn cỡ chữ hay nền thì mỗi máy một khác.
+      // Trộn theo dấu thời gian từng nguồn nên bỏ giấu ở máy này không bị máy
+      // kia giấu lại ở vòng sau.
+      hiddenSources = await _prefs.mergeHiddenSources(
+        JsonMap.from(rawSettings),
+      );
     }
 
     return BackupReport(
@@ -140,6 +152,7 @@ class BackupService {
       chapters: chapters,
       skippedSources: skippedSources,
       settingsRestored: settingsRestored,
+      hiddenSources: hiddenSources,
     );
   }
 }
@@ -157,14 +170,19 @@ class BackupReport {
 
   final bool settingsRestored;
 
+  /// Số nguồn được giấu / hiện lại theo bản của máy kia.
+  final int hiddenSources;
+
   const BackupReport({
     required this.readings,
     required this.chapters,
     required this.skippedSources,
     required this.settingsRestored,
+    this.hiddenSources = 0,
   });
 
-  bool get isEmpty => readings == 0 && chapters == 0 && !settingsRestored;
+  bool get isEmpty =>
+      readings == 0 && chapters == 0 && hiddenSources == 0 && !settingsRestored;
 
   /// Câu tóm tắt hiện lên snackbar sau khi nhập.
   String get summary {
@@ -174,6 +192,7 @@ class BackupReport {
     final parts = <String>[
       if (readings > 0) '$readings truyện',
       if (chapters > 0) '$chapters chương',
+      if (hiddenSources > 0) '$hiddenSources nguồn đã ẩn',
       if (settingsRestored) 'cài đặt',
     ];
     final tail = skippedSources > 0
