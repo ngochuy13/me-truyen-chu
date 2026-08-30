@@ -214,6 +214,21 @@ class _RootShellState extends State<RootShell> {
   /// Hai tab này cần đăng nhập (Đang đọc, Tài khoản).
   static const _needsAuth = {1, 2};
 
+  /// Vị trí tab "Đang đọc" — chỗ treo chấm đỏ báo có chương mới.
+  static const _readingTab = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    // Kho "Đang đọc" bị ghi từ nhiều phía (đọc chương, đồng bộ, lượt soát
+    // chương mới) — nghe thẳng kho thay vì đoán lúc nào cần vẽ lại chấm đỏ.
+    widget.prefs.localReadings.addListener(_onReadingsChanged);
+  }
+
+  void _onReadingsChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _select(int i) {
     // Lần khôi phục phiên lúc mở app có thể hỏng vì mạng — thử lại ở đây thay
     // vì bắt người dùng gõ lại mật khẩu.
@@ -259,8 +274,17 @@ class _RootShellState extends State<RootShell> {
 
   @override
   void dispose() {
+    widget.prefs.localReadings.removeListener(_onReadingsChanged);
     _readingRefresh.dispose();
     super.dispose();
+  }
+
+  /// Bọc icon tab "Đang đọc" bằng chấm đỏ đếm số truyện vừa ra chương mới.
+  /// Các tab khác trả về icon trần.
+  Widget _icon(int i, IconData icon) {
+    final count = i == _readingTab ? widget.prefs.localReadings.freshCount : 0;
+    if (count <= 0) return Icon(icon);
+    return Badge.count(count: count, child: Icon(icon));
   }
 
   @override
@@ -297,11 +321,11 @@ class _RootShellState extends State<RootShell> {
                 child: AppLogo(size: 40, showText: extended),
               ),
               destinations: [
-                for (final d in _destinations)
+                for (var i = 0; i < _destinations.length; i++)
                   NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.active),
-                    label: Text(d.label),
+                    icon: _icon(i, _destinations[i].icon),
+                    selectedIcon: _icon(i, _destinations[i].active),
+                    label: Text(_destinations[i].label),
                   ),
               ],
             ),
@@ -319,11 +343,11 @@ class _RootShellState extends State<RootShell> {
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: [
-          for (final d in _destinations)
+          for (var i = 0; i < _destinations.length; i++)
             NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.active),
-              label: d.label,
+              icon: _icon(i, _destinations[i].icon),
+              selectedIcon: _icon(i, _destinations[i].active),
+              label: _destinations[i].label,
             ),
         ],
       ),

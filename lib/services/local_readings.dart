@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/reading.dart';
@@ -19,13 +20,23 @@ import 'source/novel_source.dart';
 ///
 /// Mới đọc nằm đầu danh sách; bảng bị cắt theo kiểu LRU để SharedPreferences
 /// không phình.
-class LocalReadingsStore {
+/// Báo cho người nghe (thanh điều hướng, màn Đang đọc) mỗi lần kho đổi — kho
+/// bị ghi từ nhiều phía: đọc chương, trộn đồng bộ, lượt soát chương mới.
+class LocalReadingsStore extends ChangeNotifier {
   LocalReadingsStore(this._sp);
 
   final SharedPreferences _sp;
 
   static const _kKey = 'local_readings';
   static const _maxEntries = 200;
+
+  /// Đếm sẵn số truyện đang có chương mới: `build` của thanh điều hướng chạy
+  /// mỗi khung hình, không thể giải mã 200 mục JSON mỗi lần.
+  int? _freshCount;
+
+  /// Số truyện có chương mới chưa xem — con số trên chấm đỏ tab "Đang đọc".
+  int get freshCount =>
+      _freshCount ??= all().where((r) => r.freshChapters > 0).length;
 
   /// Toàn bộ "Đang đọc" của **mọi nguồn**, mới nhất trước.
   List<Reading> all() => _raw().map(_toReading).toList();
@@ -84,7 +95,7 @@ class LocalReadingsStore {
     if (items.length > _maxEntries) {
       items.removeRange(_maxEntries, items.length);
     }
-    await _sp.setString(_kKey, jsonEncode(items));
+    await _save(items);
   }
 
   /// Bản thô của cả kho, đúng hình dạng đang nằm trong SharedPreferences.
@@ -122,7 +133,7 @@ class LocalReadingsStore {
     if (items.length > _maxEntries) {
       items.removeRange(_maxEntries, items.length);
     }
-    await _sp.setString(_kKey, jsonEncode(items));
+    await _save(items);
     return changed;
   }
 
@@ -133,20 +144,120 @@ class LocalReadingsStore {
     required int chapterIndex,
     required DateTime updatedAt,
   }) async {
-    final items = _raw()
-      ..removeWhere((m) => m['source'] == sourceId && m['bookId'] == book.id);
+    final items = _raw();
+    final slot = items.indexWhere(
+      (m) => m['source'] == sourceId && m['bookId'] == book.id,
+    );
+    // Đọc tới đâu thì mốc "đã thấy" nhảy tới đó — huy hiệu chương mới tắt.
+    // Nguồn không cho tổng số chương (0) thì **giữ mốc cũ**, đừng xoá: mất mốc
+    // là lượt soát sau phải dựng lại từ đầu và im lặng mất một vòng.
+    final seen = book.latestIndex > 0
+        ? book.latestIndex
+        : (slot < 0 ? 0 : Json.integer(items[slot]['seenLatest']));
+    if (slot >= 0) items.removeAt(slot);
     items.insert(0, {
       'source': sourceId,
       'bookId': book.id,
       'chapterId': chapterId,
       'chapterIndex': chapterIndex,
       'updatedAt': updatedAt.toIso8601String(),
+      'seenLatest': seen,
       'book': book.toStore(),
     });
     if (items.length > _maxEntries) {
       items.removeRange(_maxEntries, items.length);
     }
+    await _save(items);
+  }
+
+  /// Các mục đáng đi hỏi nguồn xem đã ra chương mới chưa — mới đọc trước, bỏ
+  /// mục vừa hỏi cách đây chưa quá [ttl].
+  ///
+  /// Kho dài tới 200 mục trải trên hàng chục site: hỏi hết mỗi lần mở tab là tự
+  /// đánh sập mình. [limit] + [ttl] giữ mỗi lượt soát ở mức vài chục request
+  /// cách nhau nửa tiếng.
+  List<Reading> dueForCheck({
+    required Duration ttl,
+    int limit = 20,
+    DateTime? now,
+  }) {
+    final at = now ?? DateTime.now();
+    final out = <Reading>[];
+    for (final m in _raw()) {
+      if (out.length >= limit) break;
+      final checked = Json.date(m['checkedAt']);
+      if (checked != null && at.difference(checked) < ttl) continue;
+      final r = _toReading(m);
+      if (r.bookId.isEmpty || r.source.isEmpty) continue;
+      out.add(r);
+    }
+    return out;
+  }
+
+  /// Ghi kết quả một lượt hỏi nguồn: đóng dấu giờ hỏi + cập nhật tổng số
+  /// chương. Trả `true` khi truyện **vừa có thêm chương** so với mốc đã thấy.
+  ///
+  /// [latest] `<= 0` là hỏi hụt (site lỗi, hoặc nguồn không cho tổng số
+  /// chương): vẫn đóng dấu giờ để lượt sau lùi lại, nhưng không đụng số liệu —
+  /// site chết mà cứ hỏi lại mỗi lần mở tab thì lượt soát nào cũng chờ nó.
+  Future<bool> noteLatest(
+    String sourceId,
+    String bookId,
+    int latest, {
+    DateTime? now,
+  }) async {
+    final items = _raw();
+    final slot = items.indexWhere(
+      (m) => m['source'] == sourceId && m['bookId'] == bookId,
+    );
+    if (slot < 0) return false;
+    final m = items[slot];
+    m['checkedAt'] = (now ?? DateTime.now()).toIso8601String();
+    var fresh = false;
+    if (latest > 0) {
+      final book = m['book'] is Map
+          ? JsonMap.from(m['book'] as Map)
+          : <String, dynamic>{};
+      book['latest'] = latest;
+      m['book'] = book;
+      final seen = Json.integer(m['seenLatest']);
+      if (seen <= 0) {
+        // Lần đầu biết tổng số chương thì lấy làm mốc rồi im: không mốc mà báo
+        // thì hoá ra báo cả những chương vốn nằm đó từ trước.
+        m['seenLatest'] = latest;
+      } else {
+        fresh = latest > seen;
+      }
+    }
+    await _save(items);
+    return fresh;
+  }
+
+  /// Đánh dấu đã xem hết chỗ mới của một truyện — mốc "đã thấy" nhảy lên bằng
+  /// tổng số chương đang biết.
+  ///
+  /// Gọi khi người dùng **mở truyện ra**, không đợi đọc xong chương: đã nhìn
+  /// thấy danh sách chương rồi mà huy hiệu vẫn đỏ thì lần sau không ai tin nó.
+  Future<void> markSeen(String sourceId, String bookId) async {
+    final items = _raw();
+    final slot = items.indexWhere(
+      (m) => m['source'] == sourceId && m['bookId'] == bookId,
+    );
+    if (slot < 0) return;
+    final m = items[slot];
+    final latest = m['book'] is Map
+        ? Json.integer(JsonMap.from(m['book'] as Map)['latest'])
+        : 0;
+    if (latest <= 0 || Json.integer(m['seenLatest']) >= latest) return;
+    m['seenLatest'] = latest;
+    await _save(items);
+  }
+
+  /// Chỗ ghi duy nhất của kho: lưu, bỏ số đếm đã tính sẵn, rồi báo người nghe.
+  Future<void> _save(List<Map<String, dynamic>> items) async {
     await _sp.setString(_kKey, jsonEncode(items));
+    _freshCount = null;
+    notifyListeners();
   }
 
   static Map<String, dynamic> _toMap(String sourceId, Reading r) => {
@@ -155,6 +266,7 @@ class LocalReadingsStore {
     'chapterId': r.chapterId,
     'chapterIndex': r.chapterIndex,
     'updatedAt': r.updatedAt?.toIso8601String(),
+    'seenLatest': r.seenLatest,
     'book': r.book.toStore(),
   };
 
@@ -194,6 +306,7 @@ class LocalReadingsStore {
     chapterId: Json.text(m['chapterId']),
     chapterIndex: Json.integer(m['chapterIndex']),
     updatedAt: Json.date(m['updatedAt']),
+    seenLatest: Json.integer(m['seenLatest']),
     book: m['book'] is Map
         ? Story.fromStore(JsonMap.from(m['book']))
         : Story.unknown,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/reading.dart';
 import '../services/auth.dart';
 import '../services/metruyen_api.dart';
+import '../services/new_chapters.dart';
 import '../services/prefs.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
@@ -42,6 +43,17 @@ class _ReadingPageState extends State<ReadingPage> {
   /// guard in-flight + thế hệ (bỏ kết quả request cũ khi refresh/auth đổi nguồn).
   late final PaginatedListController<Reading> _pageCtrl;
 
+  /// Lượt soát chương mới — chạy ngầm sau khi danh sách đã hiện.
+  late final NewChapterChecker _checker = NewChapterChecker(
+    store: widget.prefs.localReadings,
+    probe: _probeLatest,
+  );
+
+  /// Facade mượn theo nguồn cho lượt soát, dùng lại giữa các truyện cùng nguồn
+  /// và thả ra khi rời màn — dựng một facade cho mỗi truyện là dựng 20 client
+  /// HTTP cho một lượt.
+  final Map<String, MeTruyenApi> _probeApis = {};
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +73,9 @@ class _ReadingPageState extends State<ReadingPage> {
 
   @override
   void dispose() {
+    for (final api in _probeApis.values) {
+      if (api != widget.api) api.dispose();
+    }
     widget.refreshTrigger?.removeListener(_onRefreshTriggered);
     widget.auth.removeListener(_onAuthChanged);
     _pageCtrl.removeListener(_onPageChanged);
@@ -73,7 +88,33 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   void _onRefreshTriggered() {
-    if (mounted) _revalidate();
+    if (mounted) _revalidate().then((_) => _checkNewChapters());
+  }
+
+  /// Đi hỏi các nguồn xem truyện nào ra thêm chương, rồi nạp lại danh sách để
+  /// huy hiệu "N chương mới" hiện lên.
+  ///
+  /// Chạy ngầm và nuốt lỗi: không soát được thì màn hình vẫn y nguyên, người
+  /// dùng không mất gì. Bộ soát tự siết TTL nên gọi thoải mái mỗi lần mở tab.
+  Future<void> _checkNewChapters() async {
+    if (!mounted || _pageCtrl.items.isEmpty) return;
+    final fresh = await _checker.run();
+    // Danh sách đang hiện là bản chụp lúc nạp — số chương mới nằm trong kho,
+    // phải đọc lại mới thấy.
+    if (fresh > 0 && mounted) await _revalidate();
+  }
+
+  /// Hỏi tổng số chương hiện tại của một truyện. Nuốt lỗi thành `0` = không
+  /// biết: một site chết không được phép làm hỏng cả lượt soát.
+  Future<int> _probeLatest(String sourceId, String bookId) async {
+    final api = _probeApis.putIfAbsent(
+      sourceId,
+      () => sourceId == widget.api.source.id
+          ? widget.api
+          : _apiForSource(sourceId),
+    );
+    final story = await api.fetchStoryDetail(bookId);
+    return story.latestIndex;
   }
 
   /// Revalidate ngầm: giữ nguyên danh sách đang hiển thị và vị trí cuộn, chỉ
@@ -103,6 +144,7 @@ class _ReadingPageState extends State<ReadingPage> {
       context,
       _pageCtrl.items.take(8).map((r) => r.book).toList(),
     );
+    if (page <= 1) _checkNewChapters();
   }
 
   /// Mở truyện từ danh sách "Đang đọc". Danh sách gom mọi nguồn, nên mục đến
@@ -119,6 +161,12 @@ class _ReadingPageState extends State<ReadingPage> {
       ),
     );
     if (api != widget.api) api.dispose();
+    // Mở truyện ra là đã nhìn thấy chỗ mới — tắt huy hiệu ngay, không đợi đọc
+    // xong chương. Huy hiệu đỏ mãi sau khi đã xem thì lần sau không ai tin nó.
+    if (reading.freshChapters > 0) {
+      await widget.prefs.localReadings.markSeen(reading.source, reading.bookId);
+      if (mounted) await _revalidate();
+    }
   }
 
   /// Facade tạm cho một nguồn cụ thể, khôi phục phiên đã lưu (nếu có) để đọc
@@ -232,6 +280,10 @@ class _ProgressBadge extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (reading.freshChapters > 0) ...[
+          _FreshPill(count: reading.freshChapters),
+          const SizedBox(height: 3),
+        ],
         Text(
           'Chương ${reading.chapterIndex}',
           style: theme.textTheme.labelMedium?.copyWith(
@@ -254,6 +306,32 @@ class _ProgressBadge extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Viên "N chương mới" — thứ duy nhất trên dòng dùng màu nền đặc, vì nó là lý
+/// do người dùng mở lại tab này.
+class _FreshPill extends StatelessWidget {
+  final int count;
+  const _FreshPill({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$count chương mới',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
