@@ -23,6 +23,18 @@ class Reading {
   /// từ đời nào.
   final int seenLatest;
 
+  /// Truyện đã bị giấu khỏi danh sách "Đang đọc" hay chưa.
+  ///
+  /// Giấu chứ không xoá: tiến độ đọc vẫn còn nguyên, mở lại truyện là đọc tiếp
+  /// đúng chỗ cũ. "Đang đọc" là lịch sử — xoá một mục vì lỡ đọc thử một chương
+  /// là mất thật, còn giấu thì luôn lấy lại được.
+  final bool hidden;
+
+  /// Lần cuối trạng thái [hidden] đổi (millis). Là dấu để trộn giữa các máy:
+  /// bên ra tay sau thắng. Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu, nếu
+  /// không máy kia sẽ giấu lại ở vòng đồng bộ sau.
+  final int hiddenAt;
+
   const Reading({
     required this.bookId,
     required this.chapterId,
@@ -31,6 +43,8 @@ class Reading {
     required this.book,
     this.source = '',
     this.seenLatest = 0,
+    this.hidden = false,
+    this.hiddenAt = 0,
   });
 
   /// Số chương nguồn ra thêm **kể từ lần đọc gần nhất** — con số trên huy hiệu

@@ -7,6 +7,7 @@ import '../services/auth.dart';
 import '../services/metruyen_api.dart';
 import '../services/new_chapters.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/skeleton.dart';
@@ -53,6 +54,18 @@ class _ReadingPageState extends State<ReadingPage> {
   /// và thả ra khi rời màn — dựng một facade cho mỗi truyện là dựng 20 client
   /// HTTP cho một lượt.
   final Map<String, MeTruyenApi> _probeApis = {};
+
+  /// Có đang mở nhóm "Đang ẩn" ra xem không.
+  bool _showHidden = false;
+
+  /// Khoá các mục vừa vuốt để ẩn, chưa kịp nạp lại danh sách.
+  ///
+  /// `Dismissible` bắt buộc mục đã vuốt phải **biến khỏi cây ngay** — mà danh
+  /// sách trên màn là bản chụp lúc nạp, phải đợi [_revalidate] mới thấy kho đã
+  /// đổi. Tập này lấp đúng khoảng trống đó rồi tự rỗng lại.
+  final Set<String> _justHidden = {};
+
+  static String _keyOf(Reading r) => '${r.source}:${r.bookId}';
 
   @override
   void initState() {
@@ -169,6 +182,52 @@ class _ReadingPageState extends State<ReadingPage> {
     }
   }
 
+  /// Giấu một truyện khỏi danh sách, kèm snackbar hoàn tác.
+  ///
+  /// Giấu chứ không xoá: tiến độ đọc còn nguyên, mở lại truyện là đọc tiếp
+  /// đúng chỗ. Danh sách này gom cả trăm truyện của hàng chục nguồn — đọc thử
+  /// một chương rồi bỏ là chuyện thường, không có đường dọn thì tủ "Đang đọc"
+  /// biến thành bãi rác và cái chấm đỏ "có chương mới" hết ai tin.
+  Future<void> _hide(Reading reading) async {
+    final key = _keyOf(reading);
+    setState(() => _justHidden.add(key));
+    final ok = await widget.prefs.localReadings.setHidden(
+      reading.source,
+      reading.bookId,
+      true,
+    );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _justHidden.remove(key));
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Đã ẩn ${reading.book.name}.'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => _restore(reading),
+          ),
+        ),
+      );
+    await _revalidate();
+    if (mounted) setState(() => _justHidden.remove(key));
+  }
+
+  /// Hiện lại một truyện đã giấu.
+  Future<void> _restore(Reading reading) async {
+    await widget.prefs.localReadings.setHidden(
+      reading.source,
+      reading.bookId,
+      false,
+    );
+    if (!mounted) return;
+    setState(() => _justHidden.remove(_keyOf(reading)));
+    await _revalidate();
+  }
+
   /// Facade tạm cho một nguồn cụ thể, khôi phục phiên đã lưu (nếu có) để đọc
   /// truyện lạ nguồn vẫn ghi nhận "Đang đọc" lên đúng máy chủ của nguồn đó.
   MeTruyenApi _apiForSource(String sourceId) {
@@ -197,50 +256,177 @@ class _ReadingPageState extends State<ReadingPage> {
   }
 
   Widget _buildBody() {
-    if (_pageCtrl.items.isEmpty && _pageCtrl.loading) {
+    final store = widget.prefs.localReadings;
+    final hiddenCount = store.hiddenCount;
+    // Mục vừa vuốt ẩn phải rời màn ngay, đừng đợi kho nạp lại.
+    final visible = [
+      for (final r in _pageCtrl.items)
+        if (!_justHidden.contains(_keyOf(r))) r,
+    ];
+
+    if (visible.isEmpty && _pageCtrl.loading) {
       return const _ReadingSkeletonList();
     }
-    if (_pageCtrl.items.isEmpty && _pageCtrl.error != null) {
+    if (visible.isEmpty && _pageCtrl.error != null) {
       return ErrorView(message: _pageCtrl.error!, onRetry: _refresh);
     }
-    if (_pageCtrl.items.isEmpty) {
+    if (visible.isEmpty && !(_showHidden && hiddenCount > 0)) {
       // Không còn chặn bằng tường đăng nhập: khách vẫn có lịch sử đọc cục bộ,
       // đăng nhập chỉ thêm phần đồng bộ giữa các máy.
       final canSync = widget.api.can.readingSync && !widget.auth.isLoggedIn;
       return EmptyView(
         icon: Icons.auto_stories_outlined,
-        message: canSync
-            ? 'Bạn chưa đọc truyện nào.\n\n'
-                  'Đăng nhập ở tab "Tài khoản" để đồng bộ\n'
-                  'lịch sử đọc giữa các thiết bị.'
+        message: hiddenCount > 0
+            ? 'Danh sách trống — $hiddenCount truyện đang ẩn.'
             : 'Bạn chưa đọc truyện nào.',
+        hint: hiddenCount > 0
+            ? null
+            : canSync
+            ? 'Đăng nhập ở tab "Tài khoản" để đồng bộ\n'
+                  'lịch sử đọc giữa các thiết bị.'
+            : null,
+        action: hiddenCount > 0
+            ? FilledButton.tonalIcon(
+                onPressed: () => setState(() => _showHidden = true),
+                icon: const Icon(Icons.visibility_outlined),
+                label: const Text('Xem truyện đã ẩn'),
+              )
+            : null,
       );
     }
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: ContentWidth(
-        maxWidth: 900,
-        child: ListView.separated(
-          controller: _pageCtrl.scroll,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-          itemCount: _pageCtrl.items.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            if (index == _pageCtrl.items.length) {
-              return LoadMoreFooter(
-                loading: _pageCtrl.loading,
-                error: _pageCtrl.error,
-                onRetry: () => _pageCtrl.loadMore(),
-              );
-            }
-            final reading = _pageCtrl.items[index];
-            return StoryListTile(
-              story: reading.book,
-              trailing: _ProgressBadge(reading: reading),
-              onTap: () => _open(context, reading),
-            );
-          },
+
+    // Nhóm đã ẩn nối xuống cuối danh sách, chỉ khi người dùng mở ra xem.
+    final rows = <(Reading, bool)>[
+      for (final r in visible) (r, false),
+      if (_showHidden)
+        for (final r in store.hiddenList()) (r, true),
+    ];
+
+    return Column(
+      children: [
+        if (hiddenCount > 0) _buildHiddenBar(hiddenCount),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: ContentWidth(
+              maxWidth: 900,
+              child: ListView.separated(
+                controller: _pageCtrl.scroll,
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                itemCount: rows.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  if (index == rows.length) {
+                    return LoadMoreFooter(
+                      loading: _pageCtrl.loading,
+                      error: _pageCtrl.error,
+                      onRetry: () => _pageCtrl.loadMore(),
+                    );
+                  }
+                  final (reading, hidden) = rows[index];
+                  if (hidden) return _buildHiddenTile(reading);
+                  return Dismissible(
+                    key: ValueKey(_keyOf(reading)),
+                    // Chỉ cho vuốt một chiều: vuốt hai chiều trong danh sách
+                    // dài rất dễ ẩn nhầm lúc đang cuộn ngang vô ý.
+                    direction: DismissDirection.endToStart,
+                    background: const _HideSwipeBackground(),
+                    onDismissed: (_) => _hide(reading),
+                    child: StoryListTile(
+                      story: reading.book,
+                      trailing: _ProgressBadge(reading: reading),
+                      onTap: () => _open(context, reading),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
         ),
+      ],
+    );
+  }
+
+  /// Thanh "Đang ẩn N truyện" — lối vào duy nhất để lấy lại đồ đã giấu, nên nó
+  /// phải nằm ngay trên danh sách chứ không nấp trong menu cài đặt.
+  Widget _buildHiddenBar(int count) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 8, 8, 0),
+      child: Row(
+        children: [
+          Icon(
+            Icons.visibility_off_outlined,
+            size: 16,
+            color: palette.textFaint,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Đang ẩn $count truyện',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(() => _showHidden = !_showHidden),
+            child: Text(_showHidden ? 'Thu lại' : 'Xem'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Dòng của một truyện đang ẩn: mờ đi, kèm nút hiện lại thay cho huy hiệu
+  /// tiến độ — ở nhóm này thứ người dùng cần là lấy lại truyện, không phải xem
+  /// còn bao nhiêu chương.
+  Widget _buildHiddenTile(Reading reading) {
+    return Opacity(
+      opacity: 0.6,
+      child: StoryListTile(
+        story: reading.book,
+        trailing: IconButton(
+          tooltip: 'Hiện lại',
+          icon: const Icon(Icons.visibility_outlined),
+          onPressed: () => _restore(reading),
+        ),
+        onTap: () => _open(context, reading),
+      ),
+    );
+  }
+}
+
+/// Nền đỏ hiện ra sau lưng dòng đang vuốt để ẩn.
+class _HideSwipeBackground extends StatelessWidget {
+  const _HideSwipeBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(AppCard.radius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.visibility_off_rounded,
+            size: 18,
+            color: theme.colorScheme.onErrorContainer,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            'Ẩn',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onErrorContainer,
+            ),
+          ),
+        ],
       ),
     );
   }

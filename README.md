@@ -18,6 +18,11 @@
 - **Chi tiết truyện**: bìa lớn, tác giả, thể loại, thống kê (chương / lượt xem / đánh giá / cất giữ), tóm tắt mở rộng, danh sách chương phân trang, truyện liên quan.
 - **Trình đọc (Reader)**: chuyển trang mượt, ghi nhớ vị trí đọc, tuỳ chỉnh font & giao diện đọc (nhiều chủ đề), phím tắt, toàn màn hình.
 - **Đang đọc**: theo dõi tiến độ (chương đang đọc / còn lại).
+- **Ẩn truyện khỏi "Đang đọc"**: lỡ mở thử một chương rồi bỏ thì vuốt
+  trái cho nó rời danh sách — **ẩn chứ không xoá**, chỗ đọc dở còn nguyên,
+  đọc lại là tự hiện ra. Thanh "Đang ẩn N truyện" + **Xem** luôn còn đó để
+  lấy lại, snackbar có **Hoàn tác**, truyện đã ẩn không tính vào chấm đỏ
+  "chương mới" và cũng không tốn lượt dò. Trạng thái ẩn **đồng bộ giữa các máy** theo dấu thời gian riêng của nó, tách khỏi dấu tiến độ: máy A đọc thêm còn máy B giấu thì giữ **cả hai** việc, và bỏ ẩn ở máy này không bị gói cũ của máy kia ẩn lại.
 - **Chấm "N chương mới"**: truyện đang theo dõi tự dò định kỳ, ra chương mới thì
   hiện số ngay trên thẻ; mở truyện ra là mốc "đã thấy" nhảy lên, không báo lại.
 - **Tải EPUB**: tải truyện/chương về, quản lý bộ sưu tập đã tải, bộ nhớ cache.
@@ -116,7 +121,7 @@ dart run flutter_launcher_icons
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 451 test offline
+flutter test        # 463 test offline
 ```
 
 Ba bộ `api_smoke_test.dart` và `*_live_smoke_test.dart` **gọi mạng thật** tới

@@ -253,4 +253,177 @@ void main() {
       expect(progress?.chapterIndex, 3);
     });
   });
+
+  group('ẩn truyện đang đọc', () {
+    /// Ghi một truyện rồi giấu nó — bộ dựng cảnh dùng chung cho cả nhóm.
+    Future<void> hideB1() async {
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b1', name: 'Kiếm Đế'),
+        chapterId: 'c5',
+        chapterIndex: 5,
+      );
+      final ok = await prefs.localReadings.setHidden(
+        kTruyenDichFullSource.id,
+        'b1',
+        true,
+      );
+      expect(ok, isTrue);
+    }
+
+    test('ẩn -> rời danh sách nhưng tiến độ còn nguyên', () async {
+      await hideB1();
+
+      expect(prefs.localReadings.all(), isEmpty);
+      expect(prefs.localReadings.list(kTruyenDichFullSource), isEmpty);
+      expect(prefs.localReadings.hiddenCount, 1);
+      expect(prefs.localReadings.hiddenList().single.bookId, 'b1');
+      // Giấu chứ không xoá: mở lại truyện vẫn đọc tiếp đúng chỗ cũ.
+      expect(
+        prefs.localReadings.progress(kTruyenDichFullSource, 'b1')?.chapterIndex,
+        5,
+      );
+      expect(prefs.localReadings.all(includeHidden: true), hasLength(1));
+    });
+
+    test('hiện lại -> quay về danh sách', () async {
+      await hideB1();
+      await prefs.localReadings.setHidden(
+        kTruyenDichFullSource.id,
+        'b1',
+        false,
+      );
+
+      expect(prefs.localReadings.all(), hasLength(1));
+      expect(prefs.localReadings.hiddenCount, 0);
+    });
+
+    test('ẩn/hiện lại truyện không có trong kho -> không đổi gì', () async {
+      expect(
+        await prefs.localReadings.setHidden(
+          kTruyenDichFullSource.id,
+          'x',
+          true,
+        ),
+        isFalse,
+      );
+      // Ẩn hai lần cũng không tính là đổi.
+      await hideB1();
+      expect(
+        await prefs.localReadings.setHidden(
+          kTruyenDichFullSource.id,
+          'b1',
+          true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('chấm đỏ "chương mới" không đếm truyện đã ẩn', () async {
+      await hideB1();
+      await prefs.localReadings.noteLatest(kTruyenDichFullSource.id, 'b1', 140);
+
+      expect(
+        prefs.localReadings.all(includeHidden: true).single.freshChapters,
+        40,
+      );
+      expect(prefs.localReadings.freshCount, 0);
+    });
+
+    test('lượt soát chương mới bỏ qua truyện đã ẩn', () async {
+      await hideB1();
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b2'),
+        chapterId: 'c1',
+        chapterIndex: 1,
+      );
+
+      final due = prefs.localReadings.dueForCheck(
+        ttl: const Duration(hours: 1),
+      );
+      expect(due.map((r) => r.bookId), ['b2']);
+    });
+
+    test('đọc lại truyện đã ẩn -> tự hiện lại', () async {
+      await hideB1();
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b1', name: 'Kiếm Đế'),
+        chapterId: 'c9',
+        chapterIndex: 9,
+      );
+
+      expect(prefs.localReadings.hiddenCount, 0);
+      expect(prefs.localReadings.all().single.chapterIndex, 9);
+    });
+
+    test('máy kia ẩn -> máy này ẩn theo, tiến độ vẫn tiến', () async {
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b1'),
+        chapterId: 'c5',
+        chapterIndex: 5,
+      );
+      // Gói từ máy kia: đọc xa hơn *và* đã giấu truyện này.
+      final remote = prefs.localReadings.exportRaw();
+      remote.single['chapterIndex'] = 30;
+      remote.single['chapterId'] = 'c30';
+      remote.single['updatedAt'] = DateTime.now()
+          .add(const Duration(minutes: 5))
+          .toIso8601String();
+      remote.single['hidden'] = true;
+      remote.single['hiddenAt'] = DateTime.now().millisecondsSinceEpoch + 1000;
+
+      expect(await prefs.localReadings.mergeRaw(remote), 1);
+
+      // Hai trục độc lập: cờ giấu theo máy kia, tiến độ cũng theo máy kia.
+      expect(prefs.localReadings.hiddenCount, 1);
+      expect(
+        prefs.localReadings.all(includeHidden: true).single.chapterIndex,
+        30,
+      );
+    });
+
+    test(
+      'vừa hiện lại ở máy này -> gói cũ của máy kia không giấu lại',
+      () async {
+        await hideB1();
+        // Bản máy kia chụp lúc còn đang giấu.
+        final stale = prefs.localReadings.exportRaw();
+        await prefs.localReadings.setHidden(
+          kTruyenDichFullSource.id,
+          'b1',
+          false,
+        );
+
+        await prefs.localReadings.mergeRaw(stale);
+
+        expect(prefs.localReadings.hiddenCount, 0);
+        expect(prefs.localReadings.all(), hasLength(1));
+      },
+    );
+
+    test('trộn từ máy chủ không làm lộ lại truyện đã giấu', () async {
+      await hideB1();
+      // Máy chủ của nguồn không biết khái niệm "giấu" — bản nó trả về luôn
+      // trống cờ, mà lại mới hơn vì vừa đọc trên web.
+      await prefs.localReadings.merge(kTruyenDichFullSource, [
+        Reading(
+          bookId: 'b1',
+          chapterId: 'c40',
+          chapterIndex: 40,
+          updatedAt: DateTime.now().add(const Duration(minutes: 5)),
+          book: _book('b1', name: 'Kiếm Đế'),
+          source: kTruyenDichFullSource.id,
+        ),
+      ]);
+
+      expect(prefs.localReadings.hiddenCount, 1);
+      expect(
+        prefs.localReadings.all(includeHidden: true).single.chapterIndex,
+        40,
+      );
+    });
+  });
 }
