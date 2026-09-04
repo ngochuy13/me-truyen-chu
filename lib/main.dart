@@ -290,11 +290,7 @@ class _RootShellState extends State<RootShell> {
       refreshTrigger: _readingRefresh,
     ),
     2 => SourcePage(api: widget.api, prefs: widget.prefs),
-    _ => SettingsPage(
-      api: widget.api,
-      prefs: widget.prefs,
-      auth: widget.auth,
-    ),
+    _ => SettingsPage(api: widget.api, prefs: widget.prefs, auth: widget.auth),
   };
 
   @override

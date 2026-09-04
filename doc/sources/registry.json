@@ -6,10 +6,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "etruyen",
@@ -44,10 +44,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "metruyen",
@@ -69,10 +69,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "metruyencv",
@@ -81,10 +81,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "dead",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "CHẾT: trang đóng cửa từ 10/02/2026 (\"Tạm biệt\"). Backend app trỏ api backend.metruyencv.com/worker.metruyencv.com/ios.lonoapp.net — cùng service chết. Cân nhắc gỡ khỏi registry healthy. BACKEND ĐANG DÙNG TRONG APP CẦN BÁO."
   },
   {
     "id": "metruyenhotvn",
@@ -93,10 +93,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "mtruyen",
@@ -118,10 +118,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "sautruyen",
@@ -156,10 +156,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenchufun",
@@ -194,10 +194,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyendichfree",
@@ -206,10 +206,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyendichfull",
@@ -218,10 +218,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyendoc",
@@ -233,7 +233,7 @@
     "status": "degraded",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "403 với curl thô (khả năng bot-block Cloudflare) — backend app có thể vẫn chạy nhờ header/cookie; cần xác minh in-app."
+    "notes": "403 nginx-style với curl thô (UA-block, không phải Cloudflare). Site còn sống; backend app có header riêng nên in-app có thể chạy — giữ degraded, đừng kill."
   },
   {
     "id": "truyendocmoi",
@@ -242,10 +242,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyendocviet",
@@ -254,10 +254,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenfull",
@@ -305,10 +305,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenhaynhat",
@@ -317,10 +317,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenhot",
@@ -329,10 +329,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "degraded",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "403 với curl thô (khả năng bot-block Cloudflare) — backend app có thể vẫn chạy nhờ header/cookie; cần xác minh in-app."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenhub",
@@ -341,10 +341,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenkimdung",
@@ -392,10 +392,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyentv",
@@ -404,10 +404,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "truyenyy",
@@ -416,10 +416,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "yeutruyen",
@@ -428,10 +428,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ)."
   },
   {
     "id": "ztruyen",

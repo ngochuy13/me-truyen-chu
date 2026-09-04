@@ -69,11 +69,7 @@ class ReaderKeyHandler {
     // Đã ở sát biên -> không animate (khỏi nuốt phím một cách vô nghĩa), nhưng
     // vẫn báo handled để mũi tên không rơi xuống ScrollAction mặc định.
     if (target != pos.pixels) {
-      pos.animateTo(
-        target,
-        duration: AppMotion.sheet,
-        curve: AppMotion.enter,
-      );
+      pos.animateTo(target, duration: AppMotion.sheet, curve: AppMotion.enter);
     }
     return KeyEventResult.handled;
   }
