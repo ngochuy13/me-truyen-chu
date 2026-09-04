@@ -1,7 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import 'pages/home_page.dart';
 import 'pages/reading_page.dart';
@@ -20,26 +18,6 @@ import 'widgets/app_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // TEMP-PERF: đo frame profile (build vs raster). GỠ trước khi done.
-  if (kProfileMode) {
-    var janky = 0;
-    var frames = 0;
-    SchedulerBinding.instance.addTimingsCallback((List<FrameTiming> timings) {
-      for (final t in timings) {
-        frames++;
-        final total = t.totalSpan.inMilliseconds;
-        if (total > 16) {
-          janky++;
-          debugPrint(
-            'PERF frame=#${t.frameNumber} total=${total.toStringAsFixed(1)}ms '
-            'build=${t.buildDuration.inMicroseconds / 1000}ms '
-            'raster=${t.rasterDuration.inMicroseconds / 1000}ms '
-            '(janky=$janky/$frames)',
-          );
-        }
-      }
-    });
-  }
   EpubPaths.init(); // giải thư mục lưu EPUB mặc định theo nền tảng (đồng bộ, rẻ)
   // Không `await Prefs.load()` trước frame đầu — prefs (I/O nền tạng) đọc
   // sau frame đầu để app vẽ splash ngay, tránh màn hình trắng chờ.
