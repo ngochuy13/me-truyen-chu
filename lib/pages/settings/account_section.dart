@@ -1,42 +1,47 @@
 import 'package:flutter/material.dart';
 
-import '../services/auth.dart';
-import '../services/metruyen_api.dart';
-import '../theme/tokens.dart';
-import '../utils/responsive.dart';
-import '../widgets/glass_card.dart';
-import 'account/login_form.dart';
-import 'account/profile_header.dart';
-import 'account/stat_row.dart';
+import '../../services/auth.dart';
+import '../../services/metruyen_api.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/glass_card.dart';
+import '../account/login_form.dart';
+import '../account/profile_header.dart';
+import '../account/stat_row.dart';
+import '../download/sections/section_shared.dart';
 
-/// Tab "Tài khoản": đăng nhập/hồ sơ người dùng.
-class AccountPage extends StatelessWidget {
+/// Khối "Tài khoản" trong tab Cài đặt: đăng nhập, hoặc hồ sơ + nút đăng xuất.
+///
+/// **Column chứ không phải ListView.** Khối này nằm trong ListView của trang
+/// Cài đặt; lồng ListView trong ListView là viewport không giới hạn chiều cao —
+/// đúng lỗi "đăng nhập xong bị treo" đã từng xảy ra ở tab Tài khoản cũ, có
+/// test canh trong `test/account_logged_in_test.dart`.
+class AccountSection extends StatelessWidget {
   final AuthController auth;
   final MeTruyenApi api;
-  const AccountPage({super.key, required this.auth, required this.api});
+
+  const AccountSection({super.key, required this.auth, required this.api});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tài khoản')),
-      body: ContentWidth(
-        maxWidth: 520,
-        child: ListenableBuilder(
-          listenable: auth,
-          builder: (context, _) => auth.isLoggedIn
-              ? _Profile(auth: auth)
-              : LoginForm(
-                  auth: auth,
-                  canRegister: api.can.register,
-                  googleAuth: api.source.googleAuth,
-                ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: auth,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle('Tài khoản'),
+        if (auth.isLoggedIn)
+          _Profile(auth: auth)
+        else
+          LoginForm(
+            auth: auth,
+            canRegister: api.can.register,
+            googleAuth: api.source.googleAuth,
+          ),
+      ],
+    ),
+  );
 }
 
-/// Phần nội dung khi đã đăng nhập: header hồ sơ + các thông số + nút đăng xuất.
+/// Đã đăng nhập: header hồ sơ + các thông số + nút đăng xuất.
 class _Profile extends StatelessWidget {
   final AuthController auth;
   const _Profile({required this.auth});
@@ -44,13 +49,8 @@ class _Profile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = auth.user!;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.loose,
-        AppSpace.normal,
-        AppSpace.loose,
-        AppSpace.section,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ProfileHeader(user: user),
         const SizedBox(height: AppSpace.loose),
@@ -78,7 +78,7 @@ class _Profile extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpace.section),
+        const SizedBox(height: AppSpace.normal),
         OutlinedButton.icon(
           onPressed: () => _confirmLogout(context),
           icon: const Icon(Icons.logout, size: AppControl.iconSize),

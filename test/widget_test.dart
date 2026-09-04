@@ -15,25 +15,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Truyện mới'), findsWidgets);
-    expect(find.text('Tài khoản'), findsOneWidget);
+    // "Tài khoản" và "Tải xuống" đã gộp thành một tab "Cài đặt".
+    expect(find.text('Cài đặt'), findsOneWidget);
+    expect(find.text('Tài khoản'), findsNothing);
+    expect(find.text('Tải xuống'), findsNothing);
   });
 
   // Bảo vệ chống lỗi bố cục kiểu "lồng scrollable trong scrollable" (viewport
-  // unbounded height) — từng làm treo tab Tài khoản sau khi thêm bộ chọn nguồn.
-  testWidgets('Tab Tài khoản render được, không lỗi bố cục', (
+  // unbounded height) — từng làm treo tab Tài khoản. Rủi ro đó CAO hơn sau khi
+  // gộp: khối Tài khoản giờ nằm trong ListView của tab Cài đặt.
+  testWidgets('Tab Cài đặt render được, không lỗi bố cục', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MeTruyenApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tài khoản'));
+    await tester.tap(find.text('Cài đặt'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     // Không được có exception dựng/bố cục nào.
     expect(tester.takeException(), isNull);
-    // Tab Tài khoản chỉ còn form đăng nhập; 'Nguồn truyện' là tab riêng.
+    // Khối Tài khoản (chưa đăng nhập -> form) nằm ngay trong tab Cài đặt.
     expect(find.text('Đăng nhập Mê Truyện Chữ'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
   });

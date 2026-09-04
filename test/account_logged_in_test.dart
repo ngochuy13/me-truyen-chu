@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:metruyen_moi/models/app_user.dart';
-import 'package:metruyen_moi/pages/account_page.dart';
+import 'package:metruyen_moi/pages/settings/account_section.dart';
 import 'package:metruyen_moi/services/auth.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
 import 'package:metruyen_moi/services/prefs.dart';
@@ -27,10 +27,13 @@ class _LoggedInAuth extends AuthController {
   );
 }
 
-/// Tái hiện "đăng nhập xong bị treo": tab Tài khoản ở trạng thái đã đăng nhập
-/// từng lồng `ListView` (hồ sơ) trong `ListView` ngoài -> viewport unbounded.
+/// Tái hiện "đăng nhập xong bị treo": hồ sơ đã đăng nhập từng lồng `ListView`
+/// trong `ListView` ngoài -> viewport unbounded.
+///
+/// Rủi ro này TĂNG sau khi gộp về tab Cài đặt: khối Tài khoản giờ *luôn* nằm
+/// trong ListView của trang, nên test dựng đúng cảnh đó.
 void main() {
-  testWidgets('Tab Tài khoản sau khi đăng nhập render không lỗi bố cục', (
+  testWidgets('Khối Tài khoản trong ListView, đã đăng nhập, không lỗi bố cục', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -40,7 +43,11 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: AccountPage(auth: auth, api: api),
+        home: Scaffold(
+          body: ListView(
+            children: [AccountSection(auth: auth, api: api)],
+          ),
+        ),
       ),
     );
     await tester.pump();

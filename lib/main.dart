@@ -1,10 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import 'pages/account_page.dart';
-import 'pages/download_page.dart';
 import 'pages/home_page.dart';
 import 'pages/reading_page.dart';
+import 'pages/settings_page.dart';
 import 'pages/source_page.dart';
 import 'services/auth.dart';
 import 'services/epub/epub_download_service.dart';
@@ -256,9 +255,8 @@ class _RootShellState extends State<RootShell> {
       active: Icons.auto_stories,
       label: 'Đang đọc',
     ),
-    (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
     (icon: Icons.storage_outlined, active: Icons.storage, label: 'Nguồn'),
-    (icon: Icons.download_outlined, active: Icons.download, label: 'Tải xuống'),
+    (icon: Icons.settings_outlined, active: Icons.settings, label: 'Cài đặt'),
   ];
 
   Widget _pageAt(int i) => switch (i) {
@@ -269,9 +267,12 @@ class _RootShellState extends State<RootShell> {
       auth: widget.auth,
       refreshTrigger: _readingRefresh,
     ),
-    2 => AccountPage(auth: widget.auth, api: widget.api),
-    3 => SourcePage(api: widget.api, prefs: widget.prefs),
-    _ => DownloadPage(api: widget.api, prefs: widget.prefs),
+    2 => SourcePage(api: widget.api, prefs: widget.prefs),
+    _ => SettingsPage(
+      api: widget.api,
+      prefs: widget.prefs,
+      auth: widget.auth,
+    ),
   };
 
   @override

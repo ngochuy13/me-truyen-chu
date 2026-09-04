@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:metruyen_moi/pages/account_page.dart';
+import 'package:metruyen_moi/pages/settings/account_section.dart';
 import 'package:metruyen_moi/pages/source_page.dart';
 import 'package:metruyen_moi/services/auth.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
@@ -11,7 +11,7 @@ import 'package:metruyen_moi/services/sources/metruyenchu/metruyenchu_backend.da
 import 'package:metruyen_moi/services/sources/metruyencv/metruyencv_backend.dart';
 
 /// `SourceCapabilities` phải thật sự điều khiển UI, không phải khai cho vui —
-/// MeTruyenCV không có API đăng ký nên màn Tài khoản không được mời đăng ký.
+/// MeTruyenCV không có API đăng ký nên khối Tài khoản trong tab Cài đặt không được mời đăng ký.
 void main() {
   Future<void> pumpAccount(WidgetTester tester, NovelSource source) async {
     SharedPreferences.setMockInitialValues({});
@@ -21,9 +21,17 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: AccountPage(
-          auth: AuthController(api: api, prefs: prefs),
-          api: api,
+        home: Scaffold(
+          // Dựng đúng chỗ thật: khối Tài khoản nằm trong ListView của tab
+          // Cài đặt, không còn là một trang riêng.
+          body: ListView(
+            children: [
+              AccountSection(
+                auth: AuthController(api: api, prefs: prefs),
+                api: api,
+              ),
+            ],
+          ),
         ),
       ),
     );
