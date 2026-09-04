@@ -222,10 +222,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "degraded",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "403 với curl thô (khả năng bot-block Cloudflare) — backend app có thể vẫn chạy nhờ header/cookie; cần xác minh in-app."
   },
   {
     "id": "truyendocmoi",
@@ -258,10 +258,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl)."
   },
   {
     "id": "truyenfulllive",
@@ -318,10 +318,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "degraded",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "403 với curl thô (khả năng bot-block Cloudflare) — backend app có thể vẫn chạy nhờ header/cookie; cần xác minh in-app."
   },
   {
     "id": "truyenhub",
