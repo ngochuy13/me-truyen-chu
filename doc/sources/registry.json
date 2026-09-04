@@ -18,10 +18,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "hangtruyenchu",
@@ -30,10 +31,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "idtruyen",
@@ -54,10 +56,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "metruyenchu",
@@ -102,10 +105,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "rungtruyen",
@@ -126,10 +130,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "tieuthuyet",
@@ -138,10 +143,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenchu_net",
@@ -162,10 +168,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenchutop",
@@ -174,10 +181,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenchuvip",
@@ -261,7 +269,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "200 healthy (curl)."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenfulllive",
@@ -270,10 +279,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenfullmoi",
@@ -282,10 +292,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenfullz",
@@ -342,10 +353,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenmoi",
@@ -354,10 +366,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenmoiaz",
@@ -366,10 +379,11 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   },
   {
     "id": "truyenngontinhhay",
@@ -426,9 +440,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend thật trong lib/services/sources/. Chưa health-check từng nguồn."
+    "notes": "200 healthy (curl, title hợp lệ).",
+    "latencyMs": 0
   }
 ]
