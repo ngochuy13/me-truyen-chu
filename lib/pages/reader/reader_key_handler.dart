@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme/tokens.dart';
+
 /// Xử lý bàn phím của trình đọc: mũi tên trái/phải lật chương, lên/xuống +
 /// PageUp/PageDown cuộn. Tách khỏi state để logic phím không phình state.
 class ReaderKeyHandler {
@@ -69,8 +71,8 @@ class ReaderKeyHandler {
     if (target != pos.pixels) {
       pos.animateTo(
         target,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.sheet,
+        curve: AppMotion.enter,
       );
     }
     return KeyEventResult.handled;

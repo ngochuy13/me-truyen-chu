@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/tokens.dart';
+
 /// Một dòng văn giả cho [ReaderSkeleton], tự nhấp nháy bằng opacity.
 class ReaderPara extends StatefulWidget {
   final Color opacity;
@@ -21,7 +23,7 @@ class _ReaderParaState extends State<ReaderPara>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: AppMotion.pulse,
     lowerBound: 0.35,
     upperBound: 0.75,
   )..repeat(reverse: true);

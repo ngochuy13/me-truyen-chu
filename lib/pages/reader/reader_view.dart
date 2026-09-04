@@ -6,6 +6,7 @@ import '../../models/chapter_content.dart';
 import '../../models/story.dart';
 import '../../services/metruyen_api.dart';
 import '../../theme/reader/reader_settings.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/status_views.dart';
 import 'reader_chapter_list_sheet.dart';
 import 'reader_settings_sheet.dart';
@@ -84,8 +85,8 @@ class ReaderView extends StatelessWidget {
   }
 
   Widget _chrome(Widget child) => AnimatedSize(
-    duration: const Duration(milliseconds: 180),
-    curve: Curves.easeOutCubic,
+    duration: AppMotion.sheet,
+    curve: AppMotion.enter,
     alignment: Alignment.topCenter,
     child: chromeVisible ? child : const SizedBox.shrink(),
   );

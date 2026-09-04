@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/story.dart';
+import '../../theme/tokens.dart';
 
 class Synopsis extends StatefulWidget {
   final Story story;
@@ -31,7 +32,7 @@ class _SynopsisState extends State<Synopsis> {
           ),
           const SizedBox(height: 8),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
+            duration: AppMotion.sheet,
             alignment: Alignment.topCenter,
             child: Text(
               text,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../models/story.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/app_cover.dart';
 
 class HeroCarousel extends StatefulWidget {
@@ -43,8 +44,8 @@ class _HeroCarouselState extends State<HeroCarousel> {
     final next = (_controller.page?.round() ?? 0) + 1;
     await _controller.animateToPage(
       next % widget.stories.length,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.page,
+      curve: AppMotion.enter,
     );
   }
 
@@ -138,7 +139,7 @@ class _HeroDotsState extends State<_HeroDots> {
         children: [
           for (var i = 0; i < widget.count; i++)
             AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppMotion.swap,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               width: i == _index ? 18 : 6,
               height: 6,

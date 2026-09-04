@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/chapter.dart';
 import '../../models/reading.dart';
 import '../../models/story.dart';
+import '../../theme/tokens.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/status_views.dart';
 import 'chapter_tile.dart';
@@ -169,7 +170,7 @@ class DetailView extends StatelessWidget {
             final collapsed = c.maxHeight <= kToolbarHeight + 40;
             return AnimatedOpacity(
               opacity: collapsed ? 1 : 0,
-              duration: const Duration(milliseconds: 150),
+              duration: AppMotion.hover,
               child: Text(
                 story.name,
                 maxLines: 1,

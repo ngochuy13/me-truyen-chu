@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/reader/reader_settings.dart';
+import '../../theme/tokens.dart';
 
 /// Nhãn của một mục trong bảng cài đặt.
 class SettingsSectionLabel extends StatelessWidget {
@@ -65,8 +66,8 @@ class _ThemeDot extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOut,
+          duration: AppMotion.swap,
+          curve: AppMotion.curve,
           width: 44,
           height: 44,
           decoration: BoxDecoration(

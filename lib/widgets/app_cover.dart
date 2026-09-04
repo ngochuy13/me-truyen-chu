@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 
 /// Placeholder bìa — dùng chung cho mọi [AppCover]: nền gradient phẳng (tông
@@ -124,8 +125,8 @@ class AppCover extends StatelessWidget {
       maxWidthDiskCache: decode,
       placeholder: (_, _) => placeholder,
       errorWidget: (_, _, _) => placeholder,
-      fadeInDuration: const Duration(milliseconds: 200),
-      fadeInCurve: Curves.easeOut,
+      fadeInDuration: AppMotion.fade,
+      fadeInCurve: AppMotion.curve,
     );
   }
 }

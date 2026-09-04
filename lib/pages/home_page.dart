@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/category.dart';
 import '../models/story.dart';
 import '../services/feed_cache.dart';
+import '../theme/tokens.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/image_cache.dart';
@@ -146,8 +147,8 @@ class _HomePageState extends State<HomePage> {
     _loadFirstPage();
     _pageCtrl.scroll.animateTo(
       0,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
+      duration: AppMotion.page,
+      curve: AppMotion.enter,
     );
   }
 
