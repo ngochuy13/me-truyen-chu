@@ -14,6 +14,7 @@ import 'services/prefs.dart';
 import 'services/sync/sync_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive.dart';
+import 'utils/route_observer.dart';
 import 'widgets/app_logo.dart';
 
 Future<void> main() async {
@@ -153,6 +154,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       scrollBehavior: const AppScrollBehavior(),
+      navigatorObservers: [appRouteObserver],
       home: home,
     );
   }

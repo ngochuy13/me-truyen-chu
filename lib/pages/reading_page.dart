@@ -10,6 +10,7 @@ import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
+import '../utils/route_observer.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
@@ -39,7 +40,7 @@ class ReadingPage extends StatefulWidget {
   State<ReadingPage> createState() => _ReadingPageState();
 }
 
-class _ReadingPageState extends State<ReadingPage> {
+class _ReadingPageState extends State<ReadingPage> with RouteAware {
   /// Bộ phân trang danh sách "Đang đọc" — giữ list, cờ page/loading/hasMore/error,
   /// guard in-flight + thế hệ (bỏ kết quả request cũ khi refresh/auth đổi nguồn).
   late final PaginatedListController<Reading> _pageCtrl;
@@ -82,6 +83,40 @@ class _ReadingPageState extends State<ReadingPage> {
     _pageCtrl.loadMore();
     // Bấm vào tab -> revalidate ngầm giữ list + vị trí cuộn hiện có.
     widget.refreshTrigger?.addListener(_onRefreshTriggered);
+    // `_pageCtrl.items` chỉ là bản chụp của `localReadings.all()` (xem
+    // `MeTruyenApi.fetchReadings`). Kho bị ghi từ nhiều phía — đọc chương, đồng
+    // bộ kéo về, trộn sao lưu — nên bám thẳng nguồn sự thật thay vì rải
+    // `_revalidate()` ở từng chỗ gọi rồi quên mất một chỗ.
+    widget.prefs.localReadings.addListener(_onReadingsChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  /// Route đè lên vừa đóng và tab hiện ra trở lại — trả nợ mà
+  /// [_onReadingsChanged] đã hoãn trong lúc bị che.
+  @override
+  void didPopNext() {
+    if (_pendingRevalidate) _revalidate();
+  }
+
+  /// Kho đổi trong lúc trang bị route khác che (trình đọc, chi tiết) — nợ một
+  /// lượt revalidate, trả lúc quay ra.
+  bool _pendingRevalidate = false;
+
+  void _onReadingsChanged() {
+    if (!mounted) return;
+    // Trình đọc đè lên và ghi tiến độ mỗi lần lật chương. Nạp lại từng nhịp cho
+    // một danh sách không ai nhìn thấy là phí — ghi nợ rồi trả gọn lúc back ra.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _pendingRevalidate = true;
+      return;
+    }
+    _revalidate();
   }
 
   @override
@@ -89,7 +124,9 @@ class _ReadingPageState extends State<ReadingPage> {
     for (final api in _probeApis.values) {
       if (api != widget.api) api.dispose();
     }
+    appRouteObserver.unsubscribe(this);
     widget.refreshTrigger?.removeListener(_onRefreshTriggered);
+    widget.prefs.localReadings.removeListener(_onReadingsChanged);
     widget.auth.removeListener(_onAuthChanged);
     _pageCtrl.removeListener(_onPageChanged);
     _pageCtrl.dispose();
@@ -134,6 +171,7 @@ class _ReadingPageState extends State<ReadingPage> {
   /// làm mới dữ liệu phía sau. Khác [_refresh] (kéo tay) — không clear list đầu
   /// tiên nên không nháy khung xương lẫn không nhảy lên đầu trang.
   Future<void> _revalidate() {
+    _pendingRevalidate = false;
     return _pageCtrl.replaceFirstPage(hasMore: (list) => list.isNotEmpty);
   }
 
