@@ -81,10 +81,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "dead",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "CHẾT: trang đóng cửa từ 10/02/2026 (\"Tạm biệt\"). Backend app trỏ api backend.metruyencv.com/worker.metruyencv.com/ios.lonoapp.net — cùng service chết. Cân nhắc gỡ khỏi registry healthy. BACKEND ĐANG DÙNG TRONG APP CẦN BÁO."
+    "notes": "Website metruyencv.com đóng cửa (\"Tạm biệt\") NHƯNG backend API app dùng vẫn sống: cả 3 host ios.lonoapp.net / worker.metruyencv.com / backend.metruyencv.com đều 200, trả dữ liệu thật & mới (sách mới nhất 2026-09-04, 393 truyện published). Trước kia đánh dead nhầm vì theo trang chủ marketing, không phải API. Giữ in-app."
   },
   {
     "id": "metruyenhotvn",
@@ -230,10 +230,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "degraded",
+    "status": "dead",
     "lastCheckedAt": "2026-09-04",
-    "inApp": true,
-    "notes": "403 nginx-style với curl thô (UA-block, không phải Cloudflare). Site còn sống; backend app có header riêng nên in-app có thể chạy — giữ degraded, đừng kill."
+    "inApp": false,
+    "notes": "DEAD (đổi bản rồi, không phải UA-block): site đã rebuild từ WordPress sang Laravel skeleton rỗng. Trang chủ/thể loại render default Breeze, <title>Laravel</title>, \"Chưa có truyện nào phù hợp\" — kho truyện trống. Mọi đường nội dung đều 404 (/truyen/, /tac-gia/, /xem/, /wp-json/, /sitemap.xml). Parser app đọc selector WordPress (book-list, book-name, book-title, post__detail__cnt) không còn tồn tại. Không còn nội dung để app cào → gỡ khỏi SourceRegistry.all, giữ file backend phòng hồi phục. CHANGELOG 2026-09-04 (lượt 6)."
   },
   {
     "id": "truyendocmoi",

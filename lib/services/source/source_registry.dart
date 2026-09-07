@@ -1,9 +1,11 @@
 import '../sources/metruyencv/metruyencv_backend.dart';
 import '../sources/metruyenchu/metruyenchu_backend.dart';
+// truyendoc (kTruyenDocSource) đã gỡ khỏi [all] — site rebuild thành Laravel
+// skeleton rỗng, không còn nội dung cào được. Xem doc/sources/CHANGELOG.md
+// 2026-09-04 (lượt 6).
 import '../sources/truyendichfull/truyendichfull_backend.dart';
 import '../sources/truyenfull/truyenfull_backend.dart';
 import '../sources/hangtruyenchu/hangtruyenchu_backend.dart';
-import '../sources/truyendoc/truyendoc_backend.dart';
 import '../sources/truyendocviet/truyendocviet_backend.dart';
 import '../sources/truyenfullz/truyenfullz_backend.dart';
 import '../sources/truyentv/truyentv_backend.dart';
@@ -67,7 +69,6 @@ class SourceRegistry {
     kTruyenDocVietSource,
     kHangTruyenChuSource,
     kTruyenFullzSource,
-    kTruyenDocSource,
     kTruyenDichFreeSource,
     kTruyenChuNetSource,
     kTruyenNgontinhHaySource,

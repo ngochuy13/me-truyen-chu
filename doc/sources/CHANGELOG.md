@@ -17,3 +17,7 @@
 - **metruyencv** — CHẾT (đóng cửa 10/02/2026, trang tạm biệt). Backend app trỏ service chết — **BÁO: nguồn chết đang được app dùng** tại me-truyen-chu/lib/services/sources/metruyencv/metruyencv_backend.dart.
 - **truyendoc** — giữ degraded (403 UA-block, site còn sống).
 - **yeutruyen** — healthy, ghi chú đổi host .me→.net.
+
+## 2026-09-04 (lượt 6) — reconcile metruyencv & truyendoc (probe live)
+- **metruyencv** — đảo `dead → healthy` (đánh nhầm trước đó): website `metruyencv.com` đóng cửa ("Tạm biệt") nhưng **backend API app dùng vẫn sống** — cả 3 host `ios.lonoapp.net`, `worker.metruyencv.com`, `backend.metruyencv.com` đều `200` trả dữ liệu thật & mới (sách mới nhất 2026-09-04, 393 truyện published). Giữ nguyên trong in-app + SourceRegistry.
+- **truyendoc** — nâng cấp `degraded → dead`, đổi `inApp:false`, **gỡ khỏi SourceRegistry.all**: site đã rebuild từ WordPress sang Laravel skeleton rỗng. Trang chủ/thể loại render default Breeze (`<title>Laravel</title>`, "Chưa có truyện nào phù hợp" — kho trống); mọi đường nội dung 404 (`/truyen/`, `/tac-gia/`, `/xem/`, `/wp-json/`, `/sitemap.xml`); parser app đọc selector WordPress (`book-list`, `book-name`, `book-title`, `post__detail__cnt`) đã không còn tồn tại. Không còn nội dung để cào → giữ file backend (`lib/services/sources/truyendoc/`) phòng site hồi phục, nhưng không hiện nguồn chết trong app. `kTruyenDocSource` không còn trong danh bạ → `SourceRegistry.byId('truyendoc')` về fallback (đúng thiết kế cho nguồn bị gỡ).
