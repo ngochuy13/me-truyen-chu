@@ -10,9 +10,7 @@ import 'package:metruyen_moi/theme/app_theme.dart';
 /// mặc định nhạt hoét. Test này đọc đúng style mà chip *thật sự vẽ ra*.
 TextStyle _renderedChipLabelStyle(WidgetTester tester) {
   final text = tester.widget<Text>(find.text('Khoa Huyễn'));
-  final defaults = DefaultTextStyle.of(
-    tester.element(find.text('Khoa Huyễn')),
-  );
+  final defaults = DefaultTextStyle.of(tester.element(find.text('Khoa Huyễn')));
   return defaults.style.merge(text.style);
 }
 

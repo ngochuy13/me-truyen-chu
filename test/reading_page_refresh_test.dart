@@ -28,62 +28,63 @@ void main() {
   // Trình đọc ghi tiến độ vào `LocalReadingsStore` mỗi lần lật chương, và tab
   // "Đang đọc" nằm ngay dưới route đó. Back ra là phải thấy đúng chương vừa
   // đọc, không phải bản chụp lúc mở tab.
-  testWidgets('Đang đọc: quay lại từ trình đọc -> hàng truyện hiện chương mới', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(420, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Đang đọc: quay lại từ trình đọc -> hàng truyện hiện chương mới',
+    (tester) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await Prefs.load();
-    final api = MeTruyenApi(
-      source: kTruyenDichFullSource,
-      localReadings: prefs.localReadings,
-    );
-    final auth = AuthController(api: api, prefs: prefs);
-    addTearDown(auth.dispose);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await Prefs.load();
+      final api = MeTruyenApi(
+        source: kTruyenDichFullSource,
+        localReadings: prefs.localReadings,
+      );
+      final auth = AuthController(api: api, prefs: prefs);
+      addTearDown(auth.dispose);
 
-    await prefs.localReadings.record(
-      kTruyenDichFullSource,
-      book: _book('b1'),
-      chapterId: 'c5',
-      chapterIndex: 5,
-    );
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b1'),
+        chapterId: 'c5',
+        chapterIndex: 5,
+      );
 
-    final navKey = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navKey,
-        navigatorObservers: [appRouteObserver],
-        home: ReadingPage(api: api, prefs: prefs, auth: auth),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Chương 5'), findsOneWidget);
-
-    // Mở trình đọc (route che lên tab), đọc tới chương 42, rồi back ra.
-    unawaited(
-      navKey.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('reader')),
+      final navKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navKey,
+          navigatorObservers: [appRouteObserver],
+          home: ReadingPage(api: api, prefs: prefs, auth: auth),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await prefs.localReadings.record(
-      kTruyenDichFullSource,
-      book: _book('b1'),
-      chapterId: 'c42',
-      chapterIndex: 42,
-    );
+      expect(find.text('Chương 5'), findsOneWidget);
 
-    navKey.currentState!.pop();
-    await tester.pumpAndSettle();
+      // Mở trình đọc (route che lên tab), đọc tới chương 42, rồi back ra.
+      unawaited(
+        navKey.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('reader')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Chương 42'), findsOneWidget);
-    expect(find.text('Chương 5'), findsNothing);
-  });
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('b1'),
+        chapterId: 'c42',
+        chapterIndex: 42,
+      );
+
+      navKey.currentState!.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chương 42'), findsOneWidget);
+      expect(find.text('Chương 5'), findsNothing);
+    },
+  );
 }

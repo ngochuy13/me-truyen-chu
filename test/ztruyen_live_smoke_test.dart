@@ -31,22 +31,18 @@ void main() {
     expect(cats.any((c) => c.name == 'Cổ Đại'), isTrue);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  test(
-    'live detail -> chapters -> content',
-    () async {
-      final detail = await backend.fetchStoryDetail('yeu-em-nhieu-den-the');
-      expect(detail.name, isNotEmpty);
-      expect(detail.genres, isNotEmpty);
+  test('live detail -> chapters -> content', () async {
+    final detail = await backend.fetchStoryDetail('yeu-em-nhieu-den-the');
+    expect(detail.name, isNotEmpty);
+    expect(detail.genres, isNotEmpty);
 
-      final chapters = await backend.fetchChapters(detail.id);
-      expect(chapters, isNotEmpty);
-      expect(chapters.first.index, 1);
+    final chapters = await backend.fetchChapters(detail.id);
+    expect(chapters, isNotEmpty);
+    expect(chapters.first.index, 1);
 
-      final content = await backend.fetchChapterContent(chapters.first.id);
-      expect(content.paragraphs, isNotEmpty);
-    },
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
+    final content = await backend.fetchChapterContent(chapters.first.id);
+    expect(content.paragraphs, isNotEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('live search', () async {
     final results = await backend.searchStories('vong uu co');
