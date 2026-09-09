@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metruyen_moi/theme/app_theme.dart';
-import 'package:metruyen_moi/theme/tokens.dart';
 
 /// Chặn lại cái bẫy đã làm nhãn thể loại ở trang chi tiết mờ tịt không đọc nổi.
 ///

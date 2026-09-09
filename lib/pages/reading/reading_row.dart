@@ -19,6 +19,13 @@ class ReadingRowMetrics {
 
   /// Khoảng cách giữa hai dòng — khít, để một màn chứa được nhiều truyện.
   static const double gap = 6;
+
+  /// Trần bề ngang của huy hiệu tiến độ.
+  ///
+  /// Cột chữ dùng `Expanded` nên nó chỉ được phần *còn thừa*: huy hiệu tự do
+  /// nở theo nhãn nguồn dài ("TruyenDichFull") là bóp tên truyện xuống còn vài
+  /// chục pixel trên màn điện thoại. Chặn trần ở đây, phần thừa cắt đuôi.
+  static const double badgeMaxWidth = 132;
 }
 
 /// Nút "..." mở bảng ẩn/xoá của một dòng.
@@ -119,38 +126,59 @@ class ProgressBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (reading.freshChapters > 0) ...[
-          _FreshPill(count: reading.freshChapters),
-          const SizedBox(height: 3),
-        ],
-        Text(
-          'Chương ${reading.chapterIndex}',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
-        ),
-        if (reading.remaining > 0)
-          Text(
-            'còn ${reading.remaining} chương',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.outline,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxWidth: ReadingRowMetrics.badgeMaxWidth,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (reading.freshChapters > 0) ...[
+            _FreshPill(count: reading.freshChapters),
+            const SizedBox(height: 3),
+          ],
+          _Line(
+            'Chương ${reading.chapterIndex}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.primary,
             ),
           ),
-        const SizedBox(height: 3),
-        Text(
-          SourceRegistry.byId(reading.source).label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.outlineVariant,
-            fontStyle: FontStyle.italic,
+          if (reading.remaining > 0)
+            _Line(
+              'còn ${reading.remaining} chương',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
+            ),
+          const SizedBox(height: 3),
+          _Line(
+            SourceRegistry.byId(reading.source).label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.outlineVariant,
+              fontStyle: FontStyle.italic,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// Một dòng của huy hiệu: luôn một hàng, quá dài thì cắt đuôi.
+class _Line extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  const _Line(this.text, {this.style});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: style,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.end,
+  );
 }
 
 /// Viên "N chương mới" — thứ duy nhất trên dòng dùng màu nền đặc, vì nó là lý

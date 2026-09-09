@@ -355,7 +355,18 @@ class _Meta extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: style?.color),
         const SizedBox(width: 4),
-        Text(text, style: style),
+        // Cột chữ hẹp lại (bìa lớn + huy hiệu tiến độ trên màn điện thoại) là
+        // mấy mẩu meta này tràn ngay. Cho co lại và cắt đuôi thay vì vẽ vạch
+        // vàng-đen ra giữa thẻ.
+        Flexible(
+          child: Text(
+            text,
+            style: style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+          ),
+        ),
       ],
     );
   }
