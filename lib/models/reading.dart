@@ -30,9 +30,17 @@ class Reading {
   /// là mất thật, còn giấu thì luôn lấy lại được.
   final bool hidden;
 
-  /// Lần cuối trạng thái [hidden] đổi (millis). Là dấu để trộn giữa các máy:
-  /// bên ra tay sau thắng. Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu, nếu
-  /// không máy kia sẽ giấu lại ở vòng đồng bộ sau.
+  /// Truyện đã bị **xoá** khỏi danh sách "Đang đọc" hay chưa.
+  ///
+  /// Mạnh hơn [hidden]: mục đã xoá biến khỏi cả nhóm "Đang ẩn". Bản ghi vẫn
+  /// nằm lại trong kho làm *bia mộ* — xoá trắng thì vòng đồng bộ kế tiếp kéo
+  /// truyện đó từ máy chủ về lại, người dùng xoá mười lần vẫn thấy nó mọc lên.
+  /// Đọc lại truyện là bia mộ tự mất (xem `LocalReadingsStore.record`).
+  final bool deleted;
+
+  /// Lần cuối trạng thái tủ ([hidden] / [deleted]) đổi (millis). Là dấu để
+  /// trộn giữa các máy: bên ra tay sau thắng. Ghi cả lượt *hiện lại* chứ không
+  /// chỉ lượt giấu, nếu không máy kia sẽ giấu lại ở vòng đồng bộ sau.
   final int hiddenAt;
 
   const Reading({
@@ -44,6 +52,7 @@ class Reading {
     this.source = '',
     this.seenLatest = 0,
     this.hidden = false,
+    this.deleted = false,
     this.hiddenAt = 0,
   });
 

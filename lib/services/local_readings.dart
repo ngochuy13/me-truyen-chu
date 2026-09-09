@@ -46,8 +46,15 @@ class LocalReadingsStore extends ChangeNotifier {
       _freshCount ??= all().where((r) => r.freshChapters > 0).length;
 
   /// Số truyện đang bị giấu khỏi danh sách.
-  int get hiddenCount =>
-      _hiddenCount ??= _raw().where((m) => m['hidden'] == true).length;
+  int get hiddenCount => _hiddenCount ??= _raw().where(_isHidden).length;
+
+  /// Mục đã xoá — bia mộ, không phải truyện. Mọi lối đọc kho đều bỏ qua nó;
+  /// chỉ [exportRaw] và các hàm trộn còn nhìn thấy, vì đó mới là chỗ cần biết
+  /// "truyện này đã bị xoá rồi, đừng kéo về nữa".
+  static bool _isDeleted(Map<String, dynamic> m) => m['deleted'] == true;
+
+  static bool _isHidden(Map<String, dynamic> m) =>
+      m['hidden'] == true && !_isDeleted(m);
 
   /// Toàn bộ "Đang đọc" của **mọi nguồn**, mới nhất trước.
   ///
@@ -56,19 +63,22 @@ class LocalReadingsStore extends ChangeNotifier {
   /// lẫn lượt soát chương mới — sót một chỗ là chỗ đó lộ lại truyện đã giấu.
   List<Reading> all({bool includeHidden = false}) => [
     for (final m in _raw())
-      if (includeHidden || m['hidden'] != true) _toReading(m),
+      if (!_isDeleted(m) && (includeHidden || m['hidden'] != true))
+        _toReading(m),
   ];
 
   /// Riêng các truyện đang giấu, mới nhất trước — cho nhóm "Đang ẩn N truyện".
   List<Reading> hiddenList() => [
     for (final m in _raw())
-      if (m['hidden'] == true) _toReading(m),
+      if (_isHidden(m)) _toReading(m),
   ];
 
   /// "Đang đọc" riêng của một nguồn, mới nhất trước.
   List<Reading> list(NovelSource source, {bool includeHidden = false}) => [
     for (final m in _raw())
-      if (m['source'] == source.id && (includeHidden || m['hidden'] != true))
+      if (m['source'] == source.id &&
+          !_isDeleted(m) &&
+          (includeHidden || m['hidden'] != true))
         _toReading(m),
   ];
 
@@ -76,15 +86,38 @@ class LocalReadingsStore extends ChangeNotifier {
   ///
   /// Trả về `false` khi không có gì đổi (truyện không có trong kho, hoặc đã ở
   /// đúng trạng thái đó).
-  Future<bool> setHidden(String sourceId, String bookId, bool hidden) async {
+  Future<bool> setHidden(String sourceId, String bookId, bool hidden) =>
+      _setShelfFlag(sourceId, bookId, 'hidden', hidden);
+
+  /// Xoá / phục hồi một truyện khỏi danh sách "Đang đọc".
+  ///
+  /// Mạnh hơn [setHidden]: mục đã xoá không còn ở nhóm "Đang ẩn" nữa. Bản ghi
+  /// **không bị bốc khỏi kho** mà ở lại làm bia mộ — xem [Reading.deleted].
+  ///
+  /// Trả về `false` khi không có gì đổi (truyện không có trong kho, hoặc đã ở
+  /// đúng trạng thái đó).
+  Future<bool> setDeleted(String sourceId, String bookId, bool deleted) =>
+      _setShelfFlag(sourceId, bookId, 'deleted', deleted);
+
+  /// Lật một cờ trạng thái tủ (`hidden` / `deleted`) của một mục.
+  ///
+  /// Hai cờ dùng chung một dấu `hiddenAt`: chúng nói cùng một chuyện — "người
+  /// dùng vừa dọn danh sách lúc T" — nên phải trộn theo cùng một trục, tách
+  /// hai dấu thì lượt xoá ở máy này bị lượt hiện-lại cũ ở máy kia đè mất.
+  Future<bool> _setShelfFlag(
+    String sourceId,
+    String bookId,
+    String flag,
+    bool on,
+  ) async {
     final items = _raw();
     final slot = items.indexWhere(
       (m) => m['source'] == sourceId && m['bookId'] == bookId,
     );
     if (slot < 0) return false;
     final m = items[slot];
-    if ((m['hidden'] == true) == hidden) return false;
-    m['hidden'] = hidden;
+    if ((m[flag] == true) == on) return false;
+    m[flag] = on;
     m['hiddenAt'] = _nextStamp(Json.integer(m['hiddenAt']));
     await _save(items);
     return true;
@@ -104,7 +137,9 @@ class LocalReadingsStore extends ChangeNotifier {
   Reading? progress(NovelSource source, String bookId) {
     for (final m in _raw()) {
       if (m['source'] == source.id && m['bookId'] == bookId) {
-        return _toReading(m);
+        // Đã xoá thì coi như chưa đọc: nút "Đọc tiếp" ở trang chi tiết mà vẫn
+        // sáng sau khi người dùng xoá thì cái xoá đó chẳng xoá được gì.
+        return _isDeleted(m) ? null : _toReading(m);
       }
     }
     return null;
@@ -220,7 +255,8 @@ class LocalReadingsStore extends ChangeNotifier {
     // Đọc lại một truyện đã giấu là tự nó hiện lại: người dùng đang đọc mà
     // danh sách "Đang đọc" không có nó thì lần mở app sau họ mất dấu. Dấu vẫn
     // phải tiến, không thì máy kia giấu lại ở vòng đồng bộ sau.
-    final wasHidden = slot >= 0 && items[slot]['hidden'] == true;
+    final wasHidden =
+        slot >= 0 && (items[slot]['hidden'] == true || _isDeleted(items[slot]));
     final hiddenAt = slot < 0 ? 0 : Json.integer(items[slot]['hiddenAt']);
     if (slot >= 0) items.removeAt(slot);
     items.insert(0, {
@@ -231,6 +267,7 @@ class LocalReadingsStore extends ChangeNotifier {
       'updatedAt': updatedAt.toIso8601String(),
       'seenLatest': seen,
       'hidden': false,
+      'deleted': false,
       'hiddenAt': wasHidden ? _nextStamp(hiddenAt) : hiddenAt,
       'book': book.toStore(),
     });
@@ -255,9 +292,9 @@ class LocalReadingsStore extends ChangeNotifier {
     final out = <Reading>[];
     for (final m in _raw()) {
       if (out.length >= limit) break;
-      // Truyện đã giấu thì không đi hỏi: tốn request cho một dòng không hiện
-      // ra, mà huy hiệu chương mới của nó cũng không ai thấy.
-      if (m['hidden'] == true) continue;
+      // Truyện đã giấu/đã xoá thì không đi hỏi: tốn request cho một dòng không
+      // hiện ra, mà huy hiệu chương mới của nó cũng không ai thấy.
+      if (m['hidden'] == true || _isDeleted(m)) continue;
       final checked = Json.date(m['checkedAt']);
       if (checked != null && at.difference(checked) < ttl) continue;
       final r = _toReading(m);
@@ -342,6 +379,7 @@ class LocalReadingsStore extends ChangeNotifier {
     'updatedAt': r.updatedAt?.toIso8601String(),
     'seenLatest': r.seenLatest,
     'hidden': r.hidden,
+    'deleted': r.deleted,
     'hiddenAt': r.hiddenAt,
     'book': r.book.toStore(),
   };
@@ -357,11 +395,13 @@ class LocalReadingsStore extends ChangeNotifier {
 
   /// Trộn [incoming] vào mục đã có [current]. Trả `null` khi không có gì đổi.
   ///
-  /// **Hai trục độc lập:** tiến độ đọc đi theo `updatedAt`, cờ giấu đi theo
-  /// `hiddenAt`. Máy A đọc thêm mười chương còn máy B giấu truyện đó thì kết
-  /// quả phải là *cả hai* — gộp chung một dấu thì lượt nào tới sau cũng xoá
-  /// việc của lượt kia. Hoà dấu giấu (gói của bản app cũ, chưa có dấu) thì
-  /// *giấu* thắng: bên kia đã cố ý dọn danh sách, máy này chỉ là chưa nghe tin.
+  /// **Hai trục độc lập:** tiến độ đọc đi theo `updatedAt`, còn cặp cờ dọn tủ
+  /// (giấu + xoá) đi theo `hiddenAt`. Máy A đọc thêm mười chương còn máy B
+  /// giấu truyện đó thì kết quả phải là *cả hai* — gộp chung một dấu thì lượt
+  /// nào tới sau cũng xoá việc của lượt kia. Hoà dấu dọn tủ (gói của bản app
+  /// cũ, chưa có dấu) thì *dọn* thắng: bên kia đã cố ý dọn danh sách, máy này
+  /// chỉ là chưa nghe tin. Riêng luật hoà này giữ cho bia mộ không bị chính
+  /// bản đồng bộ từ máy chủ đào lên lại ngay vòng sau.
   static Map<String, dynamic>? _mergeEntry(
     Map<String, dynamic> current,
     String sourceId,
@@ -369,19 +409,23 @@ class LocalReadingsStore extends ChangeNotifier {
   ) {
     final local = _toReading(current);
     final takeIncoming = _newer(incoming, local);
-    final hidden = incoming.hiddenAt > local.hiddenAt
-        ? incoming.hidden
+    final (hidden, deleted, hiddenAt) = incoming.hiddenAt > local.hiddenAt
+        ? (incoming.hidden, incoming.deleted, incoming.hiddenAt)
         : incoming.hiddenAt < local.hiddenAt
-        ? local.hidden
-        : local.hidden || incoming.hidden;
-    final hiddenAt = incoming.hiddenAt > local.hiddenAt
-        ? incoming.hiddenAt
-        : local.hiddenAt;
-    if (!takeIncoming && hidden == local.hidden && hiddenAt == local.hiddenAt) {
+        ? (local.hidden, local.deleted, local.hiddenAt)
+        : (
+            local.hidden || incoming.hidden,
+            local.deleted || incoming.deleted,
+            local.hiddenAt,
+          );
+    if (!takeIncoming &&
+        hidden == local.hidden &&
+        deleted == local.deleted &&
+        hiddenAt == local.hiddenAt) {
       return null;
     }
     return _toMap(sourceId, takeIncoming ? incoming : local)
-      ..addAll({'hidden': hidden, 'hiddenAt': hiddenAt});
+      ..addAll({'hidden': hidden, 'deleted': deleted, 'hiddenAt': hiddenAt});
   }
 
   static int _byNewest(Map<String, dynamic> a, Map<String, dynamic> b) {
@@ -413,6 +457,7 @@ class LocalReadingsStore extends ChangeNotifier {
     updatedAt: Json.date(m['updatedAt']),
     seenLatest: Json.integer(m['seenLatest']),
     hidden: m['hidden'] == true,
+    deleted: _isDeleted(m),
     hiddenAt: Json.integer(m['hiddenAt']),
     book: m['book'] is Map
         ? Story.fromStore(JsonMap.from(m['book']))

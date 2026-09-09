@@ -24,6 +24,13 @@ class GlassCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final VoidCallback? onTap;
 
+  /// Nhấn giữ — dành cho menu phụ của thẻ. Chỉ có tác dụng khi đã có [onTap].
+  final VoidCallback? onLongPress;
+
+  /// Chuột phải — cùng menu với [onLongPress]. Trên desktop không có "nhấn
+  /// giữ": chuột phải là cử chỉ người dùng thật sự thử.
+  final VoidCallback? onSecondaryTap;
+
   /// Cắt nội dung theo bo góc — bật khi card chứa ảnh chạm mép (thẻ có bìa).
   final bool clip;
 
@@ -33,6 +40,8 @@ class GlassCard extends StatelessWidget {
     this.style = GlassCardStyle.card,
     this.padding,
     this.onTap,
+    this.onLongPress,
+    this.onSecondaryTap,
     this.clip = false,
   });
 
@@ -56,6 +65,8 @@ class GlassCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onSecondaryTap,
           borderRadius: radius,
           hoverColor: context.surface.hoverFill,
           child: content,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/reading.dart';
 import '../services/auth.dart';
+import '../services/local_readings.dart';
 import '../services/metruyen_api.dart';
 import '../services/new_chapters.dart';
 import '../services/prefs.dart';
@@ -11,12 +12,13 @@ import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../utils/route_observer.dart';
-import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/paginated_list_controller.dart';
 import 'detail_page.dart';
+import 'reading/reading_row.dart';
+import 'reading/reading_row_actions.dart';
 
 /// Màn hình "Đang đọc": danh sách truyện người dùng đang theo dõi,
 /// kèm tiến độ (chương đang đọc / tổng số chương). Cần đăng nhập.
@@ -59,12 +61,12 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
   /// Có đang mở nhóm "Đang ẩn" ra xem không.
   bool _showHidden = false;
 
-  /// Khoá các mục vừa vuốt để ẩn, chưa kịp nạp lại danh sách.
+  /// Khoá các mục vừa ẩn/xoá, chưa kịp nạp lại danh sách.
   ///
   /// `Dismissible` bắt buộc mục đã vuốt phải **biến khỏi cây ngay** — mà danh
   /// sách trên màn là bản chụp lúc nạp, phải đợi [_revalidate] mới thấy kho đã
   /// đổi. Tập này lấp đúng khoảng trống đó rồi tự rỗng lại.
-  final Set<String> _justHidden = {};
+  final Set<String> _justRemoved = {};
 
   static String _keyOf(Reading r) => '${r.source}:${r.bookId}';
 
@@ -226,44 +228,90 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
   /// đúng chỗ. Danh sách này gom cả trăm truyện của hàng chục nguồn — đọc thử
   /// một chương rồi bỏ là chuyện thường, không có đường dọn thì tủ "Đang đọc"
   /// biến thành bãi rác và cái chấm đỏ "có chương mới" hết ai tin.
-  Future<void> _hide(Reading reading) async {
+  Future<void> _hide(Reading reading) => _removeRow(
+    reading,
+    apply: (store) => store.setHidden(reading.source, reading.bookId, true),
+    message: 'Đã ẩn ${reading.book.name}.',
+    undo: () => _restore(reading),
+  );
+
+  /// Xoá hẳn một truyện khỏi danh sách, kèm snackbar hoàn tác.
+  ///
+  /// Khác [_hide] ở chỗ mục biến khỏi cả nhóm "Đang ẩn": đây là lối dọn cho
+  /// truyện chắc chắn không đọc nữa, không phải chỗ cất tạm.
+  Future<void> _delete(Reading reading) => _removeRow(
+    reading,
+    apply: (store) => store.setDeleted(reading.source, reading.bookId, true),
+    message: 'Đã xoá ${reading.book.name}.',
+    undo: () => _undelete(reading),
+  );
+
+  /// Thân chung của ẩn/xoá: khoá dòng lại cho nó rời màn ngay, ghi kho, báo
+  /// snackbar kèm lối hoàn tác, rồi nạp lại và nhả khoá.
+  Future<void> _removeRow(
+    Reading reading, {
+    required Future<bool> Function(LocalReadingsStore store) apply,
+    required String message,
+    required VoidCallback undo,
+  }) async {
     final key = _keyOf(reading);
-    setState(() => _justHidden.add(key));
-    final ok = await widget.prefs.localReadings.setHidden(
-      reading.source,
-      reading.bookId,
-      true,
-    );
+    setState(() => _justRemoved.add(key));
+    final ok = await apply(widget.prefs.localReadings);
     if (!mounted) return;
     if (!ok) {
-      setState(() => _justHidden.remove(key));
+      setState(() => _justRemoved.remove(key));
       return;
     }
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text('Đã ẩn ${reading.book.name}.'),
-          action: SnackBarAction(
-            label: 'Hoàn tác',
-            onPressed: () => _restore(reading),
-          ),
+          content: Text(message),
+          action: SnackBarAction(label: 'Hoàn tác', onPressed: undo),
         ),
       );
     await _revalidate();
-    if (mounted) setState(() => _justHidden.remove(key));
+    if (mounted) setState(() => _justRemoved.remove(key));
   }
 
   /// Hiện lại một truyện đã giấu.
-  Future<void> _restore(Reading reading) async {
-    await widget.prefs.localReadings.setHidden(
-      reading.source,
-      reading.bookId,
-      false,
-    );
+  Future<void> _restore(Reading reading) => _putRowBack(
+    reading,
+    (store) => store.setHidden(reading.source, reading.bookId, false),
+  );
+
+  /// Lấy lại một truyện vừa xoá (nút "Hoàn tác" của [_delete]).
+  Future<void> _undelete(Reading reading) => _putRowBack(
+    reading,
+    (store) => store.setDeleted(reading.source, reading.bookId, false),
+  );
+
+  Future<void> _putRowBack(
+    Reading reading,
+    Future<bool> Function(LocalReadingsStore store) apply,
+  ) async {
+    await apply(widget.prefs.localReadings);
     if (!mounted) return;
-    setState(() => _justHidden.remove(_keyOf(reading)));
+    setState(() => _justRemoved.remove(_keyOf(reading)));
     await _revalidate();
+  }
+
+  /// Nhấn giữ một dòng -> bảng chọn ẩn / hiện lại / xoá.
+  Future<void> _showRowActions(Reading reading, {required bool hidden}) async {
+    final action = await showReadingRowActions(
+      context,
+      title: reading.book.name,
+      hidden: hidden,
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case ReadingRowAction.hide:
+        await _hide(reading);
+      case ReadingRowAction.restore:
+        await _restore(reading);
+      case ReadingRowAction.delete:
+        await _delete(reading);
+    }
   }
 
   /// Facade tạm cho một nguồn cụ thể, khôi phục phiên đã lưu (nếu có) để đọc
@@ -299,11 +347,11 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
     // Mục vừa vuốt ẩn phải rời màn ngay, đừng đợi kho nạp lại.
     final visible = [
       for (final r in _pageCtrl.items)
-        if (!_justHidden.contains(_keyOf(r))) r,
+        if (!_justRemoved.contains(_keyOf(r))) r,
     ];
 
     if (visible.isEmpty && _pageCtrl.loading) {
-      return const _ReadingSkeletonList();
+      return const ReadingSkeletonList();
     }
     if (visible.isEmpty && _pageCtrl.error != null) {
       return ErrorView(message: _pageCtrl.error!, onRetry: _refresh);
@@ -337,7 +385,8 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
     final rows = <(Reading, bool)>[
       for (final r in visible) (r, false),
       if (_showHidden)
-        for (final r in store.hiddenList()) (r, true),
+        for (final r in store.hiddenList())
+          if (!_justRemoved.contains(_keyOf(r))) (r, true),
     ];
 
     return Column(
@@ -350,9 +399,10 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
               maxWidth: 900,
               child: ListView.separated(
                 controller: _pageCtrl.scroll,
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                 itemCount: rows.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: ReadingRowMetrics.gap),
                 itemBuilder: (context, index) {
                   if (index == rows.length) {
                     return LoadMoreFooter(
@@ -368,12 +418,25 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
                     // Chỉ cho vuốt một chiều: vuốt hai chiều trong danh sách
                     // dài rất dễ ẩn nhầm lúc đang cuộn ngang vô ý.
                     direction: DismissDirection.endToStart,
-                    background: const _HideSwipeBackground(),
+                    background: const HideSwipeBackground(),
                     onDismissed: (_) => _hide(reading),
                     child: StoryListTile(
                       story: reading.book,
-                      trailing: _ProgressBadge(reading: reading),
+                      cover: ReadingRowMetrics.cover,
+                      padding: ReadingRowMetrics.padding,
+                      alignment: CrossAxisAlignment.center,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ProgressBadge(reading: reading),
+                          ReadingRowMenuButton(
+                            onPressed: () =>
+                                _showRowActions(reading, hidden: false),
+                          ),
+                        ],
+                      ),
                       onTap: () => _open(context, reading),
+                      onMenu: () => _showRowActions(reading, hidden: false),
                     ),
                   );
                 },
@@ -424,137 +487,27 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
       opacity: 0.6,
       child: StoryListTile(
         story: reading.book,
-        trailing: IconButton(
-          tooltip: 'Hiện lại',
-          icon: const Icon(Icons.visibility_outlined),
-          onPressed: () => _restore(reading),
+        cover: ReadingRowMetrics.cover,
+        padding: ReadingRowMetrics.padding,
+        alignment: CrossAxisAlignment.center,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Hiện lại',
+              icon: const Icon(Icons.visibility_outlined),
+              onPressed: () => _restore(reading),
+            ),
+            IconButton(
+              tooltip: 'Xoá khỏi danh sách',
+              icon: const Icon(Icons.delete_outline_rounded),
+              color: Theme.of(context).colorScheme.error,
+              onPressed: () => _delete(reading),
+            ),
+          ],
         ),
         onTap: () => _open(context, reading),
-      ),
-    );
-  }
-}
-
-/// Nền đỏ hiện ra sau lưng dòng đang vuốt để ẩn.
-class _HideSwipeBackground extends StatelessWidget {
-  const _HideSwipeBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.symmetric(horizontal: 22),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(AppCard.radius),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.visibility_off_rounded,
-            size: 18,
-            color: theme.colorScheme.onErrorContainer,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            'Ẩn',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onErrorContainer,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Khung xương cho danh sách "Đang đọc" lúc tải lần đầu.
-class _ReadingSkeletonList extends StatelessWidget {
-  const _ReadingSkeletonList();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-      children: const [
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-      ],
-    );
-  }
-}
-
-/// Huy hiệu tiến độ đọc ở bên phải mỗi dòng.
-class _ProgressBadge extends StatelessWidget {
-  final Reading reading;
-  const _ProgressBadge({required this.reading});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (reading.freshChapters > 0) ...[
-          _FreshPill(count: reading.freshChapters),
-          const SizedBox(height: 3),
-        ],
-        Text(
-          'Chương ${reading.chapterIndex}',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
-        ),
-        if (reading.remaining > 0)
-          Text(
-            'còn ${reading.remaining} chương',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.outline,
-            ),
-          ),
-        const SizedBox(height: 3),
-        Text(
-          SourceRegistry.byId(reading.source).label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.outlineVariant,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Viên "N chương mới" — thứ duy nhất trên dòng dùng màu nền đặc, vì nó là lý
-/// do người dùng mở lại tab này.
-class _FreshPill extends StatelessWidget {
-  final int count;
-  const _FreshPill({required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        '$count chương mới',
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onPrimary,
-          fontWeight: FontWeight.w600,
-        ),
+        onMenu: () => _showRowActions(reading, hidden: true),
       ),
     );
   }

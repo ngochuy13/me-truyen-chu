@@ -11,20 +11,51 @@ import 'story_cover.dart';
 ///
 /// [trailing] cho phép màn hình gọi tuỳ biến phần bên phải (vd: tiến độ đọc).
 class StoryListTile extends StatelessWidget {
+  /// Bìa mặc định của thẻ danh sách (Trang chủ, Tìm kiếm).
+  static const double coverWidth = 66;
+
+  /// Bìa lớn — danh sách "Đang đọc" là tủ truyện riêng của người dùng, họ nhận
+  /// ra truyện bằng cái bìa chứ không bằng cách đọc tên.
+  static const double coverWidthLarge = 88;
+
+  /// Tỉ lệ bìa truyện, giữ chung cho mọi cỡ để không thẻ nào méo ảnh.
+  static const double coverAspect = 92 / 66;
+
+  static double coverHeight(double width) => width * coverAspect;
+
   final Story story;
   final VoidCallback onTap;
+
+  /// Menu phụ của dòng (ẩn / xoá...) — mở bằng nhấn giữ *và* chuột phải.
+  /// `null` thì tắt hẳn cả hai.
+  final VoidCallback? onMenu;
   final Widget? trailing;
 
   /// Ưu tiên hiển thị "ngày đăng" thay vì "ngày ra chương cuối"
   /// (dùng khi đang sắp xếp theo "Mới đăng").
   final bool preferPublished;
 
+  /// Bề ngang ảnh bìa — xem [coverWidth] / [coverWidthLarge].
+  final double cover;
+
+  /// Đệm trong thẻ. Danh sách dài siết lại cho vừa nhiều dòng hơn một màn.
+  final EdgeInsets padding;
+
+  /// Canh dọc phần chữ so với bìa. Bìa lớn cao hơn khối chữ, canh `start` để
+  /// lại một mảng trống dưới đáy thẻ — canh giữa thì khoảng thừa chia đều và
+  /// biến mất khỏi mắt.
+  final CrossAxisAlignment alignment;
+
   const StoryListTile({
     super.key,
     required this.story,
     required this.onTap,
+    this.onMenu,
     this.trailing,
     this.preferPublished = false,
+    this.cover = coverWidth,
+    this.padding = const EdgeInsets.all(12),
+    this.alignment = CrossAxisAlignment.start,
   });
 
   @override
@@ -32,19 +63,21 @@ class StoryListTile extends StatelessWidget {
     final theme = Theme.of(context);
     return GlassCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(12),
+      onLongPress: onMenu,
+      onSecondaryTap: onMenu,
+      padding: padding,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: alignment,
         children: [
           // GlassCard bên ngoài đã có bóng card -> tắt bóng riêng của bìa để
           // mỗi thẻ chỉ vẽ một lớp shadow (đỡ giật khi cuộn danh sách dài).
           StoryCover(
             url: story.poster.list,
-            width: 66,
-            height: 92,
+            width: cover,
+            height: coverHeight(cover),
             shadow: false,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,9 +100,13 @@ class StoryListTile extends StatelessWidget {
                     color: context.palette.textFaint,
                   ),
                 ),
-                const SizedBox(height: 8),
-                if (story.reviewScore > 0) _RatingRow(score: story.reviewScore),
                 const SizedBox(height: 6),
+                // Không có điểm sao thì đừng chừa chỗ cho nó: hai SizedBox
+                // chồng nhau đẩy dòng meta xuống một khoảng trống vô nghĩa.
+                if (story.reviewScore > 0) ...[
+                  _RatingRow(score: story.reviewScore),
+                  const SizedBox(height: 6),
+                ],
                 _MetaRow(story: story, preferPublished: preferPublished),
               ],
             ),

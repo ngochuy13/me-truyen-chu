@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'story_list_tile.dart';
 
 /// Bộ khung tải (skeleton/shimmer) thay cho vòng quay đặc cả màn hình lúc lần
 /// đầu chưa có dữ liệu. Vẽ các khối nền phẳng theo tông [AppPalette.cardBg]
@@ -109,23 +110,36 @@ class CoverSkeletonBody extends StatelessWidget {
 
 /// Khung cho một dòng [StoryListTile] khi chưa có dữ liệu.
 class StoryListTileSkeleton extends StatelessWidget {
-  const StoryListTileSkeleton({super.key});
+  /// Cỡ bìa + đệm phải khớp thẻ thật, không thì khung xương nhảy một nấc khi
+  /// dữ liệu về. Xem [StoryListTile.coverWidth] / [StoryListTile.coverWidthLarge].
+  final double cover;
+  final EdgeInsets padding;
+
+  const StoryListTileSkeleton({
+    super.key,
+    this.cover = StoryListTile.coverWidth,
+    this.padding = const EdgeInsets.all(12),
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: padding,
       // Tông nền card, bo góc — dáng như GlassCard nhưng không cần hành vi chạm.
       decoration: BoxDecoration(
         color: context.palette.cardBg.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(AppControl.cardRadius),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CoverSkeleton(width: 66, height: 92, radius: AppControl.radius),
-          SizedBox(width: 14),
-          Expanded(
+          CoverSkeleton(
+            width: cover,
+            height: StoryListTile.coverHeight(cover),
+            radius: AppControl.radius,
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
