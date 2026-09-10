@@ -29,6 +29,21 @@ class Story {
   final int bookmarkCount;
   final List<String> genres;
 
+  /// Nguồn mà **bản truyện này** đến từ. Rỗng = bản của nguồn đang chọn (đường
+  /// một-nguồn cũ: màn hình đã biết nguồn nên không cần ghi lại).
+  ///
+  /// Do lớp gom đa nguồn gắn vào sau khi backend trả về, không phải mapper —
+  /// nhờ vậy 37 mapper không phải biết gì về chuyện gom nguồn.
+  final String sourceId;
+
+  /// Các bản **cùng một truyện** ở nguồn khác (site clone dùng chung kho).
+  /// Mỗi phần tử đã gắn [sourceId] của nó và có [mirrors] rỗng — chỉ một tầng,
+  /// không đệ quy. Rỗng với đường một-nguồn.
+  final List<Story> mirrors;
+
+  /// Số nguồn đang có truyện này (kể cả bản đại diện) — con số trên huy hiệu.
+  int get sourceCount => mirrors.length + 1;
+
   const Story({
     required this.id,
     required this.name,
@@ -49,6 +64,8 @@ class Story {
     this.reviewScore = 0,
     this.bookmarkCount = 0,
     this.genres = const [],
+    this.sourceId = '',
+    this.mirrors = const [],
   });
 
   /// Truyện rỗng — dùng khi nguồn trả mục "đang đọc" thiếu thông tin truyện.
@@ -88,12 +105,50 @@ class Story {
     reviewScore: reviewScore == 0 ? other.reviewScore : reviewScore,
     bookmarkCount: bookmarkCount == 0 ? other.bookmarkCount : bookmarkCount,
     genres: genres.isEmpty ? other.genres : genres,
+    // Nguồn gốc cũng chỉ **vá chỗ trống**, đúng như mọi trường khác.
+    //
+    // Dữ liệu chi tiết tải từ backend không mang nguồn gốc (mapper không biết
+    // gì về chuyện gom nguồn), nên trang chi tiết gọi `full.fillGapsFrom(_story)`
+    // là bản đầy đủ có `sourceId` rỗng: giữ nguyên vế trái thì trang vừa tải
+    // xong là mất nguồn gốc lẫn danh sách nguồn trùng, dải chọn nguồn biến mất
+    // ngay trước mắt người dùng.
+    sourceId: sourceId.isEmpty ? other.sourceId : sourceId,
+    mirrors: mirrors.isEmpty ? other.mirrors : mirrors,
   );
 
   /// Ngày hiển thị trên thẻ. Mặc định ngày ra chương mới; khi "Mới đăng" ưu tiên
   /// ngày đăng (fallback về newChapAt).
   DateTime? tileDate({bool published = false}) =>
       published ? (publishedAt ?? newChapAt) : newChapAt;
+
+  /// Bản sao đã gắn nguồn gốc [sourceId] và danh sách [mirrors].
+  ///
+  /// Chỉ hai trường này đổi được — mọi trường khác là dữ liệu của backend, sửa
+  /// ở tầng gom là đang bịa. Không dùng `copyWith` đủ 20 tham số vì không chỗ
+  /// nào cần tới, mà cái gì sửa được thì sớm muộn cũng có người sửa.
+  Story withOrigin(String sourceId, {List<Story> mirrors = const []}) => Story(
+    id: id,
+    name: name,
+    slug: slug,
+    synopsis: synopsis,
+    author: author,
+    authorId: authorId,
+    uploader: uploader,
+    statusName: statusName,
+    latestIndex: latestIndex,
+    poster: poster,
+    newChapAt: newChapAt,
+    publishedAt: publishedAt,
+    chapterCount: chapterCount,
+    viewCount: viewCount,
+    wordCount: wordCount,
+    voteCount: voteCount,
+    reviewScore: reviewScore,
+    bookmarkCount: bookmarkCount,
+    genres: genres,
+    sourceId: sourceId,
+    mirrors: mirrors,
+  );
 
   // ----- Lưu gọn cho lịch sử đọc local (chỉ giữ trường cần render/mở lại) -----
 

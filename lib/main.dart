@@ -5,6 +5,7 @@ import 'pages/home_page.dart';
 import 'pages/reading_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/source_page.dart';
+import 'services/aggregate/source_api_pool.dart';
 import 'services/auth.dart';
 import 'services/epub/epub_download_service.dart';
 import 'services/epub/epub_paths.dart';
@@ -50,6 +51,10 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
   bool _ready = false;
   late final MeTruyenApi _api;
   late final AuthController _auth;
+
+  /// Facade của **mọi** nguồn: trang chủ và tìm kiếm gom truyện từ tất cả các
+  /// nguồn đang bật, không chỉ nguồn đang đăng nhập.
+  late final SourceApiPool _pool;
   int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển nguồn
 
   /// Sống ngoài RootShell (vốn bị dựng lại khi đổi nguồn) nên snackbar báo nguồn
@@ -88,6 +93,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
         localReadings: prefs.localReadings,
       );
       _auth = AuthController(api: _api, prefs: prefs);
+      _pool = SourceApiPool(prefs: prefs, primary: _api);
       EpubDownloadService.instance.configure(api: _api, prefs: prefs);
       SyncService.instance.configure(prefs: prefs);
       // Một lượt lúc mở app: đây là lúc dễ lệch nhất (máy khác đọc trong khi
@@ -105,6 +111,9 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
         // (cached_network_image) khoá theo URL nên tự lo, không cần đụng.
         PaintingBinding.instance.imageCache.clear();
         PaintingBinding.instance.imageCache.clearLiveImages();
+        // Facade chính vừa trỏ sang nguồn mới -> bỏ bản dựng riêng của nguồn
+        // đó trong kho, kẻo hai facade cùng nguồn chạy với hai phiên lệch nhau.
+        _pool.rebind(_api);
         _auth.reloadForSource();
         if (mounted) {
           setState(() => _epoch++);
@@ -129,6 +138,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
     // Chỉ dispose nếu bootstrap đã khởi tạo xong api/auth.
     if (_ready) {
       _auth.dispose();
+      _pool.dispose();
       _api.dispose();
     }
     super.dispose();
@@ -143,6 +153,7 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
         : RootShell(
             key: ValueKey(_epoch),
             api: _api,
+            pool: _pool,
             prefs: prefs,
             auth: _auth,
           );
@@ -191,11 +202,16 @@ class _PrefSplash extends StatelessWidget {
 /// Khung điều hướng chính với thanh dưới cùng.
 class RootShell extends StatefulWidget {
   final MeTruyenApi api;
+
+  /// Kho facade theo nguồn — các màn gom đa nguồn (Trang chủ, Tìm kiếm, Đang
+  /// đọc) đọc nguồn khác nguồn đang đăng nhập qua đây.
+  final SourceApiPool pool;
   final Prefs prefs;
   final AuthController auth;
   const RootShell({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     required this.auth,
   });
@@ -260,9 +276,10 @@ class _RootShellState extends State<RootShell> {
   ];
 
   Widget _pageAt(int i) => switch (i) {
-    0 => HomePage(api: widget.api, prefs: widget.prefs),
+    0 => HomePage(api: widget.api, pool: widget.pool, prefs: widget.prefs),
     1 => ReadingPage(
       api: widget.api,
+      pool: widget.pool,
       prefs: widget.prefs,
       auth: widget.auth,
       refreshTrigger: _readingRefresh,

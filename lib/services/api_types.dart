@@ -1,4 +1,5 @@
 import '../models/category.dart';
+import 'jwt.dart';
 
 /// Lỗi có thông điệp thân thiện để hiển thị cho người dùng.
 class ApiException implements Exception {
@@ -22,6 +23,32 @@ class Session {
     required this.refreshToken,
     required this.userId,
   });
+
+  /// Khoảng thời gian trước hạn mà đã coi là "sắp chết" và nên làm mới.
+  ///
+  /// Rộng tay: mở app rồi đọc một mạch nửa tiếng, làm mới đúng phút chót nghĩa
+  /// là token chết giữa chừng lúc đang lật chương.
+  static const _kRenewWindow = Duration(minutes: 10);
+
+  /// Thời điểm token hết hạn, đọc từ claim `exp` khi token là JWT (idToken
+  /// Firebase, JWT của luồng OAuth). `null` với token đục — không suy ra được,
+  /// phải chờ máy chủ từ chối mới biết.
+  ///
+  /// Là getter chứ không phải trường lưu trên đĩa: giá trị nằm sẵn trong chính
+  /// token, lưu thêm một bản chỉ tạo ra cơ hội cho hai bản lệch nhau.
+  DateTime? get expiresAt => jwtExpiry(token);
+
+  /// Token đã chắc chắn chết. `false` khi không đọc được hạn (token đục).
+  bool get isExpired {
+    final at = expiresAt;
+    return at != null && !DateTime.now().isBefore(at);
+  }
+
+  /// Đã tới lúc nên làm mới. `false` khi không đọc được hạn.
+  bool get needsRenew {
+    final at = expiresAt;
+    return at != null && DateTime.now().isAfter(at.subtract(_kRenewWindow));
+  }
 }
 
 /// Trạng thái hoàn thành (mỗi backend tự map sang tham số của nó).

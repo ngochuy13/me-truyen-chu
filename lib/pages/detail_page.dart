@@ -3,21 +3,29 @@ import 'package:flutter/material.dart';
 import '../models/chapter.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../widgets/related_stories.dart';
 import 'detail/detail_view.dart';
+import 'detail/mirror_source_bar.dart';
 import 'reader_page.dart';
 
 /// Trang chi tiết một truyện: thông tin đầy đủ + danh sách chương.
 class DetailPage extends StatefulWidget {
+  /// Facade của **nguồn mà truyện này thuộc về** — không nhất thiết là nguồn
+  /// đang đăng nhập (trang chủ gom mọi nguồn).
   final MeTruyenApi api;
+
+  /// Kho facade theo nguồn, để đổi sang đọc truyện ở nguồn khác.
+  final SourceApiPool pool;
   final Prefs prefs;
   final Story story;
 
   const DetailPage({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     required this.story,
   });
@@ -142,14 +150,48 @@ class _DetailPageState extends State<DetailPage> {
     ];
   }
 
+  /// Mở một truyện khác **cùng nguồn** (dải "Cùng tác giả" / "Cùng đăng bởi").
   void _openStory(Story story) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, story: story),
+        builder: (_) => DetailPage(
+          api: widget.api,
+          pool: widget.pool,
+          prefs: widget.prefs,
+          story: story.withOrigin(widget.api.source.id),
+        ),
       ),
     );
   }
+
+  /// Đọc đúng truyện này nhưng ở **nguồn khác**.
+  ///
+  /// `pushReplacement` chứ không `push`: đổi qua lại vài nguồn rồi bấm quay lại
+  /// mà phải bấm năm lần mới thoát được trang truyện là hỏng điều hướng.
+  void _openMirror(Story picked) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(
+          api: widget.pool.of(picked.sourceId),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          story: _withSiblings(picked),
+        ),
+      ),
+    );
+  }
+
+  /// Gắn lại danh sách nguồn cho bản [picked]: bản đang xem trở thành một
+  /// mirror, các mirror còn lại giữ nguyên. Không làm thì trang mới mất dải
+  /// chọn nguồn và người dùng kẹt luôn ở nguồn vừa chọn.
+  Story _withSiblings(Story picked) => picked.withOrigin(
+    picked.sourceId,
+    mirrors: [
+      _story.withOrigin(_story.sourceId),
+      for (final m in _story.mirrors)
+        if (m.sourceId != picked.sourceId) m,
+    ],
+  );
 
   void _openReader(String chapterId) {
     Navigator.of(context).push(
@@ -191,6 +233,7 @@ class _DetailPageState extends State<DetailPage> {
       chapterError: _chapterError,
       hasMoreChapters: _hasMoreChapters,
       relatedSections: _relatedSections(),
+      sourcePicker: MirrorSourceBar(story: _story, onPick: _openMirror),
       onRetryDetail: _loadDetail,
       onRetryChapters: _loadMoreChapters,
       onOpenReader: _openReader,

@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../../models/category.dart';
 import '../../models/story.dart';
+import '../../services/aggregate/multi_source_feed.dart';
 import '../../services/api_types.dart';
 import '../../services/source/source_capabilities.dart';
 import '../../theme/tokens.dart';
@@ -24,7 +24,8 @@ class HomeFeedView extends StatelessWidget {
   final ScrollController scrollController;
   final int columns;
   final SourceCapabilities can;
-  final ValueListenable<bool> sourceHealthy;
+  /// Lượt gom đang lấy truyện từ mấy nguồn, mấy nguồn hỏng.
+  final FeedScope scope;
   final List<Story> stories;
   final List<Category> categories;
   final StoryFilter filter;
@@ -48,7 +49,7 @@ class HomeFeedView extends StatelessWidget {
     required this.scrollController,
     required this.columns,
     required this.can,
-    required this.sourceHealthy,
+    required this.scope,
     required this.stories,
     required this.categories,
     required this.filter,
@@ -143,19 +144,16 @@ class HomeFeedView extends StatelessWidget {
             icon: const Icon(Icons.search_rounded),
             tooltip: 'Tìm truyện',
           ),
-        // Nguồn chết (đã thử hết host dự phòng) -> cảnh báo ngay trên app
-        // bar, bấm để thử lại — thay vì để người dùng tự đoán.
-        ValueListenableBuilder<bool>(
-          valueListenable: sourceHealthy,
-          builder: (context, healthy, _) {
-            if (healthy) return const SizedBox.shrink();
-            return IconButton(
-              tooltip: 'Nguồn này có vẻ đang lỗi — bấm để thử lại',
-              onPressed: onRefresh,
-              icon: Icon(Icons.cloud_off_rounded, color: context.palette.warn),
-            );
-          },
-        ),
+        // Có nguồn chết (đã thử hết host dự phòng, hoặc quá hạn chờ) -> cảnh
+        // báo ngay trên app bar, bấm để thử lại — thay vì để người dùng tự đoán
+        // vì sao danh sách mỏng đi.
+        if (scope.degraded)
+          IconButton(
+            tooltip:
+                '${scope.failed}/${scope.total} nguồn đang lỗi — bấm để thử lại',
+            onPressed: onRefresh,
+            icon: Icon(Icons.cloud_off_rounded, color: context.palette.warn),
+          ),
         IconButton(
           onPressed: onRefresh,
           icon: const Icon(Icons.refresh_rounded),
@@ -202,6 +200,7 @@ class HomeFeedView extends StatelessWidget {
       children: [
         // Tiêu đề chạy theo kiểu sắp xếp -> nhìn là biết danh sách đang là gì.
         SectionHeader(title: filter.sort.label),
+        _scopeLine(),
         if (can.statusFilter) ...[
           PillBar(
             children: [
@@ -231,6 +230,39 @@ class HomeFeedView extends StatelessWidget {
       ],
     );
   }
+
+  /// Dòng "gom từ N nguồn".
+  ///
+  /// Trang chủ trộn truyện của hàng chục site; không nói ra thì người dùng
+  /// tưởng app chỉ đọc mỗi nguồn đang đăng nhập, và mỗi lần vài site chết lại
+  /// tưởng app hỏng. Đây cũng là chỗ giải thích khi bộ lọc làm rụng bớt nguồn
+  /// (nguồn không hiểu bộ lọc bị loại khỏi lượt gom).
+  Widget _scopeLine() => Builder(
+    builder: (context) {
+      final palette = context.palette;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(
+          children: [
+            Icon(Icons.layers_outlined, size: 13, color: palette.textFaint),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                scope.degraded
+                    ? 'Gom từ ${scope.live}/${scope.total} nguồn · ${scope.failed} nguồn đang lỗi'
+                    : 'Gom từ ${scope.total} nguồn',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: palette.textFaint),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 
   /// Danh sách: 1 cột -> thẻ ngang; nhiều cột -> lưới thẻ dọc (desktop).
   Widget _storySliver(List<Story> books, int col) {

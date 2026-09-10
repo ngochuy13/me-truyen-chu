@@ -44,6 +44,35 @@ class SourceCapabilities {
     this.sorts = SortOption.values,
   });
 
+  /// Khả năng **gộp** của một nhóm nguồn: làm được ở *ít nhất một* nguồn thì
+  /// coi như cả nhóm làm được.
+  ///
+  /// Dùng cho các màn gom đa nguồn (Trang chủ, Tìm kiếm): điều khiển lọc phải
+  /// hiện khi có nguồn nào đó hiểu nó, còn nguồn không hiểu thì `SourceFilterResolver`
+  /// tự loại khỏi lượt gom. Lấy giao thay vì hợp thì gần như mọi bộ lọc biến
+  /// mất, vì chỉ cần một nguồn cào HTML nghèo nàn là đủ kéo cả nhóm xuống.
+  factory SourceCapabilities.union(Iterable<SourceCapabilities> all) {
+    final list = all.toList();
+    if (list.isEmpty) return const SourceCapabilities();
+    bool any(bool Function(SourceCapabilities c) pick) => list.any(pick);
+    final sorts = {for (final c in list) ...c.sorts};
+    return SourceCapabilities(
+      register: any((c) => c.register),
+      search: any((c) => c.search),
+      ranking: any((c) => c.ranking),
+      statusFilter: any((c) => c.statusFilter),
+      categoryFilter: any((c) => c.categoryFilter),
+      genderFilter: any((c) => c.genderFilter),
+      readingSync: any((c) => c.readingSync),
+      // Giữ thứ tự khai trong enum, không phải thứ tự gặp: menu sắp xếp phải
+      // đứng yên khi người dùng bật/tắt nguồn.
+      sorts: [
+        for (final s in SortOption.values)
+          if (sorts.contains(s)) s,
+      ],
+    );
+  }
+
   /// Màn Danh sách có điều khiển lọc nào để hiện không.
   bool get hasAnyFilter =>
       statusFilter || categoryFilter || genderFilter || sorts.length > 1;

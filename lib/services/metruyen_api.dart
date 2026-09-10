@@ -102,6 +102,10 @@ class MeTruyenApi {
     _impl.onSessionRefreshed = cb;
   }
 
+  /// Chủ động làm mới token trước khi nó chết, thay vì đợi ăn 401 giữa chừng.
+  /// `false` = nguồn này không gia hạn được — chỉ còn nước đăng nhập lại.
+  Future<bool> refreshSession() => _impl.refreshExpiredToken();
+
   void restoreSession({
     required String token,
     required String refreshToken,

@@ -29,6 +29,9 @@ class DetailView extends StatelessWidget {
   final bool hasMoreChapters;
   final List<Widget> relatedSections;
 
+  /// Dải chọn nguồn khi truyện có mặt ở nhiều nguồn — tự ẩn khi chỉ có một.
+  final Widget sourcePicker;
+
   final VoidCallback onRetryDetail;
   final VoidCallback onRetryChapters;
   final void Function(String chapterId) onOpenReader;
@@ -46,6 +49,7 @@ class DetailView extends StatelessWidget {
     required this.chapterError,
     required this.hasMoreChapters,
     required this.relatedSections,
+    required this.sourcePicker,
     required this.onRetryDetail,
     required this.onRetryChapters,
     required this.onOpenReader,
@@ -73,6 +77,7 @@ class DetailView extends StatelessWidget {
             SliverToBoxAdapter(
               child: StatsRow(story: story, loading: loadingDetail),
             ),
+            SliverToBoxAdapter(child: sourcePicker),
             if (detailError != null)
               SliverToBoxAdapter(
                 child: DetailErrorBanner(
@@ -122,6 +127,7 @@ class DetailView extends StatelessWidget {
               children: [
                 RepaintBoundary(child: LeftHeader(story: story)),
                 StatsRow(story: story, loading: loadingDetail),
+                sourcePicker,
                 if (detailError != null)
                   DetailErrorBanner(
                     message: detailError!,

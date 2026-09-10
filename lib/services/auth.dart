@@ -22,10 +22,19 @@ class AuthController extends ChangeNotifier {
 
   AppUser? _user;
   bool _busy = false;
+  bool _expired = false;
 
   AppUser? get user => _user;
   bool get isLoggedIn => _user != null;
   bool get isBusy => _busy;
+
+  /// Phiên vừa **chết vì hết hạn** (khác với chưa bao giờ đăng nhập, và khác
+  /// với người dùng tự bấm đăng xuất).
+  ///
+  /// Màn Tài khoản đọc cờ này để nói thẳng "phiên đã hết hạn, đăng nhập lại".
+  /// Trước đây token chết là bị xoá lặng lẽ: người dùng chỉ thấy mình bỗng dưng
+  /// đăng xuất, không lời giải thích — và tưởng app hỏng.
+  bool get sessionExpired => _expired;
 
   /// Còn token đã lưu nhưng chưa lấy được hồ sơ (mạng hỏng lúc mở app) —
   /// gọi lại [restore] khi người dùng vào màn cần đăng nhập là xong.
@@ -42,6 +51,19 @@ class AuthController extends ChangeNotifier {
       refreshToken: s.refreshToken,
       userId: s.userId,
     );
+    // Làm mới **trước** khi gọi máy chủ, thay vì đợi ăn 401 giữa chừng.
+    //
+    // Đây là chỗ hay chết nhất trên điện thoại: iOS kill app nền liên tục nên
+    // mỗi lần mở lại là một lần khôi phục phiên, và token sống một giờ thì lần
+    // nào cũng rơi đúng vào cửa sổ hết hạn. Máy để bàn giữ app trong RAM cả
+    // ngày nên gần như không đi qua đường này — cùng một token, mà cảm giác là
+    // "trên iPhone mau hết hạn hơn hẳn".
+    if (s.needsRenew && !await api.refreshSession() && s.isExpired) {
+      // Hết hạn thật mà nguồn không gia hạn được (Sanctum, JWT của OAuth):
+      // gọi tiếp chỉ tốn một request chắc chắn 401.
+      await _markExpired();
+      return;
+    }
     try {
       _user = await api.fetchAccount();
       // Đồng bộ "Đang đọc" của nguồn này từ máy chủ về kho cục bộ chung.
@@ -53,7 +75,7 @@ class AuthController extends ChangeNotifier {
       // chờ mà cũng xoá thì người dùng bị đăng xuất oan, phải gõ lại mật khẩu
       // dù token vẫn còn dùng tốt.
       if (e.statusCode == 401) {
-        await logout();
+        await _markExpired();
         return;
       }
       notifyListeners();
@@ -64,6 +86,7 @@ class AuthController extends ChangeNotifier {
   /// của nguồn mới (nếu có).
   Future<void> reloadForSource() async {
     _user = null;
+    _expired = false; // cờ thuộc về nguồn cũ
     notifyListeners();
     await restore();
   }
@@ -86,6 +109,7 @@ class AuthController extends ChangeNotifier {
       final user = await api.fetchAccount();
       api.userId = user.id;
       _user = user;
+      _expired = false;
       await prefs.saveSession(
         api.source,
         Session(token: token, refreshToken: '', userId: user.id),
@@ -104,6 +128,7 @@ class AuthController extends ChangeNotifier {
       final user = await api.fetchAccount();
       api.userId = user.id;
       _user = user;
+      _expired = false;
       await prefs.saveSession(
         api.source,
         Session(
@@ -120,12 +145,28 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await _clearSession();
+    _expired = false; // tự bấm đăng xuất thì không phải "hết hạn"
+    notifyListeners();
+  }
+
+  /// Phiên chết thật: máy chủ từ chối token, hoặc JWT đã quá hạn mà nguồn không
+  /// gia hạn được.
+  ///
+  /// Vẫn xoá token (giữ lại cũng vô dụng) nhưng **giữ lý do** trong
+  /// [sessionExpired] để màn Tài khoản nói được vì sao, kèm nút đăng nhập lại.
+  Future<void> _markExpired() async {
+    await _clearSession();
+    _expired = true;
+    notifyListeners();
+  }
+
+  Future<void> _clearSession() async {
     api.authToken = null;
     api.refreshToken = null;
     api.userId = null;
     _user = null;
     await prefs.clearSession(api.source);
-    notifyListeners();
   }
 
   void _setBusy(bool v) {

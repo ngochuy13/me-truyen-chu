@@ -2,90 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:metruyen_moi/models/app_user.dart';
-import 'package:metruyen_moi/models/category.dart';
-import 'package:metruyen_moi/models/chapter.dart';
-import 'package:metruyen_moi/models/chapter_content.dart';
-import 'package:metruyen_moi/models/reading.dart';
-import 'package:metruyen_moi/models/story.dart';
 import 'package:metruyen_moi/services/auth.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
-import 'package:metruyen_moi/services/novel_backend.dart';
 import 'package:metruyen_moi/services/prefs.dart';
 
-/// Backend giả: chỉ quan tâm `fetchAccount` trả gì.
-class _FakeBackend extends NovelBackend {
-  _FakeBackend(this.onAccount);
-
-  final Future<AppUser> Function() onAccount;
-
-  @override
-  Future<AppUser> fetchAccount() => onAccount();
-
-  @override
-  void restoreSession({
-    required String token,
-    required String refreshToken,
-    required String userId,
-  }) {
-    authToken = token;
-    this.refreshToken = refreshToken;
-    this.userId = userId;
-  }
-
-  @override
-  void dispose() {}
-
-  @override
-  Future<List<Story>> fetchStories({
-    required StoryFilter filter,
-    int page = 1,
-  }) => throw UnimplementedError();
-  @override
-  Future<List<Story>> searchStories(String keyword, {int page = 1}) =>
-      throw UnimplementedError();
-  @override
-  Future<List<Story>> fetchRanking({
-    required LeaderboardType type,
-    int page = 1,
-  }) => throw UnimplementedError();
-  @override
-  Future<Story> fetchStoryDetail(String id) => throw UnimplementedError();
-  @override
-  Future<List<Category>> fetchCategories() => throw UnimplementedError();
-  @override
-  Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) =>
-      throw UnimplementedError();
-  @override
-  Future<List<ChapterNavItem>> fetchChapterSelectList(String bookId) =>
-      throw UnimplementedError();
-  @override
-  Future<ChapterContent> fetchChapterContent(String id) =>
-      throw UnimplementedError();
-  @override
-  Future<void> login(String email, String password) =>
-      throw UnimplementedError();
-  @override
-  Future<void> register(String email, String password) =>
-      throw UnimplementedError();
-  @override
-  Future<void> trackReading(String b, String c, int i) =>
-      throw UnimplementedError();
-  @override
-  Future<List<Reading>> fetchReadings({int page = 1}) =>
-      throw UnimplementedError();
-  @override
-  Future<Reading?> fetchBookProgress(String bookId) =>
-      throw UnimplementedError();
-}
+import 'support/fake_backend.dart';
 
 NovelSource _sourceThatAnswers(Future<AppUser> Function() onAccount) =>
-    NovelSource(
-      id: 'test-src',
-      label: 'Test',
-      host: 'test',
-      description: '',
-      build: () => _FakeBackend(onAccount),
-    );
+    fakeSource(id: 'test-src', build: () => FakeBackend(onAccount: onAccount));
 
 const _saved = Session(token: 'tok', refreshToken: 'ref', userId: 'uid');
 const _user = AppUser(

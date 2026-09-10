@@ -56,9 +56,6 @@ mixin SourceHttp on NovelBackend {
   /// Bóc envelope của nguồn -> phần dữ liệu, hoặc ném [ApiException].
   Future<dynamic> unwrap(http.Response res);
 
-  /// Cho nguồn cơ hội làm mới token rồi thử lại **một lần** khi gặp 401.
-  Future<bool> refreshExpiredToken() async => false;
-
   Future<dynamic> get(
     String path,
     Map<String, dynamic> query, {

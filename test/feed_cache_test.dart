@@ -56,6 +56,27 @@ void main() {
     expect(got.stories[0].newChapAt, DateTime(2026, 1, 1));
   });
 
+  test('nguồn gốc + các nguồn trùng sống sót qua cache', () async {
+    // Mở lại app mà mất nguồn gốc thì mọi thẻ mở nhầm sang nguồn đang đăng
+    // nhập, và huy hiệu "N nguồn" biến mất.
+    final merged = _story('1').withOrigin(
+      'nguon-a',
+      mirrors: [_story('9').withOrigin('nguon-b')],
+    );
+
+    await FeedCache.instance.write('all-2-x', const StoryFilter(), [
+      merged,
+    ], const []);
+    final back = await FeedCache.instance.read('all-2-x', const StoryFilter());
+
+    expect(back, isNotNull);
+    final story = back!.stories.single;
+    expect(story.sourceId, 'nguon-a');
+    expect(story.sourceCount, 2);
+    expect(story.mirrors.single.sourceId, 'nguon-b');
+    expect(story.mirrors.single.id, '9');
+  });
+
   test('bộ lọc khác nhau -> cache riêng không đụng nhau', () async {
     final cache = FeedCache.instance;
     final a = StoryFilter(status: StatusFilter.completed);

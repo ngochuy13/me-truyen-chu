@@ -30,15 +30,51 @@ class AccountSection extends StatelessWidget {
         const SectionTitle('Tài khoản'),
         if (auth.isLoggedIn)
           _Profile(auth: auth)
-        else
+        else ...[
+          if (auth.sessionExpired) const _ExpiredNotice(),
           LoginForm(
             auth: auth,
             canRegister: api.can.register,
             googleAuth: api.source.googleAuth,
           ),
+        ],
       ],
     ),
   );
+}
+
+/// Phiên vừa hết hạn — nói thẳng lý do thay vì để biểu mẫu đăng nhập tự hiện
+/// ra như thể chưa từng đăng nhập.
+///
+/// Token của phần lớn nguồn không gia hạn được (Laravel Sanctum, JWT của luồng
+/// OAuth): hết hạn là phải gõ lại mật khẩu, không có cách nào khác. Việc app
+/// làm được là **nói ra** điều đó.
+class _ExpiredNotice extends StatelessWidget {
+  const _ExpiredNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.normal),
+      child: GlassCard(
+        padding: AppSpace.rowPadding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.timer_off_outlined, size: 18, color: palette.warn),
+            const SizedBox(width: AppSpace.normal),
+            Expanded(
+              child: Text(
+                'Phiên đăng nhập đã hết hạn. Đăng nhập lại để đồng bộ tiến độ đọc.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Đã đăng nhập: header hồ sơ + các thông số + nút đăng xuất.

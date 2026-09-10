@@ -41,6 +41,17 @@ abstract class NovelBackend {
 
   bool get isAuthenticated => authToken != null && userId != null;
 
+  /// Làm mới token đã (sắp) hết hạn bằng [refreshToken]. `true` = đã có token
+  /// mới và đã báo qua [onSessionRefreshed].
+  ///
+  /// Mặc định `false` vì **đa số nguồn không gia hạn được**: token Laravel
+  /// Sanctum và JWT của luồng OAuth phát ra là xong, hết hạn thì chỉ còn nước
+  /// đăng nhập lại. Nguồn nào có đường gia hạn (Firebase) thì ghi đè.
+  ///
+  /// Khai ở đây chứ không ở `SourceHttp`: cả lớp HTTP (thử lại khi gặp 401) lẫn
+  /// facade (làm mới chủ động lúc mở app) đều cần gọi.
+  Future<bool> refreshExpiredToken() async => false;
+
   // -------- Truyện --------
   Future<List<Story>> fetchStories({required StoryFilter filter, int page = 1});
   Future<List<Story>> searchStories(String keyword, {int page = 1});

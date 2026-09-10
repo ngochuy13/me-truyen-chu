@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:metruyen_moi/services/aggregate/source_api_pool.dart';
 import 'package:metruyen_moi/pages/reading_page.dart';
 import 'package:metruyen_moi/services/auth.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
@@ -34,6 +35,7 @@ Future<Prefs> _pump(WidgetTester tester) async {
     MaterialApp(
       home: ReadingPage(
         api: api,
+        pool: SourceApiPool(prefs: prefs, primary: api),
         prefs: prefs,
         auth: AuthController(api: api, prefs: prefs),
       ),

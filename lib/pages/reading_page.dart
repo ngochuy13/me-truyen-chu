@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/reading.dart';
 import '../services/auth.dart';
 import '../services/local_readings.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/metruyen_api.dart';
 import '../services/new_chapters.dart';
 import '../services/prefs.dart';
@@ -24,6 +25,10 @@ import 'reading/reading_row_actions.dart';
 /// kèm tiến độ (chương đang đọc / tổng số chương). Cần đăng nhập.
 class ReadingPage extends StatefulWidget {
   final MeTruyenApi api;
+
+  /// Kho facade theo nguồn — danh sách "Đang đọc" gom mọi nguồn nên hầu hết
+  /// các mục cần đọc bằng facade khác nguồn đang đăng nhập.
+  final SourceApiPool pool;
   final Prefs prefs;
   final AuthController auth;
 
@@ -33,6 +38,7 @@ class ReadingPage extends StatefulWidget {
   const ReadingPage({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     required this.auth,
     this.refreshTrigger,
@@ -52,11 +58,6 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
     store: widget.prefs.localReadings,
     probe: _probeLatest,
   );
-
-  /// Facade mượn theo nguồn cho lượt soát, dùng lại giữa các truyện cùng nguồn
-  /// và thả ra khi rời màn — dựng một facade cho mỗi truyện là dựng 20 client
-  /// HTTP cho một lượt.
-  final Map<String, MeTruyenApi> _probeApis = {};
 
   /// Có đang mở nhóm "Đang ẩn" ra xem không.
   bool _showHidden = false;
@@ -123,9 +124,6 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
 
   @override
   void dispose() {
-    for (final api in _probeApis.values) {
-      if (api != widget.api) api.dispose();
-    }
     appRouteObserver.unsubscribe(this);
     widget.refreshTrigger?.removeListener(_onRefreshTriggered);
     widget.prefs.localReadings.removeListener(_onReadingsChanged);
@@ -159,13 +157,7 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
   /// Hỏi tổng số chương hiện tại của một truyện. Nuốt lỗi thành `0` = không
   /// biết: một site chết không được phép làm hỏng cả lượt soát.
   Future<int> _probeLatest(String sourceId, String bookId) async {
-    final api = _probeApis.putIfAbsent(
-      sourceId,
-      () => sourceId == widget.api.source.id
-          ? widget.api
-          : _apiForSource(sourceId),
-    );
-    final story = await api.fetchStoryDetail(bookId);
+    final story = await widget.pool.of(sourceId).fetchStoryDetail(bookId);
     return story.latestIndex;
   }
 
@@ -204,16 +196,20 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
   /// từ nguồn khác với nguồn đang chọn được mở bằng một facade riêng của đúng
   /// nguồn đó (không cần đổi nguồn trên app), rồi giải phóng sau khi đóng trang.
   Future<void> _open(BuildContext context, Reading reading) async {
-    final api = reading.source == widget.api.source.id
-        ? widget.api
-        : _apiForSource(reading.source);
+    final api = widget.pool.of(reading.source);
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            DetailPage(api: api, prefs: widget.prefs, story: reading.book),
+            DetailPage(
+              api: api,
+              pool: widget.pool,
+              prefs: widget.prefs,
+              // Bản ghi cục bộ giữ id nguồn tách rời truyện — gắn lại để trang
+              // chi tiết mở đúng nguồn và biết mình đang ở đâu.
+              story: reading.book.withOrigin(reading.source),
+            ),
       ),
     );
-    if (api != widget.api) api.dispose();
     // Mở truyện ra là đã nhìn thấy chỗ mới — tắt huy hiệu ngay, không đợi đọc
     // xong chương. Huy hiệu đỏ mãi sau khi đã xem thì lần sau không ai tin nó.
     if (reading.freshChapters > 0) {
@@ -312,25 +308,6 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
       case ReadingRowAction.delete:
         await _delete(reading);
     }
-  }
-
-  /// Facade tạm cho một nguồn cụ thể, khôi phục phiên đã lưu (nếu có) để đọc
-  /// truyện lạ nguồn vẫn ghi nhận "Đang đọc" lên đúng máy chủ của nguồn đó.
-  MeTruyenApi _apiForSource(String sourceId) {
-    final source = SourceRegistry.byId(sourceId);
-    final api = MeTruyenApi(
-      source: source,
-      localReadings: widget.prefs.localReadings,
-    );
-    final s = widget.prefs.session(source);
-    if (s != null) {
-      api.restoreSession(
-        token: s.token,
-        refreshToken: s.refreshToken,
-        userId: s.userId,
-      );
-    }
-    return api;
   }
 
   @override

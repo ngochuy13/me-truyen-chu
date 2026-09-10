@@ -5,11 +5,19 @@ import '../services/prefs.dart';
 import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
-import '../widgets/glass_card.dart';
+import '../utils/vietnamese.dart';
+import 'source/source_explainer.dart';
+import 'source/source_tile.dart';
 import '../widgets/status_views.dart';
 
-/// Tab "Nguồn truyện": chọn nguồn truyện — liệt kê thẳng từ `SourceRegistry`,
-/// thêm nguồn mới là tự hiện ở đây.
+/// Tab "Nguồn truyện" — liệt kê thẳng từ `SourceRegistry`, thêm nguồn mới là
+/// tự hiện ở đây. Màn này làm **hai việc tách bạch**:
+///
+/// * **Chọn nguồn** (nút tròn): chỉ quyết định *đăng nhập bằng tài khoản của
+///   nguồn nào*. Trang chủ không phụ thuộc lựa chọn này nữa — nó gom truyện của
+///   mọi nguồn đang bật.
+/// * **Bật / tắt nguồn** (nút công tắc): nguồn tắt thì không góp truyện vào
+///   trang chủ lẫn tìm kiếm nữa. Đây mới là thứ đổi nội dung người dùng thấy.
 class SourcePage extends StatefulWidget {
   final MeTruyenApi api;
   final Prefs prefs;
@@ -23,15 +31,15 @@ class _SourcePageState extends State<SourcePage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  /// Đang xem cả nguồn đã giấu (để hiện lại) hay không.
+  /// Đang xem cả nguồn đã tắt (để bật lại) hay không.
   bool _showHidden = false;
 
   @override
   void initState() {
     super.initState();
-    // Danh sách đã giấu đọc thẳng từ [Prefs] mỗi lần dựng (không giữ bản sao),
-    // nhưng phải có ai đó gọi dựng lại: một lượt đồng bộ chạy nền có thể giấu
-    // hoặc hiện nguồn ngay lúc màn đang mở.
+    // Danh sách đã tắt đọc thẳng từ [Prefs] mỗi lần dựng (không giữ bản sao),
+    // nhưng phải có ai đó gọi dựng lại: một lượt đồng bộ chạy nền có thể tắt
+    // hoặc bật nguồn ngay lúc màn đang mở.
     SyncService.instance.status.addListener(_onSync);
   }
 
@@ -53,14 +61,14 @@ class _SourcePageState extends State<SourcePage> {
     ); // kích hoạt dựng lại toàn app + khôi phục phiên mới
   }
 
-  /// Nguồn **đang dùng** không bao giờ tính là đã giấu: file sao lưu từ máy
-  /// khác có thể giấu đúng nguồn máy này đang chạy, giấu nốt nó khỏi danh sách
-  /// thì không còn dòng nào sáng lên để biết mình đang ở nguồn nào.
+  /// Nguồn **đang đăng nhập** không bao giờ tính là đã tắt: file sao lưu từ máy
+  /// khác có thể tắt đúng nguồn máy này đang dùng, tắt nốt nó khỏi danh sách
+  /// thì không còn dòng nào sáng lên để biết mình đang đăng nhập ở đâu.
   bool _isHidden(NovelSource s) =>
       s.id != widget.api.source.id && widget.prefs.hiddenSources.contains(s.id);
 
-  /// Giấu / hiện lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm nút mắt
-  /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
+  /// Tắt / bật lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm công tắc thì
+  /// lấy lại được ngay, không phải đi tìm trong danh sách đã tắt.
   Future<void> _setHidden(NovelSource s, bool hidden) async {
     final changed = await widget.prefs.setSourceHidden(s.id, hidden);
     if (!changed || !mounted) return;
@@ -70,7 +78,9 @@ class _SourcePageState extends State<SourcePage> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            hidden ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.',
+            hidden
+                ? 'Đã tắt ${s.label} — trang chủ không lấy truyện ở đây nữa.'
+                : 'Đã bật lại ${s.label}.',
           ),
           action: SnackBarAction(
             label: 'Hoàn tác',
@@ -80,21 +90,23 @@ class _SourcePageState extends State<SourcePage> {
       );
   }
 
-  /// Lọc nhanh theo tên/host/mô tả — danh sách ~40 nguồn nên gõ 2-3 ký tự
-  /// là tìm thấy, khỏi cuộn. Bỏ dấu chưa áp dụng: gõ "nguon tieng anh" vẫn
-  /// không khớp "Tiếng Anh" — chấp nhận vì nguồn hiếm khi đặt tên vậy.
+  /// Lọc nhanh theo tên/host/mô tả — danh sách ~40 nguồn nên gõ 2-3 ký tự là
+  /// tìm thấy, khỏi cuộn. So khớp **không dấu**: gõ "truyen dich" vẫn ra
+  /// "Truyện Dịch", vì không ai gõ dấu khi đang tìm nhanh.
   bool _matches(NovelSource s) {
     if (_query.isEmpty) return true;
-    final q = _query.toLowerCase();
-    return s.label.toLowerCase().contains(q) ||
-        s.host.toLowerCase().contains(q) ||
-        s.description.toLowerCase().contains(q);
+    final q = foldForMatch(_query);
+    if (q.isEmpty) return true;
+    return foldForMatch(s.label).contains(q) ||
+        foldForMatch(s.host).contains(q) ||
+        foldForMatch(s.description).contains(q);
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final hiddenCount = SourceRegistry.all.where(_isHidden).length;
+    final activeCount = SourceRegistry.all.length - hiddenCount;
     final sources = [
       for (final s in SourceRegistry.all)
         if (_matches(s) && (_showHidden || !_isHidden(s))) s,
@@ -106,6 +118,7 @@ class _SourcePageState extends State<SourcePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            SourceExplainer(activeCount: activeCount),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.loose,
@@ -144,14 +157,14 @@ class _SourcePageState extends State<SourcePage> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.visibility_off_outlined,
+                      Icons.toggle_off_outlined,
                       size: 16,
                       color: palette.textFaint,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Đang ẩn $hiddenCount nguồn',
+                        'Đang tắt $hiddenCount nguồn',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
@@ -171,14 +184,14 @@ class _SourcePageState extends State<SourcePage> {
                       icon: Icons.filter_alt_off_outlined,
                       message: 'Không có nguồn nào khớp.',
                       hint: hiddenCount > 0 && !_showHidden
-                          ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
+                          ? 'Còn $hiddenCount nguồn đang tắt — xem cả nhóm đó để tìm tiếp.'
                           : 'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
                       action: hiddenCount > 0 && !_showHidden
                           ? FilledButton.tonalIcon(
                               onPressed: () =>
                                   setState(() => _showHidden = true),
-                              icon: const Icon(Icons.visibility_outlined),
-                              label: const Text('Xem nguồn đã ẩn'),
+                              icon: const Icon(Icons.toggle_on_outlined),
+                              label: const Text('Xem nguồn đã tắt'),
                             )
                           : TextButton(
                               onPressed: () {
@@ -197,13 +210,13 @@ class _SourcePageState extends State<SourcePage> {
                       ),
                       children: [
                         for (var i = 0; i < sources.length; i++) ...[
-                          _SourceTile(
+                          SourceTile(
                             source: sources[i],
                             selected: sources[i] == widget.api.source,
                             hidden: _isHidden(sources[i]),
                             onTap: () => _switchSource(sources[i]),
-                            // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
-                            // hết đường quay lại đổi nguồn khác.
+                            // Nguồn đang đăng nhập không có công tắc: tắt nó
+                            // xong là hết đường quay lại đổi nguồn khác.
                             onToggleHidden:
                                 sources[i].id == widget.api.source.id
                                 ? null
@@ -220,160 +233,6 @@ class _SourcePageState extends State<SourcePage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SourceTile extends StatelessWidget {
-  final NovelSource source;
-  final bool selected;
-
-  /// Đang bị giấu — chỉ hiện khi người dùng bấm "Xem", để hiện lại.
-  final bool hidden;
-  final VoidCallback onTap;
-
-  /// `null` = không cho giấu (nguồn đang dùng).
-  final VoidCallback? onToggleHidden;
-  const _SourceTile({
-    required this.source,
-    required this.selected,
-    required this.hidden,
-    required this.onTap,
-    required this.onToggleHidden,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final theme = Theme.of(context);
-    final caps = source.capabilities;
-    return Opacity(
-      // Nguồn đã giấu vẫn đọc được nhưng phải nhìn ra ngay là khác nhóm.
-      opacity: hidden ? 0.6 : 1,
-      child: GlassCard(
-        style: selected ? GlassCardStyle.hero : GlassCardStyle.card,
-        padding: AppSpace.rowPadding,
-        // Đã giấu thì chọn thẳng cũng vô nghĩa — hiện lại trước đã, nút mắt
-        // ngay bên phải.
-        onTap: selected || hidden ? null : onTap,
-        child: Row(
-          children: [
-            Icon(
-              hidden
-                  ? Icons.visibility_off_outlined
-                  : selected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              color: selected ? palette.accentOnSurface : palette.textFaint,
-              size: 20,
-            ),
-            const SizedBox(width: AppSpace.normal + 4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          source.label,
-                          style: theme.textTheme.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      ..._badges(context, caps),
-                    ],
-                  ),
-                  if (source.description.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        source.description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  Text(
-                    hidden ? 'Đã ẩn · ${source.host}' : source.host,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.textFaint,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            if (onToggleHidden != null) ...[
-              const SizedBox(width: AppSpace.tight),
-              IconButton(
-                tooltip: hidden
-                    ? 'Hiện lại nguồn này'
-                    : 'Ẩn nguồn này khỏi danh sách',
-                icon: Icon(
-                  hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
-                ),
-                color: palette.textFaint,
-                visualDensity: VisualDensity.compact,
-                onPressed: onToggleHidden,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Badge khả năng — chỉ hiện thứ **đáng nói** với người dùng:
-  /// đồng bộ tiến độ (hay ngược lại: chỉ lưu máy), và đăng nhập Google.
-  /// Icon-only nên mỗi badge kèm [Semantics] để screen-reader đọc đúng.
-  List<Widget> _badges(BuildContext context, SourceCapabilities caps) {
-    return [
-      Semantics(
-        label: caps.readingSync
-            ? 'Đồng bộ tiến độ đọc'
-            : 'Chỉ lưu tiến độ trên máy này',
-        child: _badge(
-          context,
-          caps.readingSync
-              ? Icons.cloud_done_outlined
-              : Icons.cloud_off_outlined,
-          tooltip: caps.readingSync
-              ? 'Đồng bộ tiến độ đọc'
-              : 'Chỉ lưu tiến độ trên máy này',
-        ),
-      ),
-      if (source.googleAuth != null)
-        Semantics(
-          label: 'Có đăng nhập Google',
-          child: _badge(
-            context,
-            Icons.login_rounded,
-            tooltip: 'Có đăng nhập Google',
-          ),
-        ),
-    ];
-  }
-
-  Widget _badge(
-    BuildContext context,
-    IconData icon, {
-    required String tooltip,
-  }) {
-    final palette = context.palette;
-    return Padding(
-      padding: const EdgeInsets.only(left: 6),
-      child: Tooltip(
-        message: tooltip,
-        child: Icon(icon, size: 14, color: palette.textFaint),
       ),
     );
   }

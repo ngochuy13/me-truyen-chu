@@ -6,8 +6,8 @@ import 'package:metruyen_moi/pages/source_page.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
 import 'package:metruyen_moi/services/prefs.dart';
 
-const _hideTip = 'Ẩn nguồn này khỏi danh sách';
-const _showTip = 'Hiện lại nguồn này';
+const _hideTip = 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm';
+const _showTip = 'Bật lại — lấy truyện từ nguồn này';
 
 /// Dựng tab Nguồn với prefs trắng, đang ở nguồn mặc định.
 Future<Prefs> _pump(WidgetTester tester) async {
@@ -71,7 +71,7 @@ void main() {
     await tester.tap(find.byTooltip(_hideTip));
     await tester.pumpAndSettle();
 
-    expect(find.text('Đang ẩn 1 nguồn'), findsOneWidget);
+    expect(find.text('Đang tắt 1 nguồn'), findsOneWidget);
     await tester.tap(find.text('Xem'));
     await tester.pumpAndSettle();
 
@@ -80,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(prefs.hiddenSources, isEmpty);
-    expect(find.text('Đang ẩn 1 nguồn'), findsNothing);
+    expect(find.text('Đang tắt 1 nguồn'), findsNothing);
   });
 
   testWidgets('nguồn đã ẩn từ lần mở trước không hiện lại ở lần mở sau', (
@@ -98,6 +98,6 @@ void main() {
 
     await _filter(tester, other.host);
     expect(find.text(other.label), findsNothing);
-    expect(find.text('Xem nguồn đã ẩn'), findsOneWidget);
+    expect(find.text('Xem nguồn đã tắt'), findsOneWidget);
   });
 }

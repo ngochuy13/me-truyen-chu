@@ -45,6 +45,24 @@ class FeedCache {
   static String _safe(String s) =>
       s.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
 
+  /// Khoá cache cho lượt gom **đa nguồn** của trang chủ, thay cho id một nguồn.
+  ///
+  /// Phụ thuộc đúng tập nguồn đang bật: bật/tắt một nguồn là đổi hẳn nội dung
+  /// trang chủ, mà cache cũ vẫn còn hạn thì người dùng tắt nguồn xong vẫn thấy
+  /// truyện của nó thêm mười phút nữa.
+  ///
+  /// Băm bằng FNV-1a viết tay chứ không dùng `Object.hashAll`: khoá này thành
+  /// **tên file trên đĩa**, phải cho ra cùng một giá trị ở mọi phiên bản Dart,
+  /// không thì mỗi lần nâng SDK là toàn bộ cache thành rác không ai dọn.
+  static String scopeKey(Iterable<String> sourceIds) {
+    final ids = sourceIds.toList()..sort();
+    var hash = 0x811c9dc5;
+    for (final unit in ids.join(',').codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xFFFFFFFF;
+    }
+    return 'all-${ids.length}-${hash.toRadixString(36)}';
+  }
+
   /// Tên file cache của một nguồn + bộ lọc.
   @visibleForTesting
   static String fileNameFor(String sourceId, StoryFilter f) =>
@@ -182,6 +200,11 @@ Map<String, dynamic> _storyToJson(Story s) => {
   'rate': s.reviewScore,
   'chapterCount': s.chapterCount,
   'genres': s.genres,
+  // Nguồn gốc phải sống sót qua cache: mở lại app mà mất nó thì thẻ nào cũng
+  // mở nhầm sang nguồn đang đăng nhập, và huy hiệu "N nguồn" biến mất.
+  'source': s.sourceId,
+  // Đệ quy đúng một tầng — `Story.mirrors` của các bản phụ luôn rỗng.
+  'mirrors': [for (final m in s.mirrors) _storyToJson(m)],
 };
 
 Story _storyFromJson(Map<String, dynamic> m) => Story(
@@ -200,6 +223,11 @@ Story _storyFromJson(Map<String, dynamic> m) => Story(
   poster: Poster(url: m['cover']?.toString()),
   authorId: m['authorId']?.toString() ?? '',
   genres: [for (final g in (m['genres'] as List? ?? const [])) g.toString()],
+  sourceId: m['source']?.toString() ?? '',
+  mirrors: [
+    for (final x in (m['mirrors'] as List? ?? const []))
+      _storyFromJson(x as Map<String, dynamic>),
+  ],
 );
 
 DateTime? _dt(Object? ms) =>

@@ -5,6 +5,7 @@ import '../theme/tokens.dart';
 import '../utils/formatters.dart';
 import 'app_cover.dart';
 import 'glass_card.dart';
+import 'source_count_badge.dart';
 import 'story_cover.dart';
 
 /// Thẻ hiển thị một truyện trong danh sách.
@@ -92,13 +93,23 @@ class StoryListTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  story.author,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.palette.textFaint,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        story.author,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.palette.textFaint,
+                        ),
+                      ),
+                    ),
+                    if (story.sourceCount > 1) ...[
+                      const SizedBox(width: 6),
+                      SourceCountBadge(count: story.sourceCount),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 6),
                 // Không có điểm sao thì đừng chừa chỗ cho nó: hai SizedBox
@@ -165,6 +176,15 @@ class StoryPosterCard extends StatelessWidget {
                     left: 8,
                     top: 8,
                     child: _StatusPill(text: story.statusName),
+                  ),
+                if (story.sourceCount > 1)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: SourceCountBadge(
+                      count: story.sourceCount,
+                      onCover: true,
+                    ),
                   ),
               ],
             ),

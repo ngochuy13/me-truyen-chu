@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
@@ -135,6 +136,29 @@ class Prefs {
   Set<String> get hiddenSources =>
       (_sp.getStringList(_kHiddenSources) ?? const []).toSet();
 
+  /// Báo mỗi lần tập nguồn đang bật thay đổi (bấm công tắc, hoặc một vòng đồng
+  /// bộ nền kéo về trạng thái từ máy khác).
+  ///
+  /// Cần thiết vì `RootShell` giữ các tab trong `IndexedStack`: tắt một nguồn ở
+  /// tab "Nguồn" **không** dựng lại trang chủ, nên nếu trang chủ không nghe ai
+  /// cả thì nó cứ gom đúng tập nguồn nó chụp lúc mở, cho tới khi khởi động lại
+  /// app — người dùng bấm tắt xong thấy truyện của nguồn đó vẫn nằm nguyên đó.
+  final ValueNotifier<int> activeSourcesRevision = ValueNotifier(0);
+
+  /// Các nguồn **đang bật** — cả registry trừ nguồn đã ẩn.
+  ///
+  /// Đây là phạm vi trang chủ và tìm kiếm gom dữ liệu: ẩn một nguồn nghĩa là
+  /// "đừng lấy truyện ở đây nữa", không chỉ là dọn cho danh sách chọn nguồn
+  /// gọn mắt. Nguồn đang đăng nhập luôn có mặt (nó không ẩn được, xem
+  /// [setSourceHidden]) nên danh sách không bao giờ rỗng.
+  List<NovelSource> get activeSources {
+    final hidden = hiddenSources;
+    return [
+      for (final s in SourceRegistry.all)
+        if (!hidden.contains(s.id)) s,
+    ];
+  }
+
   /// Giấu / hiện lại một nguồn.
   ///
   /// Nguồn **đang dùng** không giấu được: giấu xong thì màn chọn nguồn trỏ vào
@@ -184,6 +208,9 @@ class Prefs {
         if (stamps[id]! > 0) id: stamps[id]!,
     };
     await _sp.setString(_kHiddenSourcesAt, jsonEncode(kept));
+    // Mọi đường ghi (bấm công tắc lẫn trộn từ đồng bộ) đều đi qua đây, nên đây
+    // là chỗ duy nhất phải bắn tín hiệu.
+    activeSourcesRevision.value++;
   }
 
   /// Trộn danh sách nguồn đã giấu từ một gói `settings` (file sao lưu hoặc bản

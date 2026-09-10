@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/story.dart';
+import '../services/aggregate/aggregated_stories.dart';
+import '../services/aggregate/multi_source_feed.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../utils/image_cache.dart';
@@ -12,16 +15,17 @@ import '../widgets/paginated_list_controller.dart';
 import '../widgets/status_views.dart';
 import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
-import 'search/history_suggestion_chip.dart';
-import 'search/hot_story_card.dart';
 import 'search/search_skeleton_list.dart';
+import 'search/search_start_view.dart';
 
-/// Màn hình tìm truyện theo tên (endpoint `books/search`), gõ tới đâu tìm tới
-/// đó. Query rỗng thì hiện lịch sử tìm + truyện đọc nhiều để khởi động nhanh.
+/// Màn hình tìm truyện theo tên, gõ tới đâu tìm tới đó — tìm **khắp mọi nguồn
+/// đang bật**, không chỉ nguồn đang đăng nhập. Query rỗng thì hiện lịch sử tìm
+/// + truyện đọc nhiều để khởi động nhanh.
 class SearchPage extends StatefulWidget {
-  final MeTruyenApi api;
+  /// Kho facade theo nguồn — màn này không còn khái niệm "nguồn đang chọn".
+  final SourceApiPool pool;
   final Prefs prefs;
-  const SearchPage({super.key, required this.api, required this.prefs});
+  const SearchPage({super.key, required this.pool, required this.prefs});
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -32,6 +36,16 @@ class _SearchPageState extends State<SearchPage> {
 
   Timer? _debounce;
   String _query = '';
+
+  late final List<NovelSource> _sources = widget.prefs.activeSources;
+  late final AggregatedStories _aggregated = AggregatedStories(
+    pool: widget.pool,
+    sources: _sources,
+  );
+
+  /// Lượt gom của từ khoá hiện tại. Đổi từ khoá là dựng bộ mới: con trỏ trang
+  /// của từng nguồn và bộ nhớ "đã phát truyện nào" đều thuộc về từ khoá cũ.
+  MultiSourceFeed? _feed;
 
   /// Bộ phân trang kết quả tìm — giữ list, cờ page/loading/hasMore/error, dedup
   /// theo id + thế hệ (bỏ kết quả request cũ khi đổi từ khoá).
@@ -49,8 +63,10 @@ class _SearchPageState extends State<SearchPage> {
     super.initState();
     _pageCtrl =
         PaginatedListController<Story>(
-            loadPage: (page) => widget.api.searchStories(_query, page: page),
-            idOf: (s) => s.id,
+            loadPage: _loadBatch,
+            // Cùng một bookId ở hai nguồn là hai truyện khác nhau -> khoá dedup
+            // phải kèm nguồn.
+            idOf: (s) => '${s.sourceId}:${s.id}',
             onPageLoaded: _onPageLoaded,
           )
           ..start()
@@ -63,26 +79,33 @@ class _SearchPageState extends State<SearchPage> {
     if (mounted) setState(() {});
   }
 
-  /// Tải sẵn truyện đọc nhiều (một lần khi mở màn). Nguồn nào không hỗ trợ
-  /// sắp xếp "đọc nhiều" thì section tự ẩn — không gọi API vô ích. Lỗi mạng
-  /// nuốt im: section gợi ý không được làm hỏng việc tìm kiếm.
+  /// Lượt kết quả kế tiếp. `page == 1` là tín hiệu "bắt đầu lại" của
+  /// [PaginatedListController]; bộ gom giữ con trỏ trang riêng cho từng nguồn.
+  Future<List<Story>> _loadBatch(int page) {
+    final feed = _feed;
+    if (feed == null) return Future.value(const []);
+    if (page == 1) feed.reset();
+    return feed.nextBatch();
+  }
+
+  /// Tải sẵn dải "Đọc nhiều" (một lần khi mở màn), gom từ mọi nguồn đang bật.
+  /// Không nguồn nào sắp xếp được theo lượt đọc thì dải tự ẩn — không gọi API
+  /// vô ích. Lỗi mạng nuốt im: dải gợi ý không được làm hỏng việc tìm kiếm.
   Future<void> _loadHot() async {
-    if (!widget.api.can.sorts.contains(SortOption.mostRead)) return;
+    final canSortByReads = _sources.any(
+      (s) => s.capabilities.sorts.contains(SortOption.mostRead),
+    );
+    if (!canSortByReads) return;
     setState(() => _hotLoading = true);
-    try {
-      final list = await widget.api.fetchStories(
-        filter: const StoryFilter(sort: SortOption.mostRead),
-        page: 1,
-      );
-      if (!mounted) return;
-      setState(() {
-        _hot = list.take(12).toList();
-        _hotLoading = false;
-      });
-      prefetchCovers(context, _hot, count: 6);
-    } on ApiException {
-      if (mounted) setState(() => _hotLoading = false);
-    }
+    final list = await _aggregated
+        .listing(const StoryFilter(sort: SortOption.mostRead))
+        .nextBatch();
+    if (!mounted) return;
+    setState(() {
+      _hot = list.take(12).toList();
+      _hotLoading = false;
+    });
+    prefetchCovers(context, _hot, count: 6);
   }
 
   @override
@@ -106,6 +129,7 @@ class _SearchPageState extends State<SearchPage> {
     final q = value.trim();
     if (q == _query) return;
     _query = q;
+    _feed = q.isEmpty ? null : _aggregated.search(q);
     // Bắt đầu lượt mới: xoá kết quả, về trang 1, chỉ tải tiếp nếu có từ khoá.
     _pageCtrl.reset(hasMore: q.isNotEmpty);
     if (q.isEmpty) return;
@@ -140,11 +164,16 @@ class _SearchPageState extends State<SearchPage> {
   /// [Prefs.addSearchHistory] để bản trong bộ nhớ khớp bản ghi trên đĩa.
   List<String> _nextHistory(String q) => Prefs.mergeSearchHistory(_history, q);
 
+  /// Mở truyện bằng facade của **đúng nguồn** nó đến từ.
   void _openDetail(Story story) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, story: story),
+        builder: (_) => DetailPage(
+          api: widget.pool.of(story.sourceId),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          story: story,
+        ),
       ),
     );
   }
@@ -233,77 +262,15 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// Query rỗng: lịch sử tìm + truyện đọc nhiều. Cả hai đều trống thì về
-  /// empty state thông thường như trước.
-  Widget _emptyBody() {
-    if (_history.isEmpty && _hot.isEmpty && !_hotLoading) {
-      return const EmptyView(
-        icon: Icons.search,
-        message: 'Nhập tên truyện để tìm kiếm.',
-      );
-    }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_history.isNotEmpty) ...[
-            _sectionLabel('Gần đây'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final q in _history)
-                  HistorySuggestionChip(
-                    label: q,
-                    onTap: () {
-                      _controller.text = q;
-                      _search(q);
-                    },
-                  ),
-                TextButton(
-                  onPressed: _clearHistory,
-                  child: const Text('Xoá lịch sử'),
-                ),
-              ],
-            ),
-            if (_hot.isNotEmpty || _hotLoading) const SizedBox(height: 22),
-          ],
-          if (_hotLoading)
-            const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_hot.isNotEmpty) ...[
-            _sectionLabel('Đọc nhiều'),
-            SizedBox(
-              height: 205,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _hot.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, i) => HotStoryCard(
-                  story: _hot[i],
-                  onTap: () => _openDetail(_hot[i]),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionLabel(String text) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
+  Widget _emptyBody() => SearchStartView(
+    history: _history,
+    hot: _hot,
+    hotLoading: _hotLoading,
+    onPickHistory: (q) {
+      _controller.text = q;
+      _search(q);
+    },
+    onClearHistory: _clearHistory,
+    onOpenStory: _openDetail,
+  );
 }
