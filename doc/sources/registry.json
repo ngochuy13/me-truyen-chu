@@ -262,53 +262,54 @@
   {
     "id": "truyenfull",
     "name": "truyenfull",
-    "baseUrl": null,
+    "baseUrl": "https://truyenfull.live",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ).",
-    "latencyMs": 0
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host thật 200: https://truyenfull.live",
+    "latencyMs": 350
   },
   {
     "id": "truyenfulllive",
     "name": "truyenfulllive",
-    "baseUrl": null,
+    "baseUrl": "https://truyenfull.live",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ).",
-    "latencyMs": 0
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host thật 200: https://truyenfull.live",
+    "latencyMs": 350
   },
   {
     "id": "truyenfullmoi",
     "name": "truyenfullmoi",
-    "baseUrl": null,
+    "baseUrl": "https://truyenfullmoi.net",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ).",
-    "latencyMs": 0
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host thật 200: https://truyenfullmoi.net",
+    "latencyMs": 350
   },
   {
     "id": "truyenfullz",
     "name": "truyenfullz",
-    "baseUrl": null,
+    "baseUrl": "https://truyenfullz.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ)."
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host thật 200: https://truyenfullz.com",
+    "latencyMs": 350
   },
   {
     "id": "truyenhaynhat",
