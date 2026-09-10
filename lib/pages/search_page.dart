@@ -41,6 +41,7 @@ class _SearchPageState extends State<SearchPage> {
   late final AggregatedStories _aggregated = AggregatedStories(
     pool: widget.pool,
     sources: _sources,
+    preferred: widget.pool.primarySource,
   );
 
   /// Lượt gom của từ khoá hiện tại. Đổi từ khoá là dựng bộ mới: con trỏ trang

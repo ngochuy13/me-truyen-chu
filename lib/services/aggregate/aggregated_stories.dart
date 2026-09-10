@@ -9,12 +9,20 @@ import 'source_filter.dart';
 /// chuyện nguồn nào tham gia, dịch bộ lọc ra sao, gộp bản trùng thế nào nằm
 /// hết ở đây và ở [MultiSourceFeed].
 class AggregatedStories {
-  AggregatedStories({required this.pool, required this.sources});
+  AggregatedStories({
+    required this.pool,
+    required this.sources,
+    required this.preferred,
+  });
 
   final SourceApiPool pool;
 
   /// Các nguồn đang bật (`Prefs.activeSources`).
   final List<NovelSource> sources;
+
+  /// Nguồn đang đăng nhập — ưu tiên làm bản đại diện của thẻ gộp, để truyện mở
+  /// ra là nguồn ghi được tiến độ đọc lên máy chủ.
+  final NovelSource? preferred;
 
   static const _resolver = SourceFilterResolver();
 
@@ -22,6 +30,7 @@ class AggregatedStories {
   MultiSourceFeed listing(StoryFilter filter) => MultiSourceFeed(
     pool: pool,
     sources: sources,
+    preferred: preferred,
     load: (api, page) async {
       final resolved = await _resolver.resolve(api, filter);
       if (resolved == null) return null;
@@ -38,6 +47,7 @@ class AggregatedStories {
       for (final s in sources)
         if (s.capabilities.search) s,
     ],
+    preferred: preferred,
     load: (api, page) => api.searchStories(keyword, page: page),
   );
 }

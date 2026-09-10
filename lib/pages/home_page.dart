@@ -56,8 +56,13 @@ class _HomePageState extends State<HomePage> {
   late StoryFilter _filter = widget.prefs.filter.supportedBy(_can);
   late MultiSourceFeed _feed = _aggregated.listing(_filter);
 
-  AggregatedStories _buildAggregated() =>
-      AggregatedStories(pool: widget.pool, sources: _sources);
+  AggregatedStories _buildAggregated() => AggregatedStories(
+    pool: widget.pool,
+    sources: _sources,
+    // Nguồn đang đăng nhập làm bản đại diện khi một truyện có ở nhiều nguồn —
+    // mở ra là nguồn ghi được tiến độ đọc lên máy chủ.
+    preferred: widget.api.source,
+  );
 
   SourceCapabilities _unionOfSources() => SourceCapabilities.union([
     for (final s in _sources) s.capabilities,

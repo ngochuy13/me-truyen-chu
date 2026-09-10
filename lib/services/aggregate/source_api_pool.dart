@@ -24,6 +24,10 @@ class SourceApiPool {
 
   final Map<String, MeTruyenApi> _apis = {};
 
+  /// Nguồn đang đăng nhập — các màn gom dùng làm **nguồn ưu tiên** khi một
+  /// truyện có mặt ở nhiều nguồn.
+  NovelSource get primarySource => _primary.source;
+
   /// Đổi nguồn đăng nhập: facade chính trỏ sang nguồn khác, nên bản dựng riêng
   /// cho nguồn đó (nếu có) phải bỏ đi, kẻo hai facade cùng một nguồn chạy song
   /// song với hai phiên lệch nhau.

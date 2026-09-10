@@ -36,16 +36,18 @@ class MultiSourceFeed {
     required SourceApiPool pool,
     required List<NovelSource> sources,
     required SourcePageLoader load,
+    NovelSource? preferred,
     // ignore: prefer_initializing_formals — tham số public, field private
   }) : _pool = pool,
        // ignore: prefer_initializing_formals — tham số public, field private
        _load = load,
-       _lanes = [for (final s in sources) _Lane(s)];
+       _lanes = [for (final s in sources) _Lane(s)],
+       _merger = StoryMerger(preferredSourceId: preferred?.id);
 
   final SourceApiPool _pool;
   final SourcePageLoader _load;
   final List<_Lane> _lanes;
-  final StoryMerger _merger = StoryMerger();
+  final StoryMerger _merger;
 
   /// Số truyện trả về mỗi lượt — đủ kín 2-3 màn hình mà không nạp thừa.
   static const int batchSize = 24;

@@ -69,6 +69,17 @@ class StoryFingerprint {
 /// Có trạng thái (nhớ những gì đã phát) nên mỗi feed giữ một bộ trộn riêng và
 /// gọi [reset] khi người dùng kéo làm mới.
 class StoryMerger {
+  StoryMerger({this.preferredSourceId});
+
+  /// Nguồn **ưu tiên** khi một truyện có mặt ở nhiều nguồn — đó là nguồn người
+  /// dùng chọn ở tab Nguồn.
+  ///
+  /// Sau khi trang chủ gom mọi nguồn, nút chọn nguồn chỉ còn quyết định tài
+  /// khoản đăng nhập. Đây là việc thứ hai của nó: bản của nguồn được chọn đứng
+  /// làm đại diện cho thẻ gộp, nên "nguồn tôi tin nhất" vẫn là nguồn mở ra khi
+  /// bấm vào truyện — và cũng là nguồn ghi được tiến độ đọc lên máy chủ.
+  final String? preferredSourceId;
+
   /// Vân tay đã phát ra, gom theo tên để tra trong nhóm nhỏ thay vì quét cả
   /// danh sách — một phiên cuộn dài tích đến hàng nghìn mục.
   final Map<String, List<StoryFingerprint>> _emitted = {};
@@ -103,7 +114,7 @@ class StoryMerger {
       if (group.print.isBlank) continue;
       (_emitted[group.print.name] ??= []).add(group.print);
     }
-    return [for (final g in groups) g.collapse()];
+    return [for (final g in groups) g.collapse(preferredSourceId)];
   }
 
   bool _alreadyEmitted(StoryFingerprint print) {
@@ -130,22 +141,35 @@ class _Group {
 
   void add(Story s) => versions.add(s);
 
-  /// Một thẻ đại diện cho cả nhóm: bản đầu (nguồn được xen kẽ tới trước) làm
-  /// gốc, **vá những ô trống** bằng dữ liệu của các bản sau — nguồn A thiếu
-  /// bìa mà nguồn B có thì thẻ vẫn có bìa. Các bản còn lại thành [Story.mirrors]
-  /// để trang chi tiết cho chọn đọc ở nguồn khác.
-  Story collapse() {
-    final first = versions.first;
-    if (versions.length == 1) return first;
-    var rep = first;
-    for (final other in versions.skip(1)) {
-      rep = rep.fillGapsFrom(other);
+  /// Một thẻ đại diện cho cả nhóm: **bản của [preferredSourceId]** nếu nhóm có,
+  /// không thì bản đầu (nguồn được xen kẽ tới trước). Bản đại diện được **vá
+  /// những ô trống** bằng dữ liệu của các bản còn lại — nguồn A thiếu bìa mà
+  /// nguồn B có thì thẻ vẫn có bìa. Các bản còn lại thành [Story.mirrors] để
+  /// trang chi tiết cho chọn đọc ở nguồn khác.
+  Story collapse(String? preferredSourceId) {
+    if (versions.length == 1) return versions.first;
+    final rep = _representative(preferredSourceId);
+    final others = [
+      for (final v in versions)
+        if (!identical(v, rep)) v,
+    ];
+    var merged = rep;
+    for (final other in others) {
+      merged = merged.fillGapsFrom(other);
     }
-    return rep.withOrigin(
-      first.sourceId,
+    return merged.withOrigin(
+      rep.sourceId,
       // Cắt mirrors của chính các bản phụ: quan hệ này chỉ một tầng, giữ đệ quy
       // là nhân bản dữ liệu vô ích trong cache lẫn RAM.
-      mirrors: [for (final o in versions.skip(1)) o.withOrigin(o.sourceId)],
+      mirrors: [for (final o in others) o.withOrigin(o.sourceId)],
     );
+  }
+
+  Story _representative(String? preferredSourceId) {
+    if (preferredSourceId == null) return versions.first;
+    for (final v in versions) {
+      if (v.sourceId == preferredSourceId) return v;
+    }
+    return versions.first;
   }
 }

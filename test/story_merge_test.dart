@@ -138,6 +138,28 @@ void main() {
     expect(patched.sourceCount, 2);
   });
 
+  test('nguồn ưu tiên đứng làm bản đại diện', () {
+    // Nguồn đang đăng nhập phải là nguồn mở ra khi bấm vào thẻ — đó là nguồn
+    // duy nhất ghi được tiến độ đọc lên máy chủ.
+    final merged = StoryMerger(preferredSourceId: 'c').take([
+      from('a', 'Đế Bá'),
+      from('b', 'Đế Bá'),
+      from('c', 'Đế Bá'),
+    ]).single;
+
+    expect(merged.sourceId, 'c');
+    expect(merged.mirrors.map((m) => m.sourceId), ['a', 'b']);
+  });
+
+  test('nguồn ưu tiên không có trong nhóm -> giữ bản đầu', () {
+    final merged = StoryMerger(preferredSourceId: 'zz').take([
+      from('a', 'Đế Bá'),
+      from('b', 'Đế Bá'),
+    ]).single;
+
+    expect(merged.sourceId, 'a');
+  });
+
   test('mirror không mang mirror lồng nhau', () {
     final merged = StoryMerger().take([
       from('a', 'Nhất Niệm Vĩnh Hằng'),
