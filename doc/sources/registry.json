@@ -89,14 +89,15 @@
   {
     "id": "metruyenhotvn",
     "name": "metruyenhotvn",
-    "baseUrl": null,
+    "baseUrl": "https://metruyenhotvn.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ)."
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host THẬT trong code: https://metruyenhotvn.com 200",
+    "latencyMs": 1500
   },
   {
     "id": "mtruyen",
@@ -177,27 +178,28 @@
   {
     "id": "truyenchutop",
     "name": "truyenchutop",
-    "baseUrl": null,
+    "baseUrl": "https://truyenchu.top",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ).",
-    "latencyMs": 0
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host THẬT trong code: https://truyenchu.top 200",
+    "latencyMs": 1500
   },
   {
     "id": "truyenchuvip",
     "name": "truyenchuvip",
-    "baseUrl": null,
+    "baseUrl": "https://truyenchuvip.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ)."
+    "notes": "200 healthy (curl, title hợp lệ). | 2026-09-10 verify host THẬT trong code: https://truyenchuvip.com 200",
+    "latencyMs": 1500
   },
   {
     "id": "truyendichfree",

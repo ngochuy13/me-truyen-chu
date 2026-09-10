@@ -25,3 +25,4 @@
 Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
 ## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.
 ## 2026-09-10 (lượt lặp) — truyenfull family: verify host THẬT trong code. App dùng truyenfull.live / truyenhoan.com / truyenfull.win / truyenfullz.com / truyenfullmoi.net — tất cả 200. (Registry trước ghi baseUrl None; giờ ghi rõ host thật đã probe.) Không repo nào dưới 10 healthy.
+## 2026-09-10 (lượt lặp) — sửa probe-sai-domain lần nữa: truyenchu.top, metruyenhotvn.com, truyenchuvip.com đều 200 (host THẬT trong code; domain đoán .com/.top khác không phải nguồn chết). Ghi baseUrl thật vào registry. Không repo < 10.
