@@ -31,6 +31,10 @@ class AggregatedStories {
     pool: pool,
     sources: sources,
     preferred: preferred,
+    // Chỉ sắp theo ngày khi người dùng đang xem "Mới cập nhật"; các kiểu sắp
+    // xếp khác (đọc nhiều, đánh giá cao) mà bị đảo theo ngày là hỏng đúng thứ
+    // họ vừa chọn.
+    sortByDate: filter.sort == SortOption.latest,
     load: (api, page) async {
       final resolved = await _resolver.resolve(api, filter);
       if (resolved == null) return null;

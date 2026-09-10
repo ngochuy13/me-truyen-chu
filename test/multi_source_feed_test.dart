@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:metruyen_moi/models/story.dart';
 import 'package:metruyen_moi/services/aggregate/multi_source_feed.dart';
 import 'package:metruyen_moi/services/aggregate/source_api_pool.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
@@ -42,9 +43,11 @@ void main() {
   MultiSourceFeed feedOver(
     List<NovelSource> sources, {
     SourcePageLoader? load,
+    bool sortByDate = false,
   }) => MultiSourceFeed(
     pool: pool,
     sources: sources,
+    sortByDate: sortByDate,
     load:
         load ??
         (api, page) => api.fetchStories(
@@ -192,6 +195,78 @@ void main() {
     final batch = await feed.nextBatch();
 
     expect(batch.map((s) => s.name), ['Thánh Khư']);
+  });
+
+  group('sắp theo ngày cập nhật', () {
+    /// Nguồn trả truyện kèm ngày ra chương (hoặc `null` để giả nguồn không có).
+    NovelSource dated(String id, List<(String, DateTime?)> rows) => fakeSource(
+      id: id,
+      build: () => FakeBackend(
+        onStories: (_, page) async => page > 1
+            ? const []
+            : [
+                for (final (name, at) in rows)
+                  Story(
+                    id: '$id-$name',
+                    name: name,
+                    slug: '',
+                    synopsis: '',
+                    author: 'A',
+                    statusName: '',
+                    latestIndex: 1,
+                    poster: const Poster(),
+                    newChapAt: at,
+                  ),
+              ],
+      ),
+    );
+
+    DateTime day(int d) => DateTime(2026, 9, d);
+
+    test('mới nhất lên đầu, bất kể nguồn nào trả về trước', () async {
+      final feed = feedOver([
+        dated('a', [('a-cũ', day(1)), ('a-mới', day(9))]),
+        dated('b', [('b-giữa', day(5)), ('b-cũ-nhất', day(2))]),
+      ], sortByDate: true);
+
+      final batch = await feed.nextBatch();
+
+      expect(batch.map((s) => s.name), [
+        'a-mới', // 9/9
+        'b-giữa', // 5/9
+        'b-cũ-nhất', // 2/9
+        'a-cũ', // 1/9
+      ]);
+    });
+
+    test('truyện KHÔNG có ngày giữ nguyên chỗ, không bị đẩy xuống đáy', () async {
+      // Nguồn 'b' không trả ngày bao giờ — sắp kiểu "không ngày xuống cuối" là
+      // nó biến mất khỏi trang chủ.
+      final feed = feedOver([
+        dated('a', [('a-cũ', day(1)), ('a-mới', day(9))]),
+        dated('b', [('b-1', null), ('b-2', null)]),
+      ], sortByDate: true);
+
+      final batch = await feed.nextBatch();
+
+      expect(batch.map((s) => s.name), ['a-mới', 'b-1', 'a-cũ', 'b-2']);
+    });
+
+    test('tắt cờ thì giữ nguyên thứ tự xen kẽ vòng tròn', () async {
+      final feed = feedOver([
+        dated('a', [('a-cũ', day(1)), ('a-mới', day(9))]),
+        dated('b', [('b-giữa', day(5)), ('b-cũ-nhất', day(2))]),
+      ]);
+
+      final batch = await feed.nextBatch();
+
+      expect(batch.map((s) => s.name), [
+        'a-cũ',
+        'b-giữa',
+        'a-mới',
+        'b-cũ-nhất',
+      ]);
+    });
   });
 
   test('mọi truyện đều gắn nguồn nó đến từ', () async {

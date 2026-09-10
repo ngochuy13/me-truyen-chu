@@ -27,27 +27,33 @@ typedef SourcePageLoader =
 /// lượt — nóng máy, tốn pin, và RAM ảnh bìa phình trên iPhone. Đệm cho phép
 /// mỗi lần cuộn chỉ đụng tới vài nguồn vừa cạn.
 ///
-/// Xen kẽ vòng tròn cũng là thứ quyết định **thứ tự** hiển thị: trang chủ trộn
-/// đều các nguồn thay vì 20 truyện của nguồn A rồi mới tới nguồn B. Không sắp
-/// lại theo ngày ra chương vì quá nửa số nguồn không trả trường đó — sắp theo
-/// một trường phần lớn là `null` chỉ tạo ra thứ tự ngẫu nhiên trông có vẻ đúng.
+/// Xen kẽ vòng tròn quyết định **khung** thứ tự hiển thị: trang chủ trộn đều
+/// các nguồn thay vì 20 truyện của nguồn A rồi mới tới nguồn B. Khi bộ lọc là
+/// "Mới cập nhật", [_applyDateOrder] sắp lại theo ngày ra chương **bên trong**
+/// khung đó.
 class MultiSourceFeed {
   MultiSourceFeed({
     required SourceApiPool pool,
     required List<NovelSource> sources,
     required SourcePageLoader load,
     NovelSource? preferred,
+    bool sortByDate = false,
     // ignore: prefer_initializing_formals — tham số public, field private
   }) : _pool = pool,
        // ignore: prefer_initializing_formals — tham số public, field private
        _load = load,
        _lanes = [for (final s in sources) _Lane(s)],
+       // ignore: prefer_initializing_formals — tham số public, field private
+       _sortByDate = sortByDate,
        _merger = StoryMerger(preferredSourceId: preferred?.id);
 
   final SourceApiPool _pool;
   final SourcePageLoader _load;
   final List<_Lane> _lanes;
   final StoryMerger _merger;
+
+  /// Sắp lượt vừa gom theo ngày ra chương mới nhất — xem [_applyDateOrder].
+  final bool _sortByDate;
 
   /// Số truyện trả về mỗi lượt — đủ kín 2-3 màn hình mà không nạp thừa.
   static const int batchSize = 24;
@@ -99,7 +105,35 @@ class MultiSourceFeed {
       if (raw.isEmpty) break;
       out.addAll(_merger.take(raw));
     }
+    if (_sortByDate) _applyDateOrder(out);
     return out;
+  }
+
+  /// Sắp lượt vừa gom theo **ngày ra chương mới nhất**.
+  ///
+  /// Chỉ đảo chỗ những truyện *có* ngày, và trả chúng về đúng những ô mà chúng
+  /// đang chiếm; truyện không có ngày giữ nguyên vị trí xen kẽ vòng tròn.
+  ///
+  /// Vì sao không làm kiểu đơn giản "có ngày lên trước, không ngày xuống cuối":
+  /// nguồn nào không trả ngày (hangtruyenchu là một) sẽ bị đẩy xuống đáy **mọi
+  /// lượt**, tức là biến mất khỏi trang chủ — đúng cái việc gom đa nguồn sinh
+  /// ra để tránh.
+  ///
+  /// Chỉ sắp trong phạm vi **một lượt**: lượt sau là trang tiếp theo của các
+  /// nguồn nên nhìn chung đã cũ hơn, còn sắp lại cả danh sách đang hiển thị thì
+  /// thẻ nhảy chỗ ngay dưới ngón tay người đang cuộn.
+  static void _applyDateOrder(List<Story> batch) {
+    final slots = <int>[];
+    final dated = <Story>[];
+    for (var i = 0; i < batch.length; i++) {
+      if (batch[i].newChapAt == null) continue;
+      slots.add(i);
+      dated.add(batch[i]);
+    }
+    dated.sort((a, b) => b.newChapAt!.compareTo(a.newChapAt!));
+    for (var i = 0; i < slots.length; i++) {
+      batch[slots[i]] = dated[i];
+    }
   }
 
   /// Nạp trang kế tiếp cho các nguồn đang cạn đệm — **theo từng đợt
