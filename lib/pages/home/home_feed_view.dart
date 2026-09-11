@@ -274,6 +274,7 @@ class HomeFeedView extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => StoryListTile(
             story: books[i],
+            cover: StoryListTile.coverWidthLarge,
             onTap: () => onOpenDetail(books[i]),
           ),
         ),

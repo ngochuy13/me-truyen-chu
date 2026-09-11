@@ -189,6 +189,11 @@ class HomeSkeleton extends StatelessWidget {
   final int columns;
   const HomeSkeleton({super.key, this.columns = 1});
 
+  /// Một dòng xương — cùng cỡ bìa với thẻ thật ở trang chủ để list không nhảy.
+  static const _row = StoryListTileSkeleton(
+    cover: StoryListTile.coverWidthLarge,
+  );
+
   @override
   Widget build(BuildContext context) {
     if (columns > 1) {
@@ -217,13 +222,13 @@ class HomeSkeleton extends StatelessWidget {
         SizedBox(height: 18),
         SkeletonBox(width: 120, height: 16),
         SizedBox(height: 12),
-        StoryListTileSkeleton(),
+        _row,
         SizedBox(height: 10),
-        StoryListTileSkeleton(),
+        _row,
         SizedBox(height: 10),
-        StoryListTileSkeleton(),
+        _row,
         SizedBox(height: 10),
-        StoryListTileSkeleton(),
+        _row,
       ],
     );
   }

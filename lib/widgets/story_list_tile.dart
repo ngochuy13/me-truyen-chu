@@ -12,11 +12,11 @@ import 'story_cover.dart';
 ///
 /// [trailing] cho phép màn hình gọi tuỳ biến phần bên phải (vd: tiến độ đọc).
 class StoryListTile extends StatelessWidget {
-  /// Bìa mặc định của thẻ danh sách (Trang chủ, Tìm kiếm).
+  /// Bìa mặc định của thẻ danh sách (Tìm kiếm).
   static const double coverWidth = 66;
 
-  /// Bìa lớn — danh sách "Đang đọc" là tủ truyện riêng của người dùng, họ nhận
-  /// ra truyện bằng cái bìa chứ không bằng cách đọc tên.
+  /// Bìa lớn — Trang chủ và "Đang đọc". Người dùng lướt chọn / nhận ra truyện
+  /// bằng cái bìa chứ không bằng cách đọc tên; bìa 66 trên iPhone nhỏ như tem.
   static const double coverWidthLarge = 88;
 
   /// Tỉ lệ bìa truyện, giữ chung cho mọi cỡ để không thẻ nào méo ảnh.
