@@ -475,7 +475,7 @@
     "lastCheckedAt": "2026-09-11",
     "latencyMs": 400,
     "inApp": false,
-    "notes": "Kho khác loại hoàn toàn: light novel dịch + truyện sáng tác Việt (không có trong app). List + detail + search server-render 200. NHƯNG nội dung chương bị obfuscate: div#chapter-c-protected data-c=... XOR-shuffle cần decrypt bằng JS (script extern /scripts/plugins.js). Implement cần custom decryptor. Chưa verify được plaintext content server-side → giữ untested. Đáng implement (kho khan hiếm), ghi rào cản decrypt."
+    "notes": "Kho khác loại hoàn toàn: light novel dịch + truyện sáng tác Việt (không có trong app). List + detail + search server-render 200. NHƯNG nội dung chương bị obfuscate: div#chapter-c-protected data-c=... XOR-shuffle cần decrypt bằng JS (script extern /scripts/plugins.js). Implement cần custom decryptor. Chưa verify được plaintext content server-side → giữ untested. Đáng implement (kho khan hiếm), ghi rào cản decrypt. [09-11 lượt 2: list/detail/search vẫn 200; /scripts/plugins.js (decrypt) 000 ×3 từ env — chưa phân tích được XOR-shuffle, giữ untested.]"
   },
   {
     "id": "valvrareteam",
@@ -580,5 +580,62 @@
     "latencyMs": 500,
     "inApp": false,
     "notes": "WordPress theme Flatsome thật, nhưng /tong-hop/, /truyen-chu/ là blog post listicle 'Top 5/6/7 truyện' — không phải catalog truyện có chương. Không có nội dung chương để cào → không đủ 5 cửa. Loại."
+  },
+  {
+    "id": "aztruyen",
+    "name": "AzTruyen",
+    "baseUrl": "https://aztruyen.top",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Sáng tác Việt + fanfiction + truyện dịch self-pub (đam mỹ, ngôn tình, fanfic)"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /the-loai/<slug>/",
+      "GET /tim-kiem/<encoded>",
+      "GET /<slug>-<numericid>/",
+      "GET /<slug>-<numericid>/<chapter>-<chapid>/"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (sáng tác/đam mỹ truyện chữ)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 1000,
+    "inApp": false,
+    "notes": "Kho KHÁC hoàn toàn 36 nguồn convert: aggregator sáng tác/fanfiction self-pub (numeric-id kiểu Ao3/Wattpad, tác giả tự đăng như 'Keodeovinho_04'). Mới cập nhật + thể loại /the-loai/ + tìm kiếm /tim-kiem/ server-render 200. Detail '/<slug>-<id>/' + chapter '/<slug>/<chapter>-<id>/' đều SSR có prose thật. Không login/paywall. Niche sáng tác Việt/đam mỹ/fanfic app chưa có."
+  },
+  {
+    "id": "shinigamilnteam",
+    "name": "Shinigami Light Novel Team",
+    "baseUrl": "https://www.shinigamilnteam.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 150,
+      "note": "Light novel dịch Việt (~150 bộ)"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /truyen/<id>-<slug>",
+      "GET /tim-kiem?q=...",
+      "GET /doc-truyen/<id>-<slug>.html"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (light novel tiếng Việt)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 900,
+    "inApp": false,
+    "notes": "Kho KHÁC loại: light novel dịch Việt (nhóm dịch tự host, không tự động convert từ truyenfull). Home ~150 bộ, detail '/truyen/<id>-<slug>' + chương '/doc-truyen/<id>-<slug>.html' SSR đầy đủ (chương 32K chars prose). Search '/tim-kiem?q=' trả kết quả thật. Không login. Bổ sung thể loại light novel dịch mà app chưa có."
   }
 ]

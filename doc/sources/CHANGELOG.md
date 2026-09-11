@@ -54,3 +54,23 @@ Hướng mới: me-truyen-chu đang ~36 nguồn gần hết là WordPress truyen
 **Health-check nhỏ (4 nguồn in-app cũ nhất):** doctruyenvn 200, etruyen.online 200, hangtruyenchu 200, metruyen.org 200 — đều healthy, không đổi.
 
 **Hướng lượt sau:** Hako thiếu plaintext content → tải plugins.js phân tích thuật toán XOR-shuffle để chốt implement hoặc loại. Đồng thời retry các host 000 (bachngocsach, thichtruyen...) bằng timeout dài + WorldIP đổi geo để lọc mirror vs kho thật.
+
+## 2026-09-11 12:51 — discover · hướng: kho khác loại (sáng tác Việt/fanfiction + light novel dịch) + Hako decrypt retry
+MODE=discover cho me-truyen-chu (repo có discover cũ nhất 10:40).
+
+### ĐẠT (2 healthy, khác kho)
+- **aztruyen** (aztruyen.top) — aggregator SÁNG TÁC Việt + fanfiction + truyện dịch self-pub (numeric-id như Ao3/Wattpad, tác giả tự đăng). Kho khác hoàn toàn 36 nguồn convert. List (mới cập nhật + /the-loai/ + /tim-kiem/) + detail /<slug>-<id>/ + chapter /<slug>/<chapter>-<id>/ đều SSR 200 có prose thật. Không login. Niche đam mỹ/sáng tác/fanfic app chưa có.
+- **shinigamilnteam** (www.shinigamilnteam.com) — nhóm dịch Light Novel tự host, ~150 bộ. Detail /truyen/<id>-<slug> + chương /doc-truyen/<id>-<slug>.html SSR đầy đủ (32K chars prose/chương). Search /tim-kiem?q= ok. Kho LN dịch khác loại.
+
+### TRƯỢT / BLOCKED (chưa đạt TARGET=3)
+- **metruyenvn.online** (đam mỹ full) — 000 từ môi trường (retry timeout dài vẫn 000). Chưa verify.
+- **wikidich.com** — 000 từ môi trường (0.15s NXDOMAIN-ish). Chưa verify.
+- **truyentiki.com** — 000 lần nữa (intermittent Cloudflare như các lượt trước). Không đếm.
+- **hako** — list/detail/search vẫn 200, NHƯNG /scripts/plugins.js (decrypt XOR-shuffle) 000 ×3 từ env → chưa phân tích được để lấy plaintext content. GIỮ `untested` (đúng cửa 1: thiếu nội dung).
+- valvra/sangtacviet (đã rejected lượt trước, không retry).
+
+### Health-check (5 nguồn in-app cũ nhất, host từ registry round-1)
+- doctruyenvn 200, etruyen.online 200, hangtruyenchu 200, idtruyen 200, metruyen.org 200 → đều healthy. Không nguồn nào tụt.
+
+### Hướng lượt sau
+- Đạt 2/3 TARGET. Rào cản chính vẫn là env (000 với metruyenvn/wikidich) + Hako decrypt bị chặn network. Hướng: (1) khi network ổn, retry metruyenvn.online (đam mỹ đặc sệt, kho khác) + Hako plugins.js; (2) dò thêm kho sáng tác Việt khác (wattpad VN mirror, truyện người lớn tự đăng) hoặc LN dịch độc lập; (3) coi shinigami có là họ Otakuscan/Maousscans mirror hay không khi implement (ghi nghi vấn, chưa gộp).
