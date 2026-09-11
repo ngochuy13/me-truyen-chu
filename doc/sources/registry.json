@@ -449,5 +449,136 @@
     "inApp": true,
     "notes": "200 healthy (curl, title hợp lệ).",
     "latencyMs": 0
+  },
+  {
+    "id": "hako",
+    "name": "Hako (Cổng Light Novel)",
+    "baseUrl": "https://ln.hako.vn",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Cổng light novel + sáng tác + AI dịch lớn nhất VN"
+    },
+    "endpointsTested": [
+      "GET /truyen/<id>-<slug>",
+      "GET /truyen/<id>-<slug>/c<chapid>-<slug>",
+      "GET /tim-kiem?keywords=...&type=name"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "LNReader/lnreader-plugins + WebSearch",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 400,
+    "inApp": false,
+    "notes": "Kho khác loại hoàn toàn: light novel dịch + truyện sáng tác Việt (không có trong app). List + detail + search server-render 200. NHƯNG nội dung chương bị obfuscate: div#chapter-c-protected data-c=... XOR-shuffle cần decrypt bằng JS (script extern /scripts/plugins.js). Implement cần custom decryptor. Chưa verify được plaintext content server-side → giữ untested. Đáng implement (kho khan hiếm), ghi rào cản decrypt."
+  },
+  {
+    "id": "valvrareteam",
+    "name": "Valvrareteam",
+    "baseUrl": "https://valvrareteam.net",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Light novel vietsub"
+    },
+    "endpointsTested": [
+      "GET /danh-sach-truyen/trang/1",
+      "GET /truyen/<slug>-<id>"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "LNReader/lnreader-plugins Yuneko-dev",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 900,
+    "inApp": false,
+    "notes": "Next.js: danh sách server-render nhưng nội dung chương (chapter) client-render ('Đang tải...' placeholder, không có __NEXT_DATA__ trả text) → cần browser engine. Cùng loại barrier với Hako nhưng không có API JSON sẵn. Loại vì chapter không cào được."
+  },
+  {
+    "id": "sangtacviet",
+    "name": "Sáng Tác Việt",
+    "baseUrl": "https://sangtacviet.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Nền tảng văn học mạng mở + tổng hợp dịch"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /search/?q=..."
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "LNReader/lnreader-plugins (Sáng Tác Việt)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 350,
+    "inApp": false,
+    "notes": "Custom platform aggregator (không phải WP), render nội dung bằng JS (ui.swiftload), /search/ không trả data server-side. metruyenchu.org, truyen247.pro, truyenfull.vip cũng redirect/chung family này → cùng kho. Cần browser engine, không cào được bằng curl thuần. Loại."
+  },
+  {
+    "id": "truyendammy",
+    "name": "TruyenDamMy",
+    "baseUrl": "https://truyendammy.us",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Đam mỹ"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (truyendammy.us)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 880,
+    "inApp": false,
+    "notes": "Next.js, link nội bộ trỏ về truyenvip.com/truyenfull.vip (đã có trong app) → mirror truyenfull family. Không thêm."
+  },
+  {
+    "id": "zingtruyennew",
+    "name": "ZingTruyen (zingtruyennew)",
+    "baseUrl": "https://zingtruyennew.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Review/listicle truyện"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /tong-hop/",
+      "GET /truyen-chu/"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (lọc domain chưa có)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 500,
+    "inApp": false,
+    "notes": "WordPress theme Flatsome thật, nhưng /tong-hop/, /truyen-chu/ là blog post listicle 'Top 5/6/7 truyện' — không phải catalog truyện có chương. Không có nội dung chương để cào → không đủ 5 cửa. Loại."
   }
 ]

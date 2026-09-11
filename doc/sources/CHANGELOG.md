@@ -37,3 +37,20 @@ Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
 ## 2026-09-10 (lượt lặp) — tieuthuyet FAIL 2 lượt liên tiếp (timeout toàn bộ) — gần ngưỡng dead, inApp. truyentv: tvtruyen.live ổn định (200) trong khi .vip intermittent → đổi host nên làm khi implement.
 ## 2026-09-10 (lượt lặp) — tieuthuyet HỒI PHỤC 3/3 × 200 (~0.3s), healthy trở lại. 2 lượt timeout trước là flake, không dead. (Lessons: 2 lượt chưa đủ kết luận; source sau Cloudflare hay flake.)
 ## 2026-09-10 (lượt lặp) — truyentv: .vip 2/2 timeout, .live ổn định 200. Củng cố đề xuất đổi host .vip→.live khi implement. Khác: tvmaze, phimapi, mangadex, .live healthy.
+
+## 2026-09-11 10:40 — discover · hướng: LNReader/lnreader-plugins + vBook-Extensions + WebSearch site truyện chữ/light novel/đam mỹ
+Hướng mới: me-truyen-chu đang ~36 nguồn gần hết là WordPress truyenfull-convert. Nhắm **kho khác loại**: light novel dịch, sáng tác Việt, đam mỹ/ngôn tình chuyên sâu.
+
+**Ứng viên đạt (1):**
+- `hako` (ln.hako.vn) — **kept `untested`** (chưa verify trọn 5 cửa): Cổng light novel + sáng tác Việt lớn nhất VN, kho khác hoàn toàn app. List + detail + search server-render 200 (tim-kiem, /truyen/<id>-<slug>, /c<chapid>). **Rào cản**: nội dung chương bị obfuscate `div#chapter-c-protected data-c=...` XOR-shuffle, cần decrypt bằng JS external (plugins.js). Chưa lấy được plaintext → chưa tính `healthy`. Ghi rõ để MODE=implement có decryptor.
+
+**Ứng viên trượt (5):**
+- `valvrareteam` — Next.js, chương client-render ("Đang tải...", không API JSON) → cần browser engine, loại.
+- `sangtacviet` — platform aggregator render JS (ui.swiftload), /search/ không trả data server-side; metruyenchu.org, truyen247.pro redirect về family này → cùng kho, loại.
+- `truyendammy` — Next.js link nội bộ về truyenfull.vip/truyenvip.com (đã có trong app) → mirror family truyenfull, loại.
+- `zingtruyennew` — WP Flatsome nhưng /tong-hop//truyen-chu/ chỉ là listicle review 'Top 5/6/7 truyện', không có catalog chương → không đủ 5 cửa.
+- (ẩn/000 từ môi trường): vip.bachngocsach, truyentienvuc, truyentiki, zingtruyen.net, truyendichz, thichtruyen, hamtruyenmoi, gettruyen — timeout từ môi trường test, chưa kết luận (ghi nhận để lượt sau dò lại).
+
+**Health-check nhỏ (4 nguồn in-app cũ nhất):** doctruyenvn 200, etruyen.online 200, hangtruyenchu 200, metruyen.org 200 — đều healthy, không đổi.
+
+**Hướng lượt sau:** Hako thiếu plaintext content → tải plugins.js phân tích thuật toán XOR-shuffle để chốt implement hoặc loại. Đồng thời retry các host 000 (bachngocsach, thichtruyen...) bằng timeout dài + WorldIP đổi geo để lọc mirror vs kho thật.
