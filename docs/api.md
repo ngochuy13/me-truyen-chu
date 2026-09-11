@@ -22,10 +22,12 @@ accept: application/json, text/plain, */*
 x-app: MeTruyenChu
 Referer: https://metruyencv.com/
 content-type: application/json      # chỉ khi POST body JSON
-authorization: Bearer <token>       # chỉ khi cần đăng nhập
+authorization: Bearer <token>       # đã đăng nhập là gửi, kể cả endpoint công khai
 ```
 
-Trong app: [`MeTruyenApi._headers()`](../metruyen_moi/lib/services/metruyen_api.dart).
+Trong app: [`MetruyenCvBackend.headers()`](../lib/services/sources/metruyencv/metruyencv_backend.dart).
+Endpoint công khai (cột **Auth** `—` ở bảng cuối) không *bắt buộc* token, nhưng
+app vẫn gửi khi đã đăng nhập để máy chủ biết đang phục vụ tài khoản nào.
 
 ### Quy ước lỗi
 

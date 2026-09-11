@@ -63,13 +63,20 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
     'include': 'author,creator,genres',
   };
 
+  /// Đã đăng nhập thì **mọi** request đều kèm token — kể cả danh sách, chi
+  /// tiết, chương (các call gọi với `auth: false`) — để máy chủ luôn biết đang
+  /// phục vụ tài khoản nào. [auth] giờ chỉ còn quyết định có thử làm mới token
+  /// khi gặp 401 hay không (xem `SourceHttp._send`).
+  ///
+  /// Xét `authToken` chứ không xét `isAuthenticated`: lúc [login] gọi
+  /// [fetchAccount] thì `userId` chưa có, mà call đó bắt buộc phải kèm token.
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
     'accept': 'application/json, text/plain, */*',
     'x-app': 'MeTruyenChu',
     'Referer': 'https://metruyencv.com/',
     if (json) 'content-type': 'application/json',
-    if (auth && authToken != null) 'authorization': 'Bearer $authToken',
+    if (authToken != null) 'authorization': 'Bearer $authToken',
   };
 
   @override
