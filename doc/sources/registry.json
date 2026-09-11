@@ -140,15 +140,15 @@
   {
     "id": "tieuthuyet",
     "name": "tieuthuyet",
-    "baseUrl": null,
+    "baseUrl": "https://tieuthuyet.vn",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ).",
-    "latencyMs": 0
+    "notes": "HỒI PHỤC: 2026-09-10 3/3 × 200 (~0.3s). 2 lượt trước timeout (SSL/loop 301) là flake tạm thời của site/mạng, không phải chết. Trở lại healthy.",
+    "latencyMs": 300
   },
   {
     "id": "truyenchu_net",
@@ -403,14 +403,15 @@
   {
     "id": "truyentv",
     "name": "truyentv",
-    "baseUrl": null,
+    "baseUrl": "https://tvtruyen.vip",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "status": "degraded",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ)."
+    "notes": "tvtruyen.vip (host app) 2/2 SSL-timeout lượt này; www.tvtruyen.live ổn định 200 (~0.37s, nhiều lượt). Pattern rõ: host .vip không ổn định, .live mới là host tốt. Nguồn không chết. ĐỀ XUẤT implement: đổi host backend từ tvtruyen.vip → www.tvtruyen.live. Giữ degraded tới khi đổi.",
+    "latencyMs": 0
   },
   {
     "id": "truyenyy",
