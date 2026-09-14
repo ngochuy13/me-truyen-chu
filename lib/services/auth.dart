@@ -91,13 +91,21 @@ class AuthController extends ChangeNotifier {
     await restore();
   }
 
+  /// Email đã đăng nhập lần gần nhất **của nguồn đang chọn** — biểu mẫu đăng
+  /// nhập điền sẵn ô Email từ đây. Rỗng nếu nguồn này chưa từng đăng nhập.
+  String get lastEmail => prefs.loginEmail(api.source) ?? '';
+
   /// Đăng nhập bằng email + mật khẩu.
-  Future<void> login(String email, String password) =>
-      _authenticate(() => api.login(email.trim(), password));
+  Future<void> login(String email, String password) {
+    final e = email.trim();
+    return _authenticate(() => api.login(e, password), email: e);
+  }
 
   /// Đăng ký tài khoản mới rồi đăng nhập luôn.
-  Future<void> register(String email, String password) =>
-      _authenticate(() => api.register(email.trim(), password));
+  Future<void> register(String email, String password) {
+    final e = email.trim();
+    return _authenticate(() => api.register(e, password), email: e);
+  }
 
   /// Đăng nhập bằng token lấy sẵn (luồng OAuth Google): nạp token vào client,
   /// lấy hồ sơ rồi lưu phiên như đăng nhập thường. `refreshToken` rỗng vì JWT
@@ -121,7 +129,10 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> _authenticate(Future<void> Function() action) async {
+  Future<void> _authenticate(
+    Future<void> Function() action, {
+    String? email,
+  }) async {
     _setBusy(true);
     try {
       await action();
@@ -137,6 +148,7 @@ class AuthController extends ChangeNotifier {
           userId: user.id,
         ),
       );
+      if (email != null) await prefs.saveLoginEmail(api.source, email);
       await api.syncReadings();
       notifyListeners();
     } finally {

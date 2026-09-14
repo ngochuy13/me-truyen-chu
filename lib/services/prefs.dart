@@ -34,6 +34,7 @@ class Prefs {
   static const _kToken = 'auth_token';
   static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
+  static const _kLoginEmail = 'auth_login_email';
   static const _kSource = 'backend'; // giữ khoá cũ để không mất lựa chọn
   static const _kEpubEnabled = 'epub_auto_download';
   static const _kEpubPath = 'epub_download_path';
@@ -396,6 +397,16 @@ class Prefs {
     await _sp.remove(_key(_kRefreshToken, b));
     await _sp.remove(_key(_kUserId, b));
   }
+
+  /// Email đã dùng để đăng nhập nguồn này, giữ lại **qua cả đăng xuất và hết
+  /// hạn phiên** để điền sẵn ô Email cho lần sau.
+  ///
+  /// Chỉ email, không có mật khẩu: mật khẩu để Keychain (iOS) / Autofill
+  /// (Android) giữ — chúng có mã hoá theo thiết bị, SharedPreferences thì không.
+  String? loginEmail(NovelSource b) => _sp.getString(_key(_kLoginEmail, b));
+
+  Future<void> saveLoginEmail(NovelSource b, String email) async =>
+      _sp.setString(_key(_kLoginEmail, b), email);
 
   // ----- Sao lưu / khôi phục tuỳ chọn -----
 

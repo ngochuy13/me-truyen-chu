@@ -33,6 +33,9 @@ class AccountSection extends StatelessWidget {
         else ...[
           if (auth.sessionExpired) const _ExpiredNotice(),
           LoginForm(
+            // Đổi nguồn là đổi tài khoản: dựng lại biểu mẫu để email điền sẵn
+            // và mật khẩu đang gõ dở không dính sang nguồn mới.
+            key: ValueKey(api.source.id),
             auth: auth,
             canRegister: api.can.register,
             googleAuth: api.source.googleAuth,

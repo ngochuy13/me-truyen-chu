@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/auth.dart';
 import '../../services/firebase_auth_rest.dart';
 import '../../services/metruyen_api.dart';
-import '../../widgets/app_logo.dart';
 import '../google_login_page.dart';
+import 'login_form_parts.dart';
 
 /// Biểu mẫu đăng nhập / đăng ký — điều hướng giữa 2 chế độ bằng nút chuyển.
 class LoginForm extends StatefulWidget {
@@ -31,6 +32,15 @@ class LoginFormState extends State<LoginForm> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Điền sẵn email của lần đăng nhập trước cho nguồn này. Phiên chỉ sống một
+    // giờ và phần lớn nguồn không gia hạn được, nên form này hiện ra rất
+    // thường xuyên — bắt gõ lại địa chỉ email mỗi lần là hành người dùng.
+    _email.text = widget.auth.lastEmail;
+  }
+
+  @override
   void dispose() {
     _email.dispose();
     _password.dispose();
@@ -47,6 +57,10 @@ class LoginFormState extends State<LoginForm> {
       } else {
         await widget.auth.login(_email.text, _password.text);
       }
+      // Chỉ chốt phiên autofill khi máy chủ đã nhận: đây là tín hiệu để iOS
+      // Keychain / Android Autofill hỏi "lưu mật khẩu?". Chốt sớm hơn là lưu
+      // nhầm cả mật khẩu gõ sai.
+      TextInput.finishAutofillContext();
     } on FirebaseAuthException catch (e) {
       setState(() => _error = e.message);
     } on ApiException catch (e) {
@@ -79,130 +93,88 @@ class LoginFormState extends State<LoginForm> {
         final busy = widget.auth.isBusy;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 24),
-                const Center(child: AppLogo(size: 68)),
-                const SizedBox(height: 16),
-                Text(
-                  _register ? 'Tạo tài khoản' : 'Đăng nhập Mê Truyện Chữ',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Đọc truyện, đồng bộ truyện đang đọc',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                TextFormField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  enabled: !busy,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (v) => (v == null || !v.contains('@'))
-                      ? 'Email không hợp lệ'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _password,
-                  obscureText: _obscure,
-                  enabled: !busy,
-                  onFieldSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    labelText: 'Mật khẩu',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-                      icon: Icon(
-                        _obscure ? Icons.visibility : Icons.visibility_off,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                  ),
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Nhập mật khẩu' : null,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: busy ? null : _submit,
-                  child: busy
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
-                ),
-                if (widget.canRegister) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => setState(() {
-                            _register = !_register;
-                            _error = null;
-                          }),
-                    child: Text(
-                      _register
-                          ? 'Đã có tài khoản? Đăng nhập'
-                          : 'Chưa có tài khoản? Đăng ký',
-                    ),
-                  ),
-                ],
-                if (widget.googleAuth != null) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Expanded(child: Divider()),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'hoặc',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                        ),
-                      ),
-                      const Expanded(child: Divider()),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : _googleLogin,
-                    icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-                    label: const Text('Đăng nhập bằng Google'),
-                  ),
-                ],
-              ],
-            ),
+          child: AutofillGroup(
+            child: Form(key: _formKey, child: _fields(context, busy)),
           ),
         );
       },
     );
   }
+
+  Widget _fields(BuildContext context, bool busy) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      LoginHeader(register: _register),
+      TextFormField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        enabled: !busy,
+        autofillHints: const [AutofillHints.username, AutofillHints.email],
+        decoration: const InputDecoration(
+          labelText: 'Email',
+          prefixIcon: Icon(Icons.email_outlined),
+          border: OutlineInputBorder(),
+        ),
+        validator: (v) =>
+            (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
+      ),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _password,
+        obscureText: _obscure,
+        enabled: !busy,
+        autofillHints: [
+          _register ? AutofillHints.newPassword : AutofillHints.password,
+        ],
+        onFieldSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          labelText: 'Mật khẩu',
+          prefixIcon: const Icon(Icons.lock_outline),
+          border: const OutlineInputBorder(),
+          suffixIcon: IconButton(
+            tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+            icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+            onPressed: () => setState(() => _obscure = !_obscure),
+          ),
+        ),
+        validator: (v) => (v == null || v.isEmpty) ? 'Nhập mật khẩu' : null,
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 16),
+        Text(
+          _error!,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      ],
+      const SizedBox(height: 24),
+      FilledButton(
+        onPressed: busy ? null : _submit,
+        child: busy
+            ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(_register ? 'Đăng ký' : 'Đăng nhập'),
+      ),
+      if (widget.canRegister) ...[
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: busy
+              ? null
+              : () => setState(() {
+                  _register = !_register;
+                  _error = null;
+                }),
+          child: Text(
+            _register
+                ? 'Đã có tài khoản? Đăng nhập'
+                : 'Chưa có tài khoản? Đăng ký',
+          ),
+        ),
+      ],
+      if (widget.googleAuth != null)
+        GoogleLoginButton(onPressed: busy ? null : _googleLogin),
+    ],
+  );
 }
