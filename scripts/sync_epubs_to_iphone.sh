@@ -18,7 +18,7 @@ REPO_DIR="$(dirname "$SCRIPT_DIR")"
 # shellcheck source=lib/detect_iphone.sh
 source "$SCRIPT_DIR/lib/detect_iphone.sh"
 
-BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenchu}"
+BUNDLE_ID="${BUNDLE_ID:-ai.autonomous.metruyenchu}"
 BOOKS_DIR="${2:-${BOOKS_DIR:-$REPO_DIR/books}}"
 DEST="Documents/books"
 

@@ -25,7 +25,7 @@ REPO_DIR="$(dirname "$SCRIPT_DIR")"
 APP_DIR="$REPO_DIR"
 APP_PATH="$APP_DIR/build/ios/iphoneos/Runner.app"
 
-BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenchu}"
+BUNDLE_ID="${BUNDLE_ID:-ai.autonomous.metruyenchu}"
 
 # shellcheck source=lib/detect_iphone.sh
 source "$SCRIPT_DIR/lib/detect_iphone.sh"

@@ -1,4 +1,4 @@
-package com.metruyen.metruyen_moi
+package ai.autonomous.metruyenchu
 
 import io.flutter.embedding.android.FlutterActivity
 

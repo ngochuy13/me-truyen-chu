@@ -33,9 +33,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/detect_iphone.sh
 source "$SCRIPT_DIR/lib/detect_iphone.sh"
 
-BUNDLE_ID="${BUNDLE_ID:-com.metruyen.metruyenchu}"
-# Bundle ID app macOS khác iOS (iOS đổi sang metruyenchu vì App ID cũ kẹt team khác).
-DESKTOP_BUNDLE_ID="${DESKTOP_BUNDLE_ID:-com.metruyen.metruyenMoi}"
+BUNDLE_ID="${BUNDLE_ID:-ai.autonomous.metruyenchu}"
+# macOS và iOS giờ dùng CHUNG bundle id (ai.autonomous.metruyenchu) — trước kia
+# lệch nhau vì App ID cũ kẹt team khác. Vẫn cho override để chạy với bản cũ.
+DESKTOP_BUNDLE_ID="${DESKTOP_BUNDLE_ID:-$BUNDLE_ID}"
 MODE="${SYNC_MODE:-readings}"
 DESKTOP_PREFS="${DESKTOP_PREFS:-$HOME/Library/Preferences/$DESKTOP_BUNDLE_ID.plist}"
 PREFS_REL="Library/Preferences/$BUNDLE_ID.plist"
