@@ -25,8 +25,8 @@ void main() {
 <span class="tag-pill text-success">Đang ra</span>
 <a href="/danh-sach?cat=huyen-huyen" class="tag-pill">Huyền Huyễn</a>
 <div class="stat-val">100</div><div class="stat-label">Lượt xem</div>
-[ đồng nhân ] Tóm tắt truyện.
-Người đăng: Updater
+<div class="content-text">Tóm tắt truyện.</div>
+<span class="text-muted me-3">Người đăng:</span> <a href="/nguoi-dang/updater" class="tag-pill">Updater</a>
 <div class="col-md-6"><a href="/doc-truyen/2277/chuong/1" class="chapter-item-link text-truncate">Chương 1</a></div>
 ''';
 

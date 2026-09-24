@@ -1,4 +1,5 @@
 import '../../json.dart';
+import '../../source/html_text.dart';
 
 /// Cào HTML của **Hãng/Tiệm Truyện Chữ** (`hangtruyenchu.com`) ra `JsonMap`.
 ///
@@ -58,6 +59,10 @@ class HangTruyenChuParser {
     r'<a class="dropdown-item" href="/danh-sach\?cat=([^"]+)"[^>]*>\s*<i[^>]*></i>\s*([^<]+?)\s*</a>',
   );
   static final RegExp _posterId = RegExp(r'/stories/(\d+)\.jpg');
+  static final RegExp _synopsisBlock = RegExp(
+    r'<div class="content-text[^"]*"[^>]*>(.*?)</div>',
+    dotAll: true,
+  );
 
   // -------------------------------------------------------------- Danh sách
 
@@ -215,14 +220,11 @@ class HangTruyenChuParser {
     return m != null ? _clean(m.group(2)!) : '';
   }
 
+  /// Giới thiệu nằm trong `#tab-info > .content-text`, ngắt đoạn bằng `<br>`.
+  /// Không có khối đó thì trả rỗng — đừng đoán theo chữ quanh trang, trang thật
+  /// có cả `<script>` phía trên nên đoán là nuốt nguyên nửa trang HTML.
   static String _synopsis(String html) {
-    final start = html.indexOf('Người đăng');
-    if (start < 0) return '';
-    final head = html.substring(0, start);
-    // Synopsis nằm giữa nhóm tag `[...]` cuối và "Người đăng".
-    final marker = RegExp(r'\[[^\]]*\]\s*').allMatches(head);
-    if (marker.isEmpty) return _clean(head);
-    final last = marker.last;
-    return _clean(head.substring(last.end));
+    final raw = _synopsisBlock.firstMatch(html)?.group(1);
+    return raw == null ? '' : HtmlText.paragraphs(raw).join('\n');
   }
 }

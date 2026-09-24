@@ -50,11 +50,23 @@ void main() {
   <div class="mb-3"><a href="/tac-gia/Sách Đản Chuyên Gia" class="tag-pill"><i class="fa-solid fa-user-pen"></i> Sách Đản Chuyên Gia</a><span class="tag-pill text-success">Đang ra</span><a href="/danh-sach?cat=huyen-huyen" class="tag-pill">Huyền Huyễn</a></div>
   <div><div class="stat-val">1552</div><div class="stat-label">Lượt xem</div><div class="stat-val">1</div><div class="stat-label">Theo dõi</div></div>
 </div>
-[ nhẹ nhõm + vô địch ] Bởi vì chết qua một lần, Hoa Vân Phi đánh dấu 100 năm.
-Người đăng: Hữu Duyên
-Chương mới: Chương 1
+<script>document.querySelectorAll('[data-share]').forEach(btn => {});</script>
+<div class="tab-pane fade show active" id="tab-info">
+  <div class="content-text" style="line-height: 1.8; color: #333;">
+    Bởi vì chết qua một lần, Hoa Vân Phi đánh dấu 100 năm.<br><br>	&quot;Ta vô địch!&quot;
+  </div>
+  <hr class="my-4">
+  <span class="text-muted me-3">Người đăng:</span> <a href="/nguoi-dang/huu-duyen" class="tag-pill">Hữu Duyên</a>
+  <span class="text-muted me-3">Chương mới:</span>
+</div>
 <div id="chapter-list-container"><div class="col-md-6 col-12"><a href="/doc-truyen/1992/chuong/1" class="chapter-item-link text-truncate" data-chap-num="1">Chương 1: Bắt đầu đánh dấu</a></div><div class="col-md-6 col-12"><a href="/doc-truyen/1992/chuong/2" class="chapter-item-link text-truncate" data-chap-num="2">Chương 2: Tới</a></div></div>
 ''';
+
+  test('story detail: synopsis lấy từ .content-text, không nuốt HTML', () {
+    final synopsis = map.story(parser.story(detail, fallbackId: '1992')).synopsis;
+    expect(synopsis, isNot(contains('<')));
+    expect(synopsis, isNot(contains('forEach')));
+  });
 
   test('story detail: bóc tiêu đề/tác giả/thể loại/status/stats/synopsis', () {
     final s = map.story(parser.story(detail, fallbackId: '1992'));
@@ -68,7 +80,7 @@ Chương mới: Chương 1
     expect(s.latestIndex, 2);
     expect(
       s.synopsis,
-      'Bởi vì chết qua một lần, Hoa Vân Phi đánh dấu 100 năm.',
+      'Bởi vì chết qua một lần, Hoa Vân Phi đánh dấu 100 năm.\n"Ta vô địch!"',
     );
   });
 
