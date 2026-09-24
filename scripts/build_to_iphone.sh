@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 #
-# Build bản Release rồi cài THẲNG lên iPhone + sync sách đọc offline — một phát.
+# Build bản Release rồi cài THẲNG lên iPhone — một phát. KHÔNG copy .epub sang
+# máy; cần sách offline thì chạy riêng scripts/sync_epubs_to_iphone.sh.
 #
 #   scripts/build_to_iphone.sh [device] [cờ...]
 #     device : tên/UDID iPhone (mặc định: tự dò máy đang cắm)
 #
 #   Cờ:
-#     --no-sync            Bỏ qua bước copy .epub sang máy
 #     --no-readings-sync    Bỏ qua bước sync "Đang đọc" từ desktop
 #     --no-launch           Không tự mở app sau khi cài
 #     --clean               `flutter clean` trước khi build (chậm hơn; dùng khi build lỗi lạ)
 #     -h|--help    In hướng dẫn
 #
-#   Ghi đè bằng biến môi trường: DEVICE, BUNDLE_ID, BOOKS_DIR
+#   Ghi đè bằng biến môi trường: DEVICE, BUNDLE_ID
 #
 # LƯU Ý: đây là bản ký DEVELOPMENT (tài khoản dev free) -> app sống ~7 ngày,
 # hết hạn thì chỉ cần chạy lại script này. Muốn bản KHÔNG hết hạn (~1 năm) cần
@@ -30,17 +30,16 @@ BUNDLE_ID="${BUNDLE_ID:-ai.autonomous.metruyenchu}"
 # shellcheck source=lib/detect_iphone.sh
 source "$SCRIPT_DIR/lib/detect_iphone.sh"
 
-usage() { sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+# In khối chú thích đầu file, từ dòng 3 tới dòng không-phải-comment đầu tiên.
+usage() { awk 'NR>=3 && /^#/ { sub(/^# ?/, ""); print; next } NR>=3 { exit }' "${BASH_SOURCE[0]}"; }
 
 # --- Đọc tham số ---
 DEVICE_ARG=""
-DO_SYNC=1
 DO_READINGS_SYNC=1
 DO_LAUNCH=1
 DO_CLEAN=0
 for arg in "$@"; do
   case "$arg" in
-    --no-sync)          DO_SYNC=0 ;;
     --no-readings-sync) DO_READINGS_SYNC=0 ;;
     --no-launch)        DO_LAUNCH=0 ;;
     --clean)     DO_CLEAN=1 ;;
@@ -119,13 +118,6 @@ if ! xcrun devicectl device install app --device "$DEVICE" "$APP_PATH" >"$INSTAL
 fi
 rm -f "$INSTALL_LOG"
 print_expiry
-
-# --- Sync sách (container iOS đổi mỗi lần cài -> phải sync lại) ---
-if (( DO_SYNC )); then
-  echo "📚 Sync sách đọc offline…"
-  DEVICE="$DEVICE" bash "$SCRIPT_DIR/sync_epubs_to_iphone.sh" "$DEVICE" || \
-    echo "   ⚠️  Sync gặp lỗi (bỏ qua) — mở app rồi thử lại sau nếu thiếu truyện."
-fi
 
 # --- Sync mục "Đang đọc" từ desktop (container đổi mỗi lần cài -> sync lại) ---
 if (( DO_READINGS_SYNC )); then
