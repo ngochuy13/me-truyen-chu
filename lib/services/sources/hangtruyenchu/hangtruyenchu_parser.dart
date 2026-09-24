@@ -196,8 +196,7 @@ class HangTruyenChuParser {
     return _clean(withoutBadge);
   }
 
-  static String _clean(String raw) =>
-      raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String _clean(String raw) => HtmlText.strip(raw);
 
   static int _parseInt(String s) =>
       int.tryParse(s.replaceAll(RegExp(r'\D'), '')) ?? 0;
