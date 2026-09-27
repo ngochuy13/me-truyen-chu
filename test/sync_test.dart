@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:encrypt/encrypt.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -248,6 +249,47 @@ void main() {
     test('mã hoá rồi giải ra đúng chuỗi gốc (kể cả tiếng Việt có dấu)', () {
       const plain = '{"truyện":"Kiếm Đế 剑帝","chương":42}';
       expect(SyncCrypto.open(SyncCrypto.seal(plain, key), key), plain);
+    });
+
+    test('vẫn mở được gói kiểu cũ (JSON chưa nén)', () {
+      const plain = '{"readings":[]}';
+      final iv = IV.fromSecureRandom(SyncCrypto.ivLength);
+      final sealed = Encrypter(
+        AES(Key(key), mode: AESMode.gcm),
+      ).encryptBytes(utf8.encode(plain), iv: iv);
+      final legacy = base64.encode([...iv.bytes, ...sealed.bytes]);
+      expect(SyncCrypto.open(legacy, key), plain);
+    });
+
+    test('tủ 1500 bộ vẫn lọt trần Firestore nhờ nén', () {
+      final payload = jsonEncode({
+        'readings': [
+          for (var i = 0; i < 1500; i++)
+            {
+              'source': 'lono',
+              'bookId': '$i',
+              'chapterId': '${900000 + i}',
+              'chapterIndex': i % 700,
+              'updatedAt': DateTime(2026, 1, 1).toIso8601String(),
+              'seenLatest': 700,
+              'book': {
+                'id': '$i',
+                'name': 'Ta Tại Tu Hành Thế Giới Làm Cổ Thần $i',
+                'slug': 'ta-tai-tu-hanh-the-gioi-lam-co-than-$i',
+                'author': 'Tác Giả $i',
+                'status': 'Đang ra',
+                'latest': 700 + i,
+                'cover':
+                    'https://static.cdnno.com/poster/ta-tai-tu-hanh-$i/300.jpg',
+                'views': 123456 + i,
+                'rate': 4.5,
+              },
+            },
+        ],
+      });
+      final blob = SyncCrypto.seal(payload, key);
+      expect(blob.length, lessThan(FirestoreDoc.maxBlobBytes));
+      expect(SyncCrypto.open(blob, key), payload);
     });
 
     test('mỗi lần mã hoá ra một chuỗi khác — IV mới mỗi lượt', () {

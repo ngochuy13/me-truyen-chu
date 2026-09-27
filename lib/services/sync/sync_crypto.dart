@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:encrypt/encrypt.dart';
 
 /// Mã hoá đầu-cuối cho gói dữ liệu đồng bộ.
@@ -17,6 +18,11 @@ import 'package:encrypt/encrypt.dart';
 /// Khuôn dữ liệu: `base64( iv[12] ++ ciphertext ++ tag[16] )`. IV nằm ngay đầu
 /// vì bên giải cần nó trước khi giải được gì; IV **không** phải bí mật, chỉ
 /// phải **không lặp** — nên mỗi lần [seal] lại bốc một IV mới toanh.
+///
+/// Bản rõ được **nén gzip trước khi mã hoá** (mã hoá xong thì hết nén được):
+/// tủ truyện cả nghìn bộ lặp tên trường liên tục, không nén là vượt trần
+/// ~1 MB của Firestore và cả tài khoản ngừng đồng bộ. [open] vẫn đọc được gói
+/// cũ chưa nén — nhận ra nhờ hai byte đầu của gzip.
 class SyncCrypto {
   SyncCrypto._();
 
@@ -29,7 +35,10 @@ class SyncCrypto {
     _checkKey(key);
     final iv = IV.fromSecureRandom(ivLength);
     final encrypter = Encrypter(AES(Key(key), mode: AESMode.gcm));
-    final sealed = encrypter.encryptBytes(utf8.encode(plain), iv: iv);
+    final sealed = encrypter.encryptBytes(
+      const GZipEncoder().encodeBytes(utf8.encode(plain)),
+      iv: iv,
+    );
     return base64.encode(<int>[...iv.bytes, ...sealed.bytes]);
   }
 
@@ -51,8 +60,9 @@ class SyncCrypto {
     final iv = IV(Uint8List.sublistView(raw, 0, ivLength));
     final body = Encrypted(Uint8List.sublistView(raw, ivLength));
     final encrypter = Encrypter(AES(Key(key), mode: AESMode.gcm));
+    final List<int> bytes;
     try {
-      return utf8.decode(encrypter.decryptBytes(body, iv: iv));
+      bytes = encrypter.decryptBytes(body, iv: iv);
     } catch (_) {
       // GCM ném khi thẻ xác thực không khớp — gần như luôn là *sai mã đồng bộ*,
       // nên nói thẳng cái đó thay vì đổ tại "lỗi giải mã".
@@ -60,7 +70,14 @@ class SyncCrypto {
         'Không giải mã được dữ liệu — nhiều khả năng mã đồng bộ không khớp.',
       );
     }
+    return utf8.decode(
+      _isGzip(bytes) ? GZipDecoder().decodeBytes(bytes) : bytes,
+    );
   }
+
+  /// Gói cũ là JSON trần (mở đầu bằng `{`), không bao giờ trùng magic gzip.
+  static bool _isGzip(List<int> b) =>
+      b.length > 2 && b[0] == 0x1f && b[1] == 0x8b;
 
   static void _checkKey(Uint8List key) {
     if (key.length != 32) {

@@ -93,22 +93,32 @@ void main() {
       expect(prefs.localReadings.list(kTruyenDichFullSource), hasLength(1));
     });
 
-    test('vượt hạn mức thì cắt bớt, giữ truyện mới đọc', () async {
-      for (var i = 0; i < 220; i++) {
-        await prefs.localReadings.record(
-          kTruyenDichFullSource,
-          book: _book('b$i'),
-          chapterId: 'c1',
-          chapterIndex: 1,
-        );
-      }
+    test('tủ cả nghìn bộ: không cắt bớt mục nào', () async {
+      // Tủ thật của người dùng hơn 1000 bộ — từng bị cắt còn 200 là mất dữ liệu.
+      await prefs.localReadings.merge(kTruyenDichFullSource, [
+        for (var i = 0; i < 1200; i++)
+          Reading(
+            bookId: 'b$i',
+            chapterId: 'c1',
+            chapterIndex: 1,
+            updatedAt: DateTime(2026, 1, 1).add(Duration(minutes: i)),
+            book: _book('b$i'),
+          ),
+      ]);
+      // Đọc thêm một chương cũng không được làm rơi mục cũ.
+      await prefs.localReadings.record(
+        kTruyenDichFullSource,
+        book: _book('moi'),
+        chapterId: 'c1',
+        chapterIndex: 1,
+      );
       final list = prefs.localReadings.list(kTruyenDichFullSource);
-      expect(list.length, lessThanOrEqualTo(200));
-      expect(list.first.bookId, 'b219', reason: 'mới nhất phải ở đầu');
+      expect(list, hasLength(1201));
+      expect(list.first.bookId, 'moi', reason: 'mới nhất phải ở đầu');
       expect(
         prefs.localReadings.progress(kTruyenDichFullSource, 'b0'),
-        isNull,
-        reason: 'truyện cũ nhất bị cắt',
+        isNotNull,
+        reason: 'truyện cũ nhất vẫn còn tiến độ',
       );
     });
   });

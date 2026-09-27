@@ -28,10 +28,12 @@ class LocalReadingsStore extends ChangeNotifier {
   final SharedPreferences _sp;
 
   static const _kKey = 'local_readings';
-  static const _maxEntries = 200;
+  // KHÔNG giới hạn số mục: đây là tủ truyện của người dùng (có người hơn nghìn
+  // bộ), cắt bớt là mất dữ liệu thật — mục bị cắt còn bị vòng đồng bộ đẩy đè
+  // lên máy khác. Cỡ gói đồng bộ đã được nén (xem SyncCrypto).
 
   /// Đếm sẵn số truyện đang có chương mới: `build` của thanh điều hướng chạy
-  /// mỗi khung hình, không thể giải mã 200 mục JSON mỗi lần.
+  /// mỗi khung hình, không thể giải mã cả kho JSON mỗi lần.
   int? _freshCount;
 
   /// Đếm sẵn số truyện đang giấu — cùng lý do với [_freshCount]: thanh "Đang
@@ -186,9 +188,6 @@ class LocalReadingsStore extends ChangeNotifier {
       }
     }
     items.sort(_byNewest);
-    if (items.length > _maxEntries) {
-      items.removeRange(_maxEntries, items.length);
-    }
     await _save(items);
   }
 
@@ -228,9 +227,6 @@ class LocalReadingsStore extends ChangeNotifier {
     }
     if (changed == 0) return 0;
     items.sort(_byNewest);
-    if (items.length > _maxEntries) {
-      items.removeRange(_maxEntries, items.length);
-    }
     await _save(items);
     return changed;
   }
@@ -271,16 +267,13 @@ class LocalReadingsStore extends ChangeNotifier {
       'hiddenAt': wasHidden ? _nextStamp(hiddenAt) : hiddenAt,
       'book': book.toStore(),
     });
-    if (items.length > _maxEntries) {
-      items.removeRange(_maxEntries, items.length);
-    }
     await _save(items);
   }
 
   /// Các mục đáng đi hỏi nguồn xem đã ra chương mới chưa — mới đọc trước, bỏ
   /// mục vừa hỏi cách đây chưa quá [ttl].
   ///
-  /// Kho dài tới 200 mục trải trên hàng chục site: hỏi hết mỗi lần mở tab là tự
+  /// Kho dài cả nghìn mục trải trên hàng chục site: hỏi hết mỗi lần mở tab là tự
   /// đánh sập mình. [limit] + [ttl] giữ mỗi lượt soát ở mức vài chục request
   /// cách nhau nửa tiếng.
   List<Reading> dueForCheck({
