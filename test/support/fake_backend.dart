@@ -23,6 +23,7 @@ class FakeBackend extends NovelBackend {
     this.onDetail,
     this.onRefresh,
     this.onCategories,
+    this.onReadings,
   });
 
   final Future<AppUser> Function()? onAccount;
@@ -31,6 +32,7 @@ class FakeBackend extends NovelBackend {
   final Future<Story> Function(String id)? onDetail;
   final Future<bool> Function()? onRefresh;
   final Future<List<Category>> Function()? onCategories;
+  final Future<List<Reading>> Function(int page)? onReadings;
 
   @override
   Future<AppUser> fetchAccount() =>
@@ -97,7 +99,7 @@ class FakeBackend extends NovelBackend {
       throw UnimplementedError();
   @override
   Future<List<Reading>> fetchReadings({int page = 1}) =>
-      throw UnimplementedError();
+      onReadings?.call(page) ?? (throw UnimplementedError());
   @override
   Future<Reading?> fetchBookProgress(String bookId) =>
       throw UnimplementedError();
@@ -119,13 +121,14 @@ NovelSource fakeSource({
 );
 
 /// Truyện tối thiểu đủ để so khớp và render.
-Story fakeStory(String name, {String? id, String author = 'Tác giả A'}) => Story(
-  id: id ?? name,
-  name: name,
-  slug: '',
-  synopsis: '',
-  author: author,
-  statusName: '',
-  latestIndex: 1,
-  poster: const Poster(),
-);
+Story fakeStory(String name, {String? id, String author = 'Tác giả A'}) =>
+    Story(
+      id: id ?? name,
+      name: name,
+      slug: '',
+      synopsis: '',
+      author: author,
+      statusName: '',
+      latestIndex: 1,
+      poster: const Poster(),
+    );

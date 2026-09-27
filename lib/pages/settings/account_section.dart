@@ -6,6 +6,7 @@ import '../../theme/tokens.dart';
 import '../../widgets/glass_card.dart';
 import '../account/login_form.dart';
 import '../account/profile_header.dart';
+import '../account/reading_sync_row.dart';
 import '../account/stat_row.dart';
 import '../download/sections/section_shared.dart';
 
@@ -117,6 +118,7 @@ class _Profile extends StatelessWidget {
             ],
           ),
         ),
+        ReadingSyncRow(auth: auth),
         const SizedBox(height: AppSpace.normal),
         OutlinedButton.icon(
           onPressed: () => _confirmLogout(context),

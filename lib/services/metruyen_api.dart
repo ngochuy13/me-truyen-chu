@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueChanged, ValueListenable;
 
 import '../models/app_user.dart';
 import '../models/category.dart';
@@ -24,15 +24,22 @@ export 'source/source_registry.dart';
 /// Facade nguồn truyện: giữ nguồn đang chọn và chuyển tiếp mọi lời gọi tới
 /// [NovelBackend] của nó. Toàn bộ UI chỉ nói chuyện với lớp này.
 class MeTruyenApi {
-  MeTruyenApi({NovelSource? source, LocalReadingsStore? localReadings})
-    : _source = source ?? SourceRegistry.fallback,
-      // ignore: prefer_initializing_formals — tên tham số public khác tên field private
-      _localReadings = localReadings {
+  MeTruyenApi({
+    NovelSource? source,
+    LocalReadingsStore? localReadings,
+    this.syncPageGap = const Duration(milliseconds: 250),
+  }) : _source = source ?? SourceRegistry.fallback,
+       // ignore: prefer_initializing_formals — tên tham số public khác tên field private
+       _localReadings = localReadings {
     _impl = _build(_source);
   }
 
   NovelSource _source;
   late NovelBackend _impl;
+
+  /// Nghỉ giữa hai trang khi kéo tủ truyện ([syncReadings]): tủ cả nghìn bộ là
+  /// cả trăm request liền, dồn dập quá thì máy chủ chặn giữa chừng. Test đặt 0.
+  final Duration syncPageGap;
 
   /// Lịch sử đọc cục bộ — dùng cho nguồn không đồng bộ máy chủ. `null` trong
   /// vài test không cần tới "Đang đọc".
@@ -372,27 +379,36 @@ class MeTruyenApi {
   /// đăng nhập. Thiếu vế nào thì bản cục bộ là nguồn sự thật duy nhất.
   bool get _syncsToServer => can.readingSync && isAuthenticated;
 
-  /// Giới hạn số trang khi đồng bộ "Đang đọc" từ máy chủ — tránh vòng lặp vô
-  /// hạn nếu API trả dữ liệu lặp, vẫn đủ trọn lịch sử cho hầu hết người dùng.
-  static const _syncPageCap = 50;
+  /// Chốt an toàn cho vòng đồng bộ — **không** phải hạn mức tủ truyện: vòng
+  /// dừng khi hết trang hoặc API bắt đầu trả lặp. 1000 trang × 15 = 15.000 bộ.
+  static const _syncPageCap = 1000;
 
   /// Đồng bộ danh sách đọc của nguồn đang chọn từ máy chủ (thiết bị khác) vào
   /// kho cục bộ chung, để cập nhật danh sách "Đang đọc". Trộn theo `updatedAt`
-  /// — luôn giữ bản mới nhất giữa máy chủ và cục bộ.
+  /// — luôn giữ bản mới nhất giữa máy chủ và cục bộ. Trộn từng trang một, nên
+  /// đứt giữa chừng thì phần đã kéo về vẫn còn.
   ///
-  /// Gọi ngay sau đăng nhập/khôi phục phiên của nguồn có khả năng đồng bộ.
-  /// Nuốt lỗi mạng — chưa đồng bộ được thì lần sau đăng nhập sẽ làm lại.
-  Future<void> syncReadings() async {
-    if (!_syncsToServer || _localReadings == null) return;
-    try {
-      for (var page = 1; page <= _syncPageCap; page++) {
-        final list = await _impl.fetchReadings(page: page);
-        if (list.isEmpty) break;
-        await _localReadings.merge(_source, list);
-      }
-    } on ApiException {
-      // Không chặn luồng đăng nhập.
-    } catch (_) {}
+  /// Trả về số truyện đã kéo về; báo tiến độ qua [onProgress]. **Ném**
+  /// [ApiException] khi lỗi — trước đây nuốt lỗi, và một trang hỏng trông y
+  /// hệt "hết danh sách": tủ 788 bộ chỉ về ~20 bộ mà không ai hay.
+  Future<int> syncReadings({ValueChanged<int>? onProgress}) async {
+    final store = _localReadings;
+    if (!_syncsToServer || store == null) return 0;
+    // Chốt nguồn lúc bắt đầu: vòng này chạy nền cả phút, người dùng đổi nguồn
+    // giữa chừng thì truyện không được ghi nhầm sang nguồn mới.
+    final source = _source;
+    final impl = _impl;
+    final seen = <String>{};
+    for (var page = 1; page <= _syncPageCap; page++) {
+      if (page > 1) await Future<void>.delayed(syncPageGap);
+      final list = await impl.fetchReadings(page: page);
+      final fresh = list.where((r) => seen.add(r.bookId)).toList();
+      // Trang rỗng = hết; trang toàn truyện đã thấy = API trả lặp, cũng dừng.
+      if (fresh.isEmpty) break;
+      await store.merge(source, fresh);
+      onProgress?.call(seen.length);
+    }
+    return seen.length;
   }
 
   /// Danh sách "Đang đọc" — đọc từ kho cục bộ chung nên gom được mọi nguồn,

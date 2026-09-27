@@ -315,18 +315,11 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
     final merged = <Reading>[];
     final seen = <String>{};
     for (final gender in [1, 2]) {
-      try {
-        final data = await get('readings', {
-          'filter[gender]': gender,
-          'limit': 15,
-          'page': page,
-          'user_id': userId,
-        }, auth: true);
-        for (final r in _map.readings(data)) {
-          if (r.bookId.isNotEmpty && seen.add(r.bookId)) merged.add(r);
-        }
-      } catch (_) {
-        // Một giới lỗi không chặn giới còn lại.
+      // KHÔNG nuốt lỗi: trang lỗi mà trả rỗng thì vòng đồng bộ tưởng hết danh
+      // sách rồi dừng — tủ 788 bộ từng chỉ về được ~20 bộ vì vậy.
+      final data = await _readingsPage(gender, page);
+      for (final r in _map.readings(data)) {
+        if (r.bookId.isNotEmpty && seen.add(r.bookId)) merged.add(r);
       }
     }
     merged.sort(
@@ -335,6 +328,24 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
       ),
     );
     return merged;
+  }
+
+  /// Một trang `readings` của một giới, thử lại **một lần** khi lỗi mạng/máy
+  /// chủ chập chờn. 401 thì không thử lại — token chết, thử nữa cũng vậy.
+  Future<dynamic> _readingsPage(int gender, int page) async {
+    final query = {
+      'filter[gender]': gender,
+      'limit': 15,
+      'page': page,
+      'user_id': userId,
+    };
+    try {
+      return await get('readings', query, auth: true);
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) rethrow;
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return get('readings', query, auth: true);
+    }
   }
 
   @override

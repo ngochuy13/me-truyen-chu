@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
 import 'metruyen_api.dart';
 import 'prefs.dart';
+import 'reading_sync_state.dart';
 
 /// Quản lý trạng thái đăng nhập và đồng bộ phiên (Firebase idToken) vào
 /// [MeTruyenApi]. Token làm mới được lưu lại tự động qua [MeTruyenApi.onSessionRefreshed].
@@ -36,6 +39,45 @@ class AuthController extends ChangeNotifier {
   /// đăng xuất, không lời giải thích — và tưởng app hỏng.
   bool get sessionExpired => _expired;
 
+  /// Lượt kéo tủ "Đang đọc" từ máy chủ — chạy **nền** sau khi đăng nhập/khôi
+  /// phục phiên (tủ cả nghìn bộ là cả trăm request, bắt nút đăng nhập quay cả
+  /// phút là vô lý). Màn Tài khoản nghe cái này để báo tiến độ / lỗi.
+  final ValueNotifier<ReadingSyncState> readingSync = ValueNotifier(
+    ReadingSyncState.idle,
+  );
+
+  /// Tăng mỗi khi phiên đổi (đổi nguồn, đăng xuất): kết quả của lượt kéo cũ
+  /// về muộn thì bỏ, không đè trạng thái của phiên mới.
+  int _syncGen = 0;
+
+  /// Kéo tủ truyện của nguồn đang chọn về máy. Gọi lại được (nút "Thử lại");
+  /// đang chạy thì bỏ qua.
+  Future<void> syncReadings() async {
+    if (!api.can.readingSync || readingSync.value.isRunning) return;
+    final gen = _syncGen;
+    void emit(ReadingSyncState s) {
+      if (gen == _syncGen) readingSync.value = s;
+    }
+
+    emit(const ReadingSyncState.running(0));
+    var pulled = 0;
+    try {
+      final n = await api.syncReadings(
+        onProgress: (n) => emit(ReadingSyncState.running(pulled = n)),
+      );
+      emit(ReadingSyncState.done(n));
+    } on ApiException catch (e) {
+      if (gen != _syncGen) return;
+      if (e.statusCode == 401) {
+        emit(ReadingSyncState.idle);
+        await _markExpired();
+        return;
+      }
+      // Phần đã kéo về vẫn nằm trong kho — báo kèm số để khỏi tưởng mất hết.
+      emit(ReadingSyncState.failed(e.message, count: pulled));
+    }
+  }
+
   /// Còn token đã lưu nhưng chưa lấy được hồ sơ (mạng hỏng lúc mở app) —
   /// gọi lại [restore] khi người dùng vào màn cần đăng nhập là xong.
   bool get canRetryRestore =>
@@ -66,9 +108,9 @@ class AuthController extends ChangeNotifier {
     }
     try {
       _user = await api.fetchAccount();
-      // Đồng bộ "Đang đọc" của nguồn này từ máy chủ về kho cục bộ chung.
-      await api.syncReadings();
       notifyListeners();
+      // Đồng bộ "Đang đọc" của nguồn này từ máy chủ về kho cục bộ chung.
+      unawaited(syncReadings());
     } on ApiException catch (e) {
       // CHỈ xoá phiên khi máy chủ thật sự từ chối token — lúc đó lớp HTTP đã
       // thử làm mới token và thất bại rồi. Mất mạng, máy chủ 500 hay quá hạn
@@ -87,6 +129,7 @@ class AuthController extends ChangeNotifier {
   Future<void> reloadForSource() async {
     _user = null;
     _expired = false; // cờ thuộc về nguồn cũ
+    _resetReadingSync();
     notifyListeners();
     await restore();
   }
@@ -122,8 +165,8 @@ class AuthController extends ChangeNotifier {
         api.source,
         Session(token: token, refreshToken: '', userId: user.id),
       );
-      await api.syncReadings();
       notifyListeners();
+      unawaited(syncReadings());
     } finally {
       _setBusy(false);
     }
@@ -149,8 +192,8 @@ class AuthController extends ChangeNotifier {
         ),
       );
       if (email != null) await prefs.saveLoginEmail(api.source, email);
-      await api.syncReadings();
       notifyListeners();
+      unawaited(syncReadings());
     } finally {
       _setBusy(false);
     }
@@ -173,12 +216,24 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _resetReadingSync() {
+    _syncGen++;
+    readingSync.value = ReadingSyncState.idle;
+  }
+
   Future<void> _clearSession() async {
+    _resetReadingSync();
     api.authToken = null;
     api.refreshToken = null;
     api.userId = null;
     _user = null;
     await prefs.clearSession(api.source);
+  }
+
+  @override
+  void dispose() {
+    readingSync.dispose();
+    super.dispose();
   }
 
   void _setBusy(bool v) {
