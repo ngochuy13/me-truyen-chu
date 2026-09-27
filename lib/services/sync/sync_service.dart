@@ -8,6 +8,7 @@ import '../../config.dart';
 import '../backup.dart';
 import '../firebase_auth_rest.dart';
 import '../prefs.dart';
+import 'chunked_sync_doc.dart';
 import 'firestore_doc.dart';
 import 'sync_code.dart';
 import 'sync_crypto.dart';
@@ -94,7 +95,7 @@ class SyncService {
 
   Prefs? _prefs;
   FirebaseAuthRest? _auth;
-  FirestoreDoc? _firestore;
+  ChunkedSyncDoc? _firestore;
 
   Timer? _timer;
   Future<SyncResult>? _inFlight;
@@ -106,16 +107,20 @@ class SyncService {
     const SyncStatus(phase: SyncPhase.off),
   );
 
-  /// Nối service vào app. Gọi một lần lúc khởi động; [auth]/[firestore] chỉ để
-  /// test tiêm bản giả.
+  /// Nối service vào app. Gọi một lần lúc khởi động; [auth]/[firestore]/
+  /// [partBytes] chỉ để test tiêm bản giả / cắt gói nhỏ cho dễ thử.
   void configure({
     required Prefs prefs,
     FirebaseAuthRest? auth,
     FirestoreDoc? firestore,
+    int partBytes = ChunkedSyncDoc.defaultPartBytes,
   }) {
     _prefs = prefs;
     _auth = auth ?? FirebaseAuthRest(apiKey: AppConfig.syncApiKey);
-    _firestore = firestore ?? FirestoreDoc();
+    _firestore = ChunkedSyncDoc(
+      firestore ?? FirestoreDoc(),
+      partBytes: partBytes,
+    );
     _idToken = null;
     _tokenAt = null;
     _emitIdle();

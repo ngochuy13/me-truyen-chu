@@ -6,12 +6,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:metruyen_moi/models/reading.dart';
 import 'package:metruyen_moi/models/story.dart';
 import 'package:metruyen_moi/services/firebase_auth_rest.dart';
 import 'package:metruyen_moi/services/prefs.dart';
 import 'package:metruyen_moi/services/reading_progress.dart';
 import 'package:metruyen_moi/services/source/source_registry.dart';
 import 'package:metruyen_moi/services/sources/metruyenchu/metruyenchu_backend.dart';
+import 'package:metruyen_moi/services/sync/chunked_sync_doc.dart';
 import 'package:metruyen_moi/services/sync/firestore_doc.dart';
 import 'package:metruyen_moi/services/sync/sync_code.dart';
 import 'package:metruyen_moi/services/sync/sync_crypto.dart';
@@ -137,7 +139,10 @@ class _Device {
 
 late _FakeCloud _cloud;
 
-Future<Prefs> _activate(_Device d) async {
+Future<Prefs> _activate(
+  _Device d, {
+  int partBytes = ChunkedSyncDoc.defaultPartBytes,
+}) async {
   SharedPreferences.setMockInitialValues(d._data);
   d.sp = await SharedPreferences.getInstance();
   d.prefs = await Prefs.load();
@@ -145,6 +150,7 @@ Future<Prefs> _activate(_Device d) async {
     prefs: d.prefs,
     auth: FirebaseAuthRest(client: _cloud.client, apiKey: 'test-key'),
     firestore: FirestoreDoc(client: _cloud.client, projectId: 'test-project'),
+    partBytes: partBytes,
   );
   return d.prefs;
 }
@@ -336,6 +342,84 @@ void main() {
       code = SyncCode.generate();
       a = _Device('A');
       b = _Device('B');
+    });
+
+    test(
+      'tủ quá trần một document -> cắt nhiều gói, máy B kéo về đủ',
+      () async {
+        // Trần thật ~900 KB; hạ xuống 2 KB để 300 truyện đã tràn nhiều gói.
+        const partBytes = 2000;
+        final prefsA = await _activate(a, partBytes: partBytes);
+        await prefsA.localReadings.merge(kMetruyenChuSource, [
+          for (var i = 0; i < 300; i++)
+            Reading(
+              bookId: 'b$i',
+              chapterId: 'c${i * 7919 % 1000}',
+              chapterIndex: i * 37 % 500,
+              updatedAt: DateTime(2026, 1, 1).add(Duration(minutes: i * 13)),
+              book: _book('b$i', name: 'Truyện ${i * 104729}', chapters: 500),
+            ),
+        ]);
+        expect((await SyncService.instance.enableWith(code)).pushed, isTrue);
+
+        expect(_cloud.docs.length, greaterThan(1), reason: 'phải chia gói');
+        expect(
+          _cloud.docs[code.docId]!['blob'] as String,
+          startsWith('multi1:'),
+        );
+        for (final doc in _cloud.docs.values) {
+          expect((doc['blob'] as String).length, lessThan(partBytes + 128));
+        }
+        _park(a);
+
+        final prefsB = await _activate(b, partBytes: partBytes);
+        final pullB = await SyncService.instance.enableWith(code);
+        expect(pullB.pulled.readings, 300);
+        expect(prefsB.localReadings.all(), hasLength(300));
+      },
+    );
+
+    group('ChunkedSyncDoc', () {
+      const docId = '0123456789abcdef0123456789abcdef';
+      final blob = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' * 3;
+      late ChunkedSyncDoc doc;
+
+      setUp(() async {
+        doc = ChunkedSyncDoc(
+          FirestoreDoc(client: _cloud.client, projectId: 'p'),
+          partBytes: 10,
+        );
+        await doc.put(
+          docId,
+          idToken: 'tok',
+          blob: blob,
+          updatedAt: 1,
+          device: 'A',
+        );
+      });
+
+      test(
+        'ghi rồi đọc lại đúng từng ký tự, id phần dài 32 như Rules đòi',
+        () async {
+          expect(_cloud.docs, hasLength(8)); // 78 ký tự / 10 = 8 phần
+          for (final id in _cloud.docs.keys) {
+            expect(id, hasLength(32));
+          }
+          expect((await doc.get(docId, idToken: 'tok'))!.blob, blob);
+        },
+      );
+
+      test(
+        'một phần thuộc lượt ghi khác (máy kia ghi dở) -> báo lỗi, không ghép rác',
+        () async {
+          _cloud.docs[ChunkedSyncDoc.partId(docId, 3)]!['blob'] =
+              'khac:XXXXXXXXXX';
+          await expectLater(
+            doc.get(docId, idToken: 'tok'),
+            throwsA(isA<SyncNetworkException>()),
+          );
+        },
+      );
     });
 
     test(

@@ -80,8 +80,8 @@ class FirestoreDoc {
   }) async {
     if (blob.length > maxBlobBytes) {
       throw const SyncNetworkException(
-        'Dữ liệu quá lớn để đồng bộ (giới hạn 1 MB mỗi tài khoản). '
-        'Thử xoá bớt truyện trong tủ.',
+        // ChunkedSyncDoc đã cắt gói theo trần này — tới được đây là lỗi code.
+        'Một phần gói đồng bộ vượt trần 1 MB của Firestore.',
       );
     }
     final body = jsonEncode({

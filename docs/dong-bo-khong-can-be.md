@@ -131,6 +131,13 @@ service cloud.firestore {
 > quan tới độ dài mã người dùng gõ. Kẻ tấn công biết `apiKey` (nó nằm trong app,
 > luôn public) vẫn không đoán nổi docId — không gian 100 bit.
 
+> **Gói to hơn một document** (tủ truyện cả nghìn bộ): gói được nén gzip trước
+> khi mã hoá, vẫn quá ~900 KB thì [`ChunkedSyncDoc`](../lib/services/sync/chunked_sync_doc.dart)
+> cắt ra nhiều document — gốc `sync/{docId}` mang `multi1:<N>:<writeId>:…`, phần
+> `i` nằm ở `sync/{sha256(docId#part<i>)[:32]}`. Vẫn đúng 3 trường, id vẫn 32
+> ký tự, nên **Rules ở trên không phải sửa**. Ghi phần trước, gốc sau; đọc thấy
+> phần lệch `writeId` (máy khác đang ghi dở) thì đọc lại, không ghép rác.
+
 ### 2.4 Code đã viết
 
 | File | Việc |
