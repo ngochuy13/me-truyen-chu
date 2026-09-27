@@ -18,6 +18,8 @@ import '../widgets/story_list_tile.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/paginated_list_controller.dart';
 import 'detail_page.dart';
+import 'reading/reading_filter.dart';
+import 'reading/reading_filter_bar.dart';
 import 'reading/reading_row.dart';
 import 'reading/reading_row_actions.dart';
 
@@ -61,6 +63,9 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
 
   /// Có đang mở nhóm "Đang ẩn" ra xem không.
   bool _showHidden = false;
+
+  /// Bộ lọc tiến độ / nguồn / sắp xếp — lọc trên máy, không nạp lại.
+  ReadingFilter _filter = const ReadingFilter();
 
   /// Khoá các mục vừa ẩn/xoá, chưa kịp nạp lại danh sách.
   ///
@@ -199,15 +204,14 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
     final api = widget.pool.of(reading.source);
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(
-              api: api,
-              pool: widget.pool,
-              prefs: widget.prefs,
-              // Bản ghi cục bộ giữ id nguồn tách rời truyện — gắn lại để trang
-              // chi tiết mở đúng nguồn và biết mình đang ở đâu.
-              story: reading.book.withOrigin(reading.source),
-            ),
+        builder: (_) => DetailPage(
+          api: api,
+          pool: widget.pool,
+          prefs: widget.prefs,
+          // Bản ghi cục bộ giữ id nguồn tách rời truyện — gắn lại để trang
+          // chi tiết mở đúng nguồn và biết mình đang ở đâu.
+          story: reading.book.withOrigin(reading.source),
+        ),
       ),
     );
     // Mở truyện ra là đã nhìn thấy chỗ mới — tắt huy hiệu ngay, không đợi đọc
@@ -322,18 +326,18 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
     final store = widget.prefs.localReadings;
     final hiddenCount = store.hiddenCount;
     // Mục vừa vuốt ẩn phải rời màn ngay, đừng đợi kho nạp lại.
-    final visible = [
+    final all = [
       for (final r in _pageCtrl.items)
         if (!_justRemoved.contains(_keyOf(r))) r,
     ];
 
-    if (visible.isEmpty && _pageCtrl.loading) {
+    if (all.isEmpty && _pageCtrl.loading) {
       return const ReadingSkeletonList();
     }
-    if (visible.isEmpty && _pageCtrl.error != null) {
+    if (all.isEmpty && _pageCtrl.error != null) {
       return ErrorView(message: _pageCtrl.error!, onRetry: _refresh);
     }
-    if (visible.isEmpty && !(_showHidden && hiddenCount > 0)) {
+    if (all.isEmpty && !(_showHidden && hiddenCount > 0)) {
       // Không còn chặn bằng tường đăng nhập: khách vẫn có lịch sử đọc cục bộ,
       // đăng nhập chỉ thêm phần đồng bộ giữa các máy.
       final canSync = widget.api.can.readingSync && !widget.auth.isLoggedIn;
@@ -360,9 +364,9 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
 
     // Nhóm đã ẩn nối xuống cuối danh sách, chỉ khi người dùng mở ra xem.
     final rows = <(Reading, bool)>[
-      for (final r in visible) (r, false),
+      for (final r in _filter.apply(all)) (r, false),
       if (_showHidden)
-        for (final r in store.hiddenList())
+        for (final r in _filter.apply(store.hiddenList()))
           if (!_justRemoved.contains(_keyOf(r))) (r, true),
     ];
 
@@ -377,18 +381,20 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
               child: ListView.separated(
                 controller: _pageCtrl.scroll,
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                itemCount: rows.length + 1,
+                // +1 đầu: thanh lọc (cuộn theo danh sách, không ghim); +1 cuối: footer.
+                itemCount: rows.length + 2,
                 separatorBuilder: (_, _) =>
                     const SizedBox(height: ReadingRowMetrics.gap),
                 itemBuilder: (context, index) {
-                  if (index == rows.length) {
+                  if (index == 0) return _buildFilterHeader(all, rows.isEmpty);
+                  if (index == rows.length + 1) {
                     return LoadMoreFooter(
                       loading: _pageCtrl.loading,
                       error: _pageCtrl.error,
                       onRetry: () => _pageCtrl.loadMore(),
                     );
                   }
-                  final (reading, hidden) = rows[index];
+                  final (reading, hidden) = rows[index - 1];
                   if (hidden) return _buildHiddenTile(reading);
                   return Dismissible(
                     key: ValueKey(_keyOf(reading)),
@@ -421,6 +427,33 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// Thanh lọc, kèm một dòng báo khi lọc xong không còn truyện nào — màn rỗng
+  /// to đùng ở đây sẽ nuốt mất thanh lọc, người dùng hết đường bỏ lọc.
+  Widget _buildFilterHeader(List<Reading> all, bool noMatch) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ReadingFilterBar(
+          all: all,
+          filter: _filter,
+          onChanged: (f) => setState(() => _filter = f),
+        ),
+        if (noMatch)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Center(
+              child: Text(
+                'Không có truyện nào khớp bộ lọc.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: context.palette.textSecondary,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
