@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/tokens.dart';
+import 'card_badge.dart';
 
 /// Huy hiệu "N nguồn" trên thẻ truyện.
 ///
@@ -18,39 +18,20 @@ class SourceCountBadge extends StatelessWidget {
   /// Nền mờ để đọc được khi nằm đè lên ảnh bìa (thẻ dạng lưới).
   final bool onCover;
 
-  const SourceCountBadge({super.key, required this.count, this.onCover = false});
+  const SourceCountBadge({
+    super.key,
+    required this.count,
+    this.onCover = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (count < 2) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final palette = context.palette;
-    final fg = onCover ? Colors.white : palette.textSecondary;
-    return Semantics(
-      label: 'Có ở $count nguồn',
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(
-          color: onCover
-              ? Colors.black.withValues(alpha: 0.45)
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.layers_outlined, size: 11, color: fg),
-            const SizedBox(width: 3),
-            Text(
-              '$count nguồn',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return CardBadge(
+      icon: Icons.layers_outlined,
+      text: '$count nguồn',
+      semanticsLabel: 'Có ở $count nguồn',
+      onCover: onCover,
     );
   }
 }

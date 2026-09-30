@@ -56,6 +56,10 @@ class Reading {
     this.hiddenAt = 0,
   });
 
+  /// [book] đã gắn lại nguồn gốc. Bản ghi giữ id nguồn tách rời truyện — thẻ
+  /// danh sách cần nó để ghi tên nguồn, trang chi tiết cần để mở đúng nguồn.
+  Story get story => book.withOrigin(source);
+
   /// Số chương nguồn ra thêm **kể từ lần đọc gần nhất** — con số trên huy hiệu
   /// "N chương mới". Khác [remaining] (chưa đọc tới) ở chỗ nó chỉ đếm phần vừa
   /// xuất hiện: đọc dở giữa truyện dài vẫn không báo gì cho tới khi có chương

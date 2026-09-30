@@ -6,6 +6,7 @@ import '../utils/formatters.dart';
 import 'app_cover.dart';
 import 'glass_card.dart';
 import 'source_count_badge.dart';
+import 'source_tag.dart';
 import 'story_cover.dart';
 
 /// Thẻ hiển thị một truyện trong danh sách.
@@ -186,6 +187,17 @@ class StoryPosterCard extends StatelessWidget {
                       onCover: true,
                     ),
                   ),
+                // Góc dưới bìa còn trống; căn trái trong cả bề ngang để tên
+                // nguồn dài cắt đuôi thay vì tràn khỏi ảnh.
+                Positioned(
+                  left: 8,
+                  right: 8,
+                  bottom: 8,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SourceTag(sourceId: story.sourceId, onCover: true),
+                  ),
+                ),
               ],
             ),
           ),
@@ -356,6 +368,9 @@ class _MetaRow extends StatelessWidget {
             text: timeAgo(date),
             style: muted,
           ),
+        // Điều kiện ở đây chứ không để SourceTag tự ẩn: Wrap vẫn chừa khoảng
+        // `spacing` cho một ô rỗng.
+        if (story.sourceId.isNotEmpty) SourceTag(sourceId: story.sourceId),
         if (story.statusName.isNotEmpty) _StatusPill(text: story.statusName),
       ],
     );

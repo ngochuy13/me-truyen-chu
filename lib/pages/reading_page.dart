@@ -208,9 +208,7 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
           api: api,
           pool: widget.pool,
           prefs: widget.prefs,
-          // Bản ghi cục bộ giữ id nguồn tách rời truyện — gắn lại để trang
-          // chi tiết mở đúng nguồn và biết mình đang ở đâu.
-          story: reading.book.withOrigin(reading.source),
+          story: reading.story,
         ),
       ),
     );
@@ -404,7 +402,7 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
                     background: const HideSwipeBackground(),
                     onDismissed: (_) => _hide(reading),
                     child: StoryListTile(
-                      story: reading.book,
+                      story: reading.story,
                       cover: ReadingRowMetrics.cover,
                       padding: ReadingRowMetrics.padding,
                       alignment: CrossAxisAlignment.center,
@@ -496,7 +494,7 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
     return Opacity(
       opacity: 0.6,
       child: StoryListTile(
-        story: reading.book,
+        story: reading.story,
         cover: ReadingRowMetrics.cover,
         padding: ReadingRowMetrics.padding,
         alignment: CrossAxisAlignment.center,
