@@ -7,6 +7,7 @@ import 'pages/settings_page.dart';
 import 'pages/source_page.dart';
 import 'services/aggregate/source_api_pool.dart';
 import 'services/auth.dart';
+import 'services/epub/epub_auto_resume.dart';
 import 'services/epub/epub_download_service.dart';
 import 'services/epub/epub_paths.dart';
 import 'services/metruyen_api.dart';
@@ -130,6 +131,11 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
       };
       _auth.restore(); // khôi phục phiên đăng nhập nếu có token đã lưu
     });
+    // Tải nốt truyện dở + chương mới ra của truyện đã tải. Chạy nền, hỏng thì
+    // thôi — lần mở sau chạy lại, hoặc bấm "Tải tiếp" trong Cài đặt.
+    EpubAutoResume(prefs: prefs, pool: _pool).run().catchError(
+      (Object e) => debugPrint('Tự tải lúc mở app thất bại: $e'),
+    );
   }
 
   @override
@@ -285,7 +291,12 @@ class _RootShellState extends State<RootShell> {
       refreshTrigger: _readingRefresh,
     ),
     2 => SourcePage(api: widget.api, prefs: widget.prefs),
-    _ => SettingsPage(api: widget.api, prefs: widget.prefs, auth: widget.auth),
+    _ => SettingsPage(
+      api: widget.api,
+      pool: widget.pool,
+      prefs: widget.prefs,
+      auth: widget.auth,
+    ),
   };
 
   @override

@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../services/epub/epub_download_service.dart';
+import '../../../services/epub/epub_library.dart';
 import '../../../widgets/status_views.dart';
-import 'book.dart';
 import 'section_shared.dart';
 
 /// Khối truyện đã tải xong về máy.
@@ -92,11 +92,21 @@ class _DownloadedTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!book.complete)
+          // Kẹt chương khoá thì tải tiếp cũng chẳng thêm được gì.
+          if (book.hasPending)
             TextButton(
               onPressed: () => _resume(context),
               child: const Text('Tải tiếp'),
             ),
+          IconButton(
+            tooltip: 'Đọc ngay',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.auto_stories_outlined,
+              color: theme.colorScheme.primary,
+            ),
+            onPressed: onOpen,
+          ),
           IconButton(
             tooltip: 'Xoá',
             visualDensity: VisualDensity.compact,
@@ -109,13 +119,7 @@ class _DownloadedTile extends StatelessWidget {
   }
 
   void _resume(BuildContext context) {
-    EpubDownloadService.instance.resume(
-      bookId: book.bookId,
-      title: book.title,
-      author: book.author,
-      coverUrl: book.coverUrl,
-      source: book.source,
-    );
+    EpubDownloadService.instance.resume(book);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Đang tải tiếp…')));

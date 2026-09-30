@@ -39,6 +39,7 @@ class Prefs {
   static const _kSource = 'backend'; // giữ khoá cũ để không mất lựa chọn
   static const _kEpubEnabled = 'epub_auto_download';
   static const _kEpubPath = 'epub_download_path';
+  static const _kEpubUpdateCheckedAt = 'epub_update_checked_at';
   static const _kSearchHistory = 'search_history';
   static const _kHiddenSources = 'hidden_sources';
   static const _kHiddenSourcesAt = 'hidden_sources_at';
@@ -363,6 +364,15 @@ class Prefs {
     await _sp.setBool(_kEpubEnabled, s.enabled);
     await _sp.setString(_kEpubPath, s.path);
   }
+
+  /// Lần cuối dò chương mới cho các truyện đã tải đủ (xem `EpubAutoResume`).
+  DateTime? get epubUpdateCheckedAt {
+    final ms = _sp.getInt(_kEpubUpdateCheckedAt);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> saveEpubUpdateCheckedAt(DateTime at) =>
+      _sp.setInt(_kEpubUpdateCheckedAt, at.millisecondsSinceEpoch);
 
   // ----- Chỗ đọc dở trong chương -----
 

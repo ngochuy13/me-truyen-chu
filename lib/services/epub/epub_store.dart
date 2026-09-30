@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -92,6 +93,33 @@ class EpubStore {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Dựng lại cả file epub từ sổ [manifest] + nội dung [chapters] rồi ghi.
+  ///
+  /// Zip-encode toàn bộ epub là thao tác CPU nặng — chạy trong isolate để
+  /// không làm giật frame trong lúc đang cuộn/xem màn hình tải xuống.
+  /// EpubManifest/EpubBuilder là lớp thuần Dart (không nắm tài nguyên hệ
+  /// thống) nên isolate copy được nguyên vẹn.
+  Future<void> writeBook(
+    File file,
+    EpubManifest manifest,
+    Map<int, String> chapters,
+    Uint8List? cover,
+  ) async {
+    final coverMime = (manifest.coverUrl ?? '').toLowerCase().endsWith('.png')
+        ? 'image/png'
+        : 'image/jpeg';
+    final bytes = await Isolate.run(
+      () => EpubBuilder.build(
+        manifest: manifest,
+        chapters: chapters,
+        coverBytes: cover,
+        coverMime: coverMime,
+        modified: DateTime.now(),
+      ),
+    );
+    await write(file, bytes);
   }
 
   Future<void> write(File file, List<int> bytes) async {
