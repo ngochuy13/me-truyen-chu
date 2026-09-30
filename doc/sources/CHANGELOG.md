@@ -74,3 +74,29 @@ MODE=discover cho me-truyen-chu (repo có discover cũ nhất 10:40).
 
 ### Hướng lượt sau
 - Đạt 2/3 TARGET. Rào cản chính vẫn là env (000 với metruyenvn/wikidich) + Hako decrypt bị chặn network. Hướng: (1) khi network ổn, retry metruyenvn.online (đam mỹ đặc sệt, kho khác) + Hako plugins.js; (2) dò thêm kho sáng tác Việt khác (wattpad VN mirror, truyện người lớn tự đăng) hoặc LN dịch độc lập; (3) coi shinigami có là họ Otakuscan/Maousscans mirror hay không khi implement (ghi nghi vấn, chưa gộp).
+
+## 2026-09-11 (lượt lặp) — discover me-truyen-chu · hướng kho KHÁC loại (dịch AI + LN dịch thật)
+MODE=discover. Lượt này dò từ LNReader-plugins (plugins/vietnamese/*.ts) thay vì WebSearch vì đây là nguồn plugin novel thật, dễ ra host có cấu trúc chapter rõ và khác kho.
+
+### ĐẠT (1 healthy, khác kho)
+- **truyendich-space** (https://truyendich.space, id 'truyendich-space') — **TruyenDichAI**. Kho truyện DỊCH + DỊCH AI độc lập (convert tiên hiệp/huyền huyễn/kiếm hiệp/mạt thế) — không tự động convert từ truyenfull-family. Home + '/danh-sach/truyen-moi' trả danh sách thật; detail '/doc-truyen/<slug>' có chapter list '/doc-truyen/<slug>/chuong-N'; chương 'Chưởng Môn Tiên Lộ' ~16.5K chars prose thật; search '/tim-kiem?q=tien' trả '/doc-truyen/tien-an'... Không login. Khác thể loại/nguồn dịch so với 36 nguồn convert hiện có.
+
+### TRƯỢT / BLOCKED (chưa đạt TARGET=3 — dừng ở 1/3)
+- **truyenss.com** — home 200 (JS 'Loading...') nhưng MỌI path list/detail (`/danh-sach`, `/the-loai/<x>`, `/truyen-moi`) trả 000/406 từ env → không lấy được nội dung SSR. Kho truyện dịch FULL (Kiếm Lai, Tối Cường Phản Phái...) đáng để nhắm, ghi để retry khi network ổn.
+- **lightnovel.vn** (Light Novel Hub) — home 200 nhưng chỉ là catalog link ra trình đọc ngoài `hub.lightnovel.vn/reader?book=<uuid>` (404B, JS-render Aozora, không SSR). Nội dung là RAW tiếng Nhật, không phải bản dịch Việt → không đạt cửa 1 (không phải kho Việt) → reject.
+- **docln.net** — SAME family "Cổng Light Novel" (footer contact@hako.vn, cùng thương hiệu ln.hako.vn) → mirror cửa 2, reject. (Hako vẫn `untested` — chưa verify được content do network chặn plugins.js.)
+- **webnovel.vn** — paywall (đăng ký hội viên + mở khóa chương bằng Xu) → reject cửa 5.
+- **vstory.vn** — 402 paywall (nạp Xu mở khóa chương) → reject cửa 5.
+- **fulltruyen.com** — Next.js, home 200 nhưng chương bị chặn 'Đang kiểm tra quyền đọc...' (auth gate) → reject cửa 5.
+- **metruyenchuvn.com** → 301 → **metruyenchuvn.org** — detail + chapter list + prose thật (chuong-127 OK) NHƯNG là family "Mê Truyện" cùng kho với in-app `metruyenchu` (api-app.metruyenchu.co) → mirror cửa 2, reject.
+- **thichtruyen.com** — `/lander` ad-stub (114B JS redirect) → reject.
+- **mtrey.net** — `/lander` ad-stub → reject.
+- **lnvn.net** — intermittent 000/200 từ env; chưa verify được nội dung → `untested`.
+- **yukiln.com** — WordPress, chương là post review/tóm tắt (không có chapter list SSR, ~7K chars synopsis) → không đạt cửa 1, reject.
+- **aztruyen** / **shinigamilnteam** — đã record healthy ở lượt trước (giữ nguyên).
+
+### Health-check nhỏ
+36 nguồn in-app + aztruyen + shinigamilnteam + truyendich-space = **37 healthy** (tăng 1, thêm truyendich-space). Không repo nào tụt.
+
+### Hướng lượt sau
+- Env vẫn chặn đa số host VN (000). Muốn đạt TARGET=3 cần: (1) retry truyenss.com khi network ổn; (2) retry metruyenvn.online + wikidich + hako plugins.js (các host này cũng 000 từ env nhưng từng có content thật); (3) dò kho sáng tác Việt self-pub (chưa ra host nào trong lượt này — các blog wordpress chỉ là review list, không phải kho content).

@@ -49,6 +49,11 @@ import '../sources/truyendocmoi/truyendocmoi_backend.dart'
 import '../sources/doctruyenvn/doctruyenvn_backend.dart'
     show kDocTruyenVnSource;
 import '../sources/truyenhub/truyenhub_backend.dart' show kTruyenHubSource;
+import '../sources/truyendichspace/truyendichspace_backend.dart'
+    show kTruyenDichSpaceSource;
+import '../sources/aztruyen/aztruyen_backend.dart' show kAzTruyenSource;
+import '../sources/shinigamilnteam/shinigamilnteam_backend.dart'
+    show kShinigamiLnSource;
 import 'novel_source.dart';
 
 /// Danh bạ các nguồn truyện app hỗ trợ.
@@ -97,6 +102,9 @@ class SourceRegistry {
     kDocTruyenVnSource,
     kTruyenDocMoiSource,
     kTruyenHubSource,
+    kTruyenDichSpaceSource,
+    kAzTruyenSource,
+    kShinigamiLnSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
