@@ -196,18 +196,20 @@ class MetruyenCvBackend extends NovelBackend with SourceHttp {
   /// — **không** phải `author.id` như `filter[genres.id]` (đối chiếu
   /// `getBooksV3ByAuthor` / `getBooksV3ByCreator` trong app gốc 1.4.4).
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) =>
-      _relatedStories('author', authorId);
+  Future<List<Story>> fetchStoriesByAuthor(String authorId, {int page = 1}) =>
+      _relatedStories('author', authorId, page);
 
   @override
-  Future<List<Story>> fetchStoriesByUploader(String uploaderId) =>
-      _relatedStories('creator', uploaderId);
+  Future<List<Story>> fetchStoriesByUploader(
+    String uploaderId, {
+    int page = 1,
+  }) => _relatedStories('creator', uploaderId, page);
 
-  Future<List<Story>> _relatedStories(String field, String id) async {
+  Future<List<Story>> _relatedStories(String field, String id, int page) async {
     if (id.isEmpty) return const [];
     final data = await get('books', {
       'limit': _pageSize,
-      'page': 1,
+      'page': page,
       'filter[$field]': id,
       'filter[state]': 'published',
       ..._kIncludeRelations,

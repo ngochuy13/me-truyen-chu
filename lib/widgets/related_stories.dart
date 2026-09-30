@@ -19,12 +19,16 @@ class RelatedStories extends StatefulWidget {
   final String excludeId;
   final ValueChanged<Story> onTap;
 
+  /// Mở danh sách đầy đủ (bấm tiêu đề / "Xem thêm").
+  final VoidCallback? onSeeAll;
+
   const RelatedStories({
     super.key,
     required this.title,
     required this.load,
     required this.excludeId,
     required this.onTap,
+    this.onSeeAll,
   });
 
   @override
@@ -72,7 +76,7 @@ class _RelatedStoriesState extends State<RelatedStories> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: widget.title),
+        SectionHeader(title: widget.title, onSeeAll: widget.onSeeAll),
         SizedBox(
           height: rowHeight,
           child: ListView.separated(

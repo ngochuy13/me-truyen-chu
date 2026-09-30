@@ -116,7 +116,10 @@ class ZtruyenBackend extends NovelBackend with SourceHttp {
   }
 
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async => const [];
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async => const [];
 
   @override
   Future<Story> fetchStoryDetail(String id) async {

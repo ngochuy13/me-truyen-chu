@@ -137,8 +137,12 @@ class TruyenDocVietBackend extends NovelBackend with SourceHttp {
   }
 
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async {
-    if (authorId.isEmpty) return const [];
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async {
+    // Chỉ cào trang 1 — chưa xác minh URL phân trang của trang tác giả.
+    if (authorId.isEmpty || page > 1) return const [];
     final html = await get('tac-gia/$authorId.html', const {}) as String;
     final data = _parse.extractInitialData(html);
     return _map.stories(_parse.authorBooks(data));

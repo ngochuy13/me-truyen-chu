@@ -6,10 +6,12 @@ import '../models/story.dart';
 import '../services/aggregate/source_api_pool.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
+import '../widgets/paginated_list_controller.dart';
 import '../widgets/related_stories.dart';
 import 'detail/detail_view.dart';
 import 'detail/mirror_source_bar.dart';
 import 'reader_page.dart';
+import 'related_list_page.dart';
 
 /// Trang chi tiết một truyện: thông tin đầy đủ + danh sách chương.
 class DetailPage extends StatefulWidget {
@@ -138,6 +140,12 @@ class _DetailPageState extends State<DetailPage> {
           excludeId: _story.id,
           load: () => widget.api.fetchStoriesByAuthor(_story.authorId),
           onTap: _openStory,
+          onSeeAll: () => _openRelatedList(
+            title: _story.author,
+            kind: 'Tác giả',
+            load: (page) =>
+                widget.api.fetchStoriesByAuthor(_story.authorId, page: page),
+          ),
         ),
       if (uploader != null)
         RelatedStories(
@@ -146,8 +154,33 @@ class _DetailPageState extends State<DetailPage> {
           excludeId: _story.id,
           load: () => widget.api.fetchStoriesByUploader(uploader.id),
           onTap: _openStory,
+          onSeeAll: () => _openRelatedList(
+            title: uploader.name,
+            kind: 'Người đăng',
+            load: (page) =>
+                widget.api.fetchStoriesByUploader(uploader.id, page: page),
+          ),
         ),
     ];
+  }
+
+  /// Danh sách đầy đủ của một dải gợi ý, lọc theo [title] ([kind] là lọc theo
+  /// gì). Truyện trong đó cùng nguồn với truyện đang xem.
+  void _openRelatedList({
+    required String title,
+    required String kind,
+    required PaginatedPageLoader<Story> load,
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RelatedListPage(
+          title: title,
+          subtitle: '$kind · ${widget.api.source.label}',
+          load: load,
+          onTap: _openStory,
+        ),
+      ),
+    );
   }
 
   /// Mở một truyện khác **cùng nguồn** (dải "Cùng tác giả" / "Cùng đăng bởi").

@@ -208,12 +208,18 @@ class MeTruyenApi {
     return list;
   }
 
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) =>
-      _related('author:$authorId', () => _impl.fetchStoriesByAuthor(authorId));
+  Future<List<Story>> fetchStoriesByAuthor(String authorId, {int page = 1}) =>
+      _related(
+        'author:$authorId:$page',
+        () => _impl.fetchStoriesByAuthor(authorId, page: page),
+      );
 
-  Future<List<Story>> fetchStoriesByUploader(String uploaderId) => _related(
-    'uploader:$uploaderId',
-    () => _impl.fetchStoriesByUploader(uploaderId),
+  Future<List<Story>> fetchStoriesByUploader(
+    String uploaderId, {
+    int page = 1,
+  }) => _related(
+    'uploader:$uploaderId:$page',
+    () => _impl.fetchStoriesByUploader(uploaderId, page: page),
   );
 
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1}) {

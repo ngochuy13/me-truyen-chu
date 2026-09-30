@@ -178,12 +178,15 @@ class MetruyenChuBackend extends NovelBackend with SourceHttp {
   /// (`user`/`uploader` luôn `null`), nên [fetchStoriesByUploader] giữ mặc định
   /// rỗng và dải đó tự ẩn.
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async {
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async {
     if (authorId.isEmpty) return const [];
     final data = await get('book', {
       'author': authorId,
       'limit': _pageSize,
-      'page': 1,
+      'page': page,
     });
     return _map.stories(data);
   }

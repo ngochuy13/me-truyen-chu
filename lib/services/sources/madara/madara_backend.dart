@@ -127,8 +127,12 @@ class MadaraBackend extends NovelBackend with SourceHttp {
   }
 
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async {
-    if (authorId.isEmpty) return const [];
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async {
+    // Chỉ cào trang 1 — chưa xác minh URL phân trang của trang tác giả.
+    if (authorId.isEmpty || page > 1) return const [];
     final html = await get(site.authorPath(authorId), const {}) as String;
     return _map.stories(_parse.stories(html));
   }

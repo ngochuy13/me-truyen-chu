@@ -67,10 +67,18 @@ abstract class NovelBackend {
   /// không map hai trường đó thì UI cũng chẳng gọi tới đây.
   ///
   /// Mặc định rỗng -> nguồn không có quan hệ này khỏi phải viết gì, dải tự ẩn.
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async => const [];
+  ///
+  /// [page] cho màn danh sách đầy đủ (bấm tiêu đề dải). Nguồn không phân trang
+  /// được thì trả rỗng từ trang 2 — trả lại trang 1 là danh sách lặp vô tận.
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async => const [];
 
-  Future<List<Story>> fetchStoriesByUploader(String uploaderId) async =>
-      const [];
+  Future<List<Story>> fetchStoriesByUploader(
+    String uploaderId, {
+    int page = 1,
+  }) async => const [];
 
   // -------- Chương --------
   Future<List<Chapter>> fetchChapters(String bookId, {int page = 1});

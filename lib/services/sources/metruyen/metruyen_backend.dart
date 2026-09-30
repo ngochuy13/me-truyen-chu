@@ -146,7 +146,10 @@ class MetruyenBackend extends NovelBackend with SourceHttp {
       const [];
 
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async => const [];
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async => const [];
 
   static const _kNoAccount = ApiException(
     'Nguồn này không có tài khoản — đọc trực tiếp thôi.',

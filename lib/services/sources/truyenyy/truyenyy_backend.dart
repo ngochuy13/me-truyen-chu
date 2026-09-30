@@ -117,9 +117,12 @@ class TruyenYyBackend extends NovelBackend with SourceHttp {
   }
 
   @override
-  Future<List<Story>> fetchStoriesByAuthor(String authorId) async {
+  Future<List<Story>> fetchStoriesByAuthor(
+    String authorId, {
+    int page = 1,
+  }) async {
     if (authorId.isEmpty) return const [];
-    return _stories(site.authorPath(authorId, 1));
+    return _stories(site.authorPath(authorId, page));
   }
 
   Future<List<Story>> _stories(String path) async {
