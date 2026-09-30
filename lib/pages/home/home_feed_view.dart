@@ -4,18 +4,17 @@ import '../../models/category.dart';
 import '../../models/story.dart';
 import '../../services/aggregate/multi_source_feed.dart';
 import '../../services/api_types.dart';
+import '../../services/source/novel_source.dart';
 import '../../services/source/source_capabilities.dart';
 import '../../theme/tokens.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_logo.dart';
-import '../../widgets/pill_choice.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/story_list_tile.dart';
-import '../../widgets/story_section.dart';
 import 'active_filter_chip.dart';
 import 'collapsing_hero.dart';
-import 'filter_menu.dart';
+import 'home_filter_controls.dart';
 
 /// Toàn bộ phần nhìn của trang chủ: thanh appbar + hero + bộ lọc + danh sách
 /// truyện + footer. Tách khỏi `_HomePageState` để state chỉ lo dữ liệu/lấy tin,
@@ -24,10 +23,17 @@ class HomeFeedView extends StatelessWidget {
   final ScrollController scrollController;
   final int columns;
   final SourceCapabilities can;
+
   /// Lượt gom đang lấy truyện từ mấy nguồn, mấy nguồn hỏng.
   final FeedScope scope;
   final List<Story> stories;
   final List<Category> categories;
+
+  /// Mọi nguồn đang bật — các lựa chọn của menu "Nguồn".
+  final List<NovelSource> sources;
+
+  /// Nguồn đang lọc riêng; `null` = gom mọi nguồn.
+  final NovelSource? onlySource;
   final StoryFilter filter;
   final bool filterActive;
   final List<ActiveFilterChip> activeFilterChips;
@@ -42,6 +48,9 @@ class HomeFeedView extends StatelessWidget {
   final VoidCallback onLoadMore;
   final VoidCallback onRetryFooter;
   final ValueChanged<StoryFilter> onApplyFilter;
+
+  /// Chọn nguồn theo id; id rỗng = tất cả nguồn.
+  final ValueChanged<String> onApplySource;
   final VoidCallback onResetFilters;
 
   const HomeFeedView({
@@ -52,6 +61,8 @@ class HomeFeedView extends StatelessWidget {
     required this.scope,
     required this.stories,
     required this.categories,
+    required this.sources,
+    required this.onlySource,
     required this.filter,
     required this.filterActive,
     required this.activeFilterChips,
@@ -66,6 +77,7 @@ class HomeFeedView extends StatelessWidget {
     required this.onLoadMore,
     required this.onRetryFooter,
     required this.onApplyFilter,
+    required this.onApplySource,
     required this.onResetFilters,
   });
 
@@ -96,7 +108,21 @@ class HomeFeedView extends StatelessWidget {
           SliverPersistentHeader(
             delegate: CollapsingHeroDelegate(height: _heroHeight, child: hero),
           ),
-          SliverToBoxAdapter(child: _listControls()),
+          SliverToBoxAdapter(
+            child: HomeFilterControls(
+              can: can,
+              scope: scope,
+              sources: sources,
+              onlySource: onlySource,
+              categories: categories,
+              filter: filter,
+              filterActive: filterActive,
+              activeFilterChips: activeFilterChips,
+              onApplyFilter: onApplyFilter,
+              onApplySource: onApplySource,
+              onResetFilters: onResetFilters,
+            ),
+          ),
           _storySliver(stories, columns),
           SliverToBoxAdapter(child: _footer(context)),
         ],
@@ -163,106 +189,6 @@ class HomeFeedView extends StatelessWidget {
       ],
     );
   }
-
-  /// Khối điều khiển lọc — chỉ hiện những thứ nguồn hiện tại làm được.
-  Widget _listControls() {
-    final menus = <Widget>[
-      if (can.sorts.length > 1)
-        FilterMenu<SortOption>(
-          icon: Icons.swap_vert_rounded,
-          current: filter.sort,
-          values: can.sorts,
-          labelOf: (v) => v.label,
-          isDefault: (v) => v == SortOption.latest,
-          onSelected: (v) => onApplyFilter(filter.copyWith(sort: v)),
-        ),
-      if (can.categoryFilter)
-        FilterMenu<Category>(
-          icon: Icons.category_outlined,
-          current: filter.category,
-          values: [kAllCategories, ...categories],
-          labelOf: (v) => v.name,
-          isDefault: (v) => v.id.isEmpty,
-          onSelected: (v) => onApplyFilter(filter.copyWith(category: v)),
-        ),
-      if (can.genderFilter)
-        FilterMenu<SexFilter>(
-          icon: Icons.wc_outlined,
-          current: filter.sex,
-          values: SexFilter.values,
-          labelOf: (v) => v.label,
-          isDefault: (v) => v == SexFilter.all,
-          onSelected: (v) => onApplyFilter(filter.copyWith(sex: v)),
-        ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Tiêu đề chạy theo kiểu sắp xếp -> nhìn là biết danh sách đang là gì.
-        SectionHeader(title: filter.sort.label),
-        _scopeLine(),
-        if (can.statusFilter) ...[
-          PillBar(
-            children: [
-              for (final s in StatusFilter.values)
-                PillChoice(
-                  label: s.label,
-                  selected: filter.status == s,
-                  onTap: () => onApplyFilter(filter.copyWith(status: s)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
-        if (menus.isNotEmpty) PillBar(children: menus),
-        if (filterActive) ...[
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ...activeFilterChips,
-              ActiveFilterChip(label: 'Xoá tất cả', onClear: onResetFilters),
-            ],
-          ),
-        ],
-        SizedBox(height: can.hasAnyFilter ? 12 : 4),
-      ],
-    );
-  }
-
-  /// Dòng "gom từ N nguồn".
-  ///
-  /// Trang chủ trộn truyện của hàng chục site; không nói ra thì người dùng
-  /// tưởng app chỉ đọc mỗi nguồn đang đăng nhập, và mỗi lần vài site chết lại
-  /// tưởng app hỏng. Đây cũng là chỗ giải thích khi bộ lọc làm rụng bớt nguồn
-  /// (nguồn không hiểu bộ lọc bị loại khỏi lượt gom).
-  Widget _scopeLine() => Builder(
-    builder: (context) {
-      final palette = context.palette;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Row(
-          children: [
-            Icon(Icons.layers_outlined, size: 13, color: palette.textFaint),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                scope.degraded
-                    ? 'Gom từ ${scope.live}/${scope.total} nguồn · ${scope.failed} nguồn đang lỗi'
-                    : 'Gom từ ${scope.total} nguồn',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: palette.textFaint),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
 
   /// Danh sách: 1 cột -> thẻ ngang; nhiều cột -> lưới thẻ dọc (desktop).
   Widget _storySliver(List<Story> books, int col) {

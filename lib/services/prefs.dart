@@ -26,6 +26,7 @@ class Prefs {
   static const _kSort = 'filter_sort';
   static const _kCategoryId = 'filter_category_id';
   static const _kCategoryName = 'filter_category_name';
+  static const _kHomeSource = 'filter_source';
   static const _kFontSize = 'reader_font_size';
   static const _kLineHeight = 'reader_line_height';
   static const _kThemeId = 'reader_theme_id';
@@ -292,6 +293,14 @@ class Prefs {
     await _sp.setString(_kCategoryId, f.category.id);
     await _sp.setString(_kCategoryName, f.category.name);
   }
+
+  /// Nguồn duy nhất trang chủ đang lọc theo; rỗng = gom mọi nguồn đang bật.
+  ///
+  /// Tách khỏi [filter] vì [StoryFilter] đi thẳng xuống từng nguồn, còn "chỉ
+  /// nguồn nào" là chuyện của lớp gom — nguồn không cần biết.
+  String get homeSourceId => _sp.getString(_kHomeSource) ?? '';
+
+  Future<void> saveHomeSourceId(String id) => _sp.setString(_kHomeSource, id);
 
   Category _category() {
     final id = _sp.getString(_kCategoryId) ?? '';

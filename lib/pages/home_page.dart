@@ -13,6 +13,7 @@ import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/paginated_list_controller.dart';
 import 'detail_page.dart';
+import 'home/active_filter_chip.dart';
 import 'home/home_feed_view.dart';
 import 'home/home_filter.dart';
 import 'home/hero_carousel.dart';
@@ -47,6 +48,10 @@ class _HomePageState extends State<HomePage> {
   /// lại màn này — phải tự nghe [Prefs.activeSourcesRevision] mà dựng lại lượt
   /// gom (xem [_onSourcesChanged]).
   late List<NovelSource> _sources = widget.prefs.activeSources;
+
+  /// Nguồn người dùng lọc riêng; `null` = gom mọi nguồn đang bật.
+  late NovelSource? _onlySource = _findActive(widget.prefs.homeSourceId);
+
   late AggregatedStories _aggregated = _buildAggregated();
 
   /// Khả năng gộp của cả nhóm nguồn — điều khiển lọc hiện khi *có nguồn nào đó*
@@ -56,17 +61,34 @@ class _HomePageState extends State<HomePage> {
   late StoryFilter _filter = widget.prefs.filter.supportedBy(_can);
   late MultiSourceFeed _feed = _aggregated.listing(_filter);
 
+  /// Nguồn đang bật có id [id]. `null` khi id rỗng hoặc nguồn đã bị tắt — lọc
+  /// theo một nguồn đã tắt là ra trang chủ trống trơn không lý do.
+  NovelSource? _findActive(String? id) =>
+      _sources.where((s) => s.id == id).firstOrNull;
+
+  /// Các nguồn thật sự tham gia lượt gom.
+  List<NovelSource> get _feedSources =>
+      _onlySource == null ? _sources : [_onlySource!];
+
   AggregatedStories _buildAggregated() => AggregatedStories(
     pool: widget.pool,
-    sources: _sources,
+    sources: _feedSources,
     // Nguồn đang đăng nhập làm bản đại diện khi một truyện có ở nhiều nguồn —
     // mở ra là nguồn ghi được tiến độ đọc lên máy chủ.
     preferred: widget.api.source,
   );
 
-  SourceCapabilities _unionOfSources() => SourceCapabilities.union([
-    for (final s in _sources) s.capabilities,
-  ]);
+  SourceCapabilities _unionOfSources() =>
+      SourceCapabilities.union([for (final s in _feedSources) s.capabilities]);
+
+  /// Dựng lại lượt gom sau khi tập nguồn tham gia đổi. Gọi trong `setState`.
+  void _rescope() {
+    _can = _unionOfSources();
+    // Bộ lọc đang chọn có thể chỉ nguồn vừa rời lượt gom mới làm được.
+    _filter = _filter.supportedBy(_can);
+    _aggregated = _buildAggregated();
+    _feed = _aggregated.listing(_filter);
+  }
 
   List<Category> _categories = const [];
   DateTime? _lastRefreshed;
@@ -94,14 +116,14 @@ class _HomePageState extends State<HomePage> {
   /// đó): dựng lại lượt gom trên tập nguồn mới rồi tải từ đầu.
   void _onSourcesChanged() {
     if (!mounted) return;
+    final only = _onlySource;
     setState(() {
       _sources = widget.prefs.activeSources;
-      _can = _unionOfSources();
-      // Bộ lọc đang chọn có thể chỉ nguồn vừa tắt mới làm được.
-      _filter = _filter.supportedBy(_can);
-      _aggregated = _buildAggregated();
-      _feed = _aggregated.listing(_filter);
+      // Tắt đúng nguồn đang lọc -> quay về gom mọi nguồn.
+      _onlySource = _findActive(only?.id);
+      _rescope();
     });
+    if (_onlySource != only) _loadCategories();
     _loadFirstPage();
   }
 
@@ -143,7 +165,8 @@ class _HomePageState extends State<HomePage> {
 
   /// Khoá cache phụ thuộc tập nguồn đang bật — tắt một nguồn là trang chủ khác
   /// hẳn, không được lấy lại bản chụp của tập nguồn cũ.
-  String get _cacheKey => FeedCache.scopeKey([for (final s in _sources) s.id]);
+  String get _cacheKey =>
+      FeedCache.scopeKey([for (final s in _feedSources) s.id]);
 
   /// Side-effect sau khi thay trang-1 trong nền: cập nhật mốc "làm mới", nạp
   /// sẵn bìa vừa về và snapshot lại feed cache để lần sau render ngay.
@@ -156,12 +179,7 @@ class _HomePageState extends State<HomePage> {
 
   /// Snapshot lượt đầu hiện tại vào cache — mở app lần sau render ngay.
   void _writeFeedCache() {
-    FeedCache.instance.write(
-      _cacheKey,
-      _filter,
-      _pageCtrl.items,
-      _categories,
-    );
+    FeedCache.instance.write(_cacheKey, _filter, _pageCtrl.items, _categories);
   }
 
   @override
@@ -175,10 +193,17 @@ class _HomePageState extends State<HomePage> {
   /// Danh sách thể loại lấy từ nguồn **đang đăng nhập** — mỗi nguồn một bộ thể
   /// loại riêng, phải chọn một bộ để hiện trong menu. `SourceFilterResolver`
   /// dịch lựa chọn đó sang thể loại tương ứng của từng nguồn khác theo tên.
+  ///
+  /// Đang lọc một nguồn thì lấy đúng bộ thể loại của nguồn đó: menu mà liệt kê
+  /// thể loại nguồn ấy không có thì chọn vào là ra danh sách rỗng.
   Future<void> _loadCategories() async {
+    final only = _onlySource;
+    final api = only == null ? widget.api : widget.pool.forSource(only);
     try {
-      final cats = await widget.api.fetchCategories();
-      if (mounted) setState(() => _categories = cats);
+      final cats = await api.fetchCategories();
+      // Người dùng đã đổi nguồn trong lúc chờ -> bộ thể loại này hết đúng.
+      if (!mounted || only != _onlySource) return;
+      setState(() => _categories = cats);
     } on ApiException {
       // Không sao — bộ lọc thể loại chỉ là tuỳ chọn.
     }
@@ -200,15 +225,23 @@ class _HomePageState extends State<HomePage> {
     if (page == 1) _writeFeedCache();
   }
 
-  void _applyFilter(StoryFilter next) {
-    if (next.sameAs(_filter)) return;
+  /// Lối vào chung của mọi thao tác lọc: đổi nguồn và/hoặc bộ lọc trong **một**
+  /// lượt tải — "Xoá tất cả" đổi cả hai mà tải hai lần là nháy danh sách.
+  void _applyScope(NovelSource? source, StoryFilter next) {
+    final sourceChanged = source != _onlySource;
+    if (!sourceChanged && next.sameAs(_filter)) return;
     setState(() {
+      _onlySource = source;
       _filter = next;
       // Bộ lọc mới = lượt gom mới: con trỏ trang của từng nguồn, đệm và bộ nhớ
       // "đã phát truyện nào" đều thuộc về bộ lọc cũ.
-      _feed = _aggregated.listing(next);
+      _rescope();
     });
-    widget.prefs.saveFilter(next);
+    widget.prefs.saveFilter(_filter);
+    if (sourceChanged) {
+      widget.prefs.saveHomeSourceId(source?.id ?? '');
+      _loadCategories();
+    }
     _loadFirstPage();
     _pageCtrl.scroll.animateTo(
       0,
@@ -217,7 +250,21 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _resetFilters() => _applyFilter(const StoryFilter());
+  void _applyFilter(StoryFilter next) => _applyScope(_onlySource, next);
+
+  void _applySource(String id) => _applyScope(_findActive(id), _filter);
+
+  void _resetFilters() => _applyScope(null, const StoryFilter());
+
+  /// Chip "đang lọc theo X" — nguồn đứng đầu vì nó giới hạn mạnh nhất.
+  List<ActiveFilterChip> get _activeChips => [
+    if (_onlySource != null)
+      ActiveFilterChip(
+        label: _onlySource!.label,
+        onClear: () => _applySource(''),
+      ),
+    ...activeFilterChips(_filter, _applyFilter),
+  ];
 
   /// Mở truyện bằng facade của **đúng nguồn** nó đến từ, không phải nguồn đang
   /// đăng nhập.
@@ -262,8 +309,10 @@ class _HomePageState extends State<HomePage> {
             stories: _pageCtrl.items,
             categories: _categories,
             filter: _filter,
-            filterActive: _filter.isActive,
-            activeFilterChips: activeFilterChips(_filter, _applyFilter),
+            sources: _sources,
+            onlySource: _onlySource,
+            filterActive: _filter.isActive || _onlySource != null,
+            activeFilterChips: _activeChips,
             loading: _pageCtrl.loading,
             error: _pageCtrl.error,
             hasMore: _pageCtrl.hasMore,
@@ -278,6 +327,7 @@ class _HomePageState extends State<HomePage> {
             onLoadMore: () => _pageCtrl.loadMore(),
             onRetryFooter: () => _pageCtrl.loadMore(),
             onApplyFilter: _applyFilter,
+            onApplySource: _applySource,
             onResetFilters: _resetFilters,
           ),
         ),
