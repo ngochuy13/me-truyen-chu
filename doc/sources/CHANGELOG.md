@@ -100,3 +100,90 @@ MODE=discover. Lượt này dò từ LNReader-plugins (plugins/vietnamese/*.ts) 
 
 ### Hướng lượt sau
 - Env vẫn chặn đa số host VN (000). Muốn đạt TARGET=3 cần: (1) retry truyenss.com khi network ổn; (2) retry metruyenvn.online + wikidich + hako plugins.js (các host này cũng 000 từ env nhưng từng có content thật); (3) dò kho sáng tác Việt self-pub (chưa ra host nào trong lượt này — các blog wordpress chỉ là review list, không phải kho content).
+
+## 2026-09-30 — discover me-truyen-chu · hướng: từ hướng cũ (sáng tác Việt self-pub + LN dịch) + dò từ LNReader/lnreader-plugins
+### ĐẠT (1/3 TARGET — env chặn đa số host VN nên chỉ đạt 1)
+- **tacgiaviet** (tacgiaviet.com) — nền tảng truyện **SÁNG TÁC Việt tự xuất bản** (original, không convert), khác engine/backend với aztruyen (cùng niche sáng tác nhưng nền tảng độc lập). Home 200 (425KB) list `/truyen/<slug>-<id>`; detail `/truyen/<slug>/chuong-1-...` SSR đủ; chương 'Lệch Nhịp' ch.1 ~3,309 từ / 21.6K chars prose thật, đếm từ + lượt đọc + tác giả + đề cử, không login. Search `/tim-kiem?q=thien` trả nhiều truyện thật (thien-co-nhan, thien-de...). Lấp khoản sáng tác gốc Việt có metadata đọc phong phú (hard-sci-fi VN, tiên hiệp, ngôn tình).
+
+### TRƯỢT / LOẠI
+- **hako** (ln.hako.vn) — giữ `untested`. plugins.js lần này 200 (183KB) nhưng chỉ chứa jQuery + feature-detect `window.atob`, KHÔNG có hàm decrypt `chapter-c-protected` (không tìm thấy `chapter-c`/`c-protected`). Thuật toán XOR-shuffle nằm ở script inline trang chương, chưa lấy được plaintext → chưa đạt cửa 1 content. Chờ phân tích script inline.
+- **metruyenvn.online / truyenss.com / wikidich.com / ln.hako.vn root** — 000 từ env (nghi geo/env block, không phải dead). Retry khi mạng ổn.
+- **docln.net** — SAME family Cổng Light Novel (footer contact@hako.vn, cùng thương hiệu ln.hako.vn) → mirror cửa 2, reject (đã ghi).
+- **truyenfull.vn** → 301 → truyenfull.vision = family `truyenfull` đã có → mirror cửa 2.
+- **baostory.com** — trang đặt món Ấn Độ, không phải site truyện → reject cửa 4.
+- **metruyencv.vn** — 000 từ env; ngoài ra `metruyencv` registry là backend API in-app (vẫn sống), `.vn` public web ≠ API. Không mới.
+- **lightnovel.vn** — đã reject lượt trước (catalog link ra trình đọc ngoài, RAW tiếng Nhật, không bản dịch Việt), xác nhận lại qua plugin lightnovelvn.ts site=lightnovel.vn.
+
+### Health-check (5 nguồn in-app cũ nhất, host từ code)
+- doctruyenvn (doctruyenvn.com) 200, etruyen (etruyen.online) 200, hangtruyenchu (hangtruyenchu.com) 200, idtruyen (idtruyen.com) 200.
+- **metruyen (metruyen.org) — 000 ×2 từ env → hạ `degraded`** (CẢNH BÁO in-app, đã sửa registry). Trước healthy 09-11, nghi geo/env block. CHƯA dead (mới 1 lượt fail, cần 3 cách ≥24h). Retry khi mạng ổn.
+
+### Hướng lượt sau
+- Env vẫn chặn gần hết host VN (metruyenvn/truyenss/wikidich/hako.root đều 000). Muốn ra nguồn mới: (1) phân tích script inline trang chương Hako để decrypt XOR-shuffle (plugins.js không chứa); (2) retry truyenss.com + metruyenvn.online khi mạng/geo ổn; (3) dò nữa kho sáng tác Việt/import ngoài (vd dicloi, truyencuatui) — nhưng coi chừng mirror cửa 2.
+- Watch: metruyen in-app 000 2 lần — nếu 3 lần cách ≥24h → dead phải báo gấp.
+
+## 2026-09-30 (lượt lặp) — discover me-truyen-chu · watch kết quả lượt trước + retry candidate còn chặn
+Lượt này không tìm nguồn mới (vẫn 37 healthy từ lượt trước), tập trung xác minh 2 nguồn in-app đang theo dõi + giữ candidate chặn.
+
+### Watch kết quả
+- **truyentv** — HOST ĐỔI: app dùng `https://www.tvtruyen.vip` (truyentv_site.dart) giờ redirect **200** → `www.tvtruyen.space` (~0.8s). Host `.vip` không ổn định (đã ghi nhiều lượt), `.space`/`.live` ổn định. Nguồn KHÔNG chết. Đã sửa registry `degraded → healthy`. **Đề xuất implement**: cập nhật hằng host backend sang `www.tvtruyen.space` (vs `www.tvtruyen.live`) để bỏ redirect/chặn.
+- **metruyen** — ESCALATE: `metruyen.org` 000 ×2 lượt này + nhiều fail trước, tổng fail cùng ngày 2026-09-30. Nghi geo/env block rất mạnh (cả cụm host VN 000). CHƯA dead (fail chưa cách ≥24h) → giữ `degraded`, nâng tín hiệu cảnh báo. Khi mạng/geo ổn: retry `metruyen.org` + so host trong metruyen_site.dart.
+
+### Retry candidate (giữ chặn, chưa verify được content)
+- truyenss.com (home 200 nhưng path list/detail 000/406), metruyenvn.online, wikidich.com, ln.hako.vn root — vẫn 000 từ env (geo/env block). Chưa kết luận, retry khi mạng ổn.
+- hako plugins.js đã phân tích (không chứa hàm decrypt `chapter-c`), chương cần script inline — chưa lấy được plaintext, giữ `untested`.
+
+### Health-check (host từ code)
+- truyentv (`www.tvtruyen.vip` → `.space`) 200, metruyen (metruyen.org) 000 ×2 (đã escalate). Ngoài ra 5 nguồn cũ lượt trước vẫn OK. **37 healthy, không repo nào < 10.**
+
+### Hướng lượt sau
+- Ưu tiên hành động implement (không phải discover): đổi host truyentv sang host ổn định thật (`.space`/`.live`) — nguồn này đang healthy nhưng đi qua redirect.
+- Discover còn mở ở: kho sáng tác Việt gốc (ngoài tacgiaviet) và kho dịch LN/convert nữa — nhưng env vẫn chặn đa số host VN, đạt TARGET cần mạng/geo ổn hoặc giải được Hako XOR-shuffle.
+
+## 2026-09-30 (lượt lặp) — discover me-truyen-chu · watch truyentv/metruyen + retry candidate chặn + dò kho sáng tác/LN dịch
+Lượt này không thêm nguồn mới (vẫn 38 healthy), tập trung: (1) tái xác minh 2 nguồn in-app đang watch, (2) retry các candidate đang 000, (3) thử kho sáng tác gốc / LN dịch nữa. Môi trường vẫn chặn đa số host VN.
+
+### Watch kết quả (confirm lại)
+- **truyentv** — healthy (xác nhận): `www.tvtruyen.vip` (host app) 000 lần này NHƯNG retry đúng host tốt `www.tvtruyen.space` → **200** (0.36s). Host `.vip` không ổn định (lặp lại pattern đã biết), `.space`/`.live` mới ổn định. Giữ healthy, đề xuất implement đổi hằng host backend.
+- **metruyen** — vẫn `degraded`: `metruyen.org` 000 (5.0s) failure lần nữa. Tổng fail nhiều lượt nhưng chưa cách ≥24h → giữ degraded, không dead. Nghi geo/env block.
+
+### Retry candidate (vẫn 000 từ env)
+- truyenss.com, metruyenvn.online, wikidich.com, ln.hako.vn — chủ yếu 000/404 từ env. `truyenss.com` lượt này về 200 ở home/genre nhưng không render nội dung SSR (xem dưới).
+
+### TRƯỢT / LOẠI
+- **truyenss** — lượt này home + `/tien-hiep` trả 200 NHƯNG chỉ render menu thể loại (không thẻ truyện), `/truyen/kiem-lai` trả body rỗng, không thấy JS bundle/API → nghi SPA/JS-render hoặc shell rỗng. Chưa lấy được list+detail+content → `untested`.
+- **novel.com.vn** — catalog sách/ebook tổng hợp (sách trong nước, giáo khoa, văn học...), KHÔNG phải web novel serialized chapter → không phải kho truyện chữ, cửa 1 fail → `rejected`.
+- **yukiln/webnovel.vn/docln/hako** — đã đánh giá các lượt trước (yukiln = review post, webnovel paywall, docln/hako = Cổng Light Novel family mirror) → tái xác nhận, không mới.
+
+### Health-check (5 nguồn in-app cũ nhất, host từ code)
+- doctruyenvn.com 200, etruyen.online 200, hangtruyenchu.com 200, idtruyen.com 200, www.tvtruyen.space 200 (host tốt của truyentv). metruyen.org 000 (đã ghi degraded). → **38 healthy, không repo nào < 10.**
+
+### Kết quả
+- Vẫn **38 healthy**. Registry 45 → **47 entries** (thêm truyenss untested + novel-com-vn rejected).
+
+### Hướng lượt sau
+- me-truyen-chu catalog **rất kín** (39 backend, phần lớn truyenfull/madara family). Kho còn lỗ thật: (1) LN dịch/hako (cần giải XOR-shuffle, plugins.js giờ 404), (2) truyenss (chờ xác nhận SPA hay shell), (3) sáng tác gốc ngoài tacgiaviet. Muốn ra nguồn mới cần mạng/geo ổn hoặc giải được obfuscatation.
+- **Ưu tiên hành động implement** (không phải discover): đổi host truyentv sang `.space`/`.live` — nguồn đang healthy nhưng đi qua host `.vip` flaky.
+
+## 2026-10-01 (lượt lặp) — discover me-truyen-chu · retry Hako/truyenss + probe xtruyen (kho chữ khác convert)
+Lượt này là **me-truyen-chu** (discover cũ nhất?). Tiếp tục hướng "kho chữ khác kho convert/truyenfull đã bão hòa" — thử kho WordPress Madara tự host, kho sáng tác, LN dịch. Kết quả: **0 nguồn mới healthy** (TARGET=3). Catalog vẫn rất kín.
+
+### ĐẠT mới
+- Không có nguồn nào vượt đủ 5 cửa lượt này.
+
+### TRƯỢT / LOẠI (cửa 5 obfuscation / cửa 2 mirror / env block)
+- **xtruyen** (xtruyen.vn) — WordPress Madara. List `/truyen/?m_orderby=latest` 200 (111KB, bắt được link story thật `/truyen/<slug>/` + `/truyen/<slug>/chuong-<n>/`). Detail `<slug>/` 200 (100KB) đủ h1/tags/chapter list. Chapter `chuong-2/` 200 (151KB, 26 `<p>`) NHƯNG nội dung bị **obfuscate client-side**: script trong trang decode qua custom charmap → `atob` → `pako.inflate` (window JSON `baseUrl`, `decompress-script`, `pako.min.js`). Không lấy được plaintext chương server-side → **cửa 5** (JS-challenge/obfuscation), cùng class với `hako`. Kho Madara trộn thể loại, không mirror truyenfull rõ ràng, nhưng nội dung đọc bị gate → reject, không đếm.
+
+### UNTESTED retry (giữ nguyên — env/geo block hoặc chưa verify được nội dung)
+- **hako** (ln.hako.vn) — nội dung chương vẫn 0-byte body từ env (bị gate), /scripts/plugins.js (decryptor) ×3 000 → giữ `untested`, cần reader giải XOR-shuffle.
+- **truyenss** — home/genre đã về 200 nhưng chỉ render menu thể loại, không thẻ truyện SSR, không JS bundle/API → nghi SPA/shell rỗng, chưa lấy được list+detail+content → giữ `untested`.
+
+### Health-check (5 nguồn in-app cũ nhất, host từ code backend)
+- doctruyenvn.com 200, etruyen.online 200, hangtruyenchu.com 200, idtruyen.com 200, backend.metruyencv.com 200. → **38 healthy, không repo nào < 10.**
+
+### Kết quả
+- Vẫn **38 healthy**. Registry 47 → **48 entries** (thêm xtruyen rejected).
+
+### Hướng lượt sau
+- me-truyen-chu catalog gần như đóng: các host reachable mới đều hoặc mirror truyenfull/convert, hoặc WordPress Madara **obfuscate nội dung chương** client-side (xtruyen, hako — cùng pattern charmap+atob+pako). Muốn ra nguồn thật cần reader giải obfuscation.
+- **Ưu tiên hành động implement** (không phải discover): đổi host truyentv sang `.space`/`.live` — nguồn healthy nhưng đi qua host `.vip` flaky; nếu có reader giải Hako/xtruyen thì mở được 2 kho khan hiếm (LN dịch + sáng tác).

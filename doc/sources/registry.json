@@ -56,10 +56,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "status": "degraded",
+    "lastCheckedAt": "2026-09-30",
     "inApp": true,
-    "notes": "200 healthy (curl, title hợp lệ).",
+    "notes": "CẢNH BÁO in-app (ESCALATE): metruyen.org 000 ×2 lượt này + nhiều fail trước, tổng fail cùng ngày 2026-09-30. Nghi geo/env block rất mạnh (cả cụm host VN 000 lượt này). CHƯA dead (fail chưa cách ≥24h). Giữ degraded. Khi mạng/geo ổn: retry metruyen.org + so host trong metruyen_site.dart.",
     "latencyMs": 0
   },
   {
@@ -407,10 +407,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "degraded",
-    "lastCheckedAt": "2026-09-10",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
     "inApp": true,
-    "notes": "tvtruyen.vip (host app) 2/2 SSL-timeout lượt này; www.tvtruyen.live ổn định 200 (~0.37s, nhiều lượt). Pattern rõ: host .vip không ổn định, .live mới là host tốt. Nguồn không chết. ĐỀ XUẤT implement: đổi host backend từ tvtruyen.vip → www.tvtruyen.live. Giữ degraded tới khi đổi.",
+    "notes": "HOST ĐỔI: app dùng https://www.tvtruyen.vip (truyentv_site.dart) — giờ redirect 200 → www.tvtruyen.space (~0.8s). Host .vip không ổn định (đã ghi), .space/.live ổn định. Nguồn KHÔNG chết. Đề xuất implement: cập nhật hằng host backend sang www.tvtruyen.space vs www.tvtruyen.live để bỏ chặn. Giữ healthy qua redirect.",
     "latencyMs": 0
   },
   {
@@ -666,5 +666,110 @@
     "latencyMs": 0,
     "inApp": true,
     "notes": "Kho KHÁC loại: trang truyện dịch/truyện dịch AI độc lập (không convert tự động từ truyenfull-family). Home + '/danh-sach/truyen-moi' trả danh sách truyện thật, detail '/doc-truyen/<slug>' có chapter list '/doc-truyen/<slug>/chuong-N'. Chương 1 của 'Chưởng Môn Tiên Lộ' ~16.5K chars prose thật. Search '/tim-kiem?q=tien' trả kết quả. Không login. Khác kho (dịch AI) so với 36 nguồn convert hiện có."
+  },
+  {
+    "id": "tacgiaviet",
+    "name": "TacGiaViet.com",
+    "baseUrl": "https://tacgiaviet.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Truyện sáng tác Việt tự xuất bản (original self-pub, hard-sci-fi/tiên hiệp/ngôn tình)"
+    },
+    "endpointsTested": [
+      "GET / (list)",
+      "GET /truyen/<slug>-<id> (detail + chapter list)",
+      "GET /truyen/<slug>-<id>/chuong-N (chapter prose)",
+      "GET /tim-kiem?q=thien (search)"
+    ],
+    "legalNote": "no-tos (nền tảng sáng tác cộng đồng)",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (sáng tác Việt tự xuất bản)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Nền tảng truyện SÁNG TÁC Việt tự xuất bản (original content, không convert) — người dùng đăng chương theo từng chương, có đếm từ/lượt đọc, tác giả, đề cử. Home 200 (425KB) list /truyen/<slug>-<id>; detail '<slug>/chuong-1-...' SSR đủ; chương 'Lệch Nhịp' ch.1 ~3,309 từ / 21.6K chars prose thật, không login. Search /tim-kiem?q=thien trả nhiều truyện thật (thien-co-nhan, thien-de...). KHÁC kho so với aztruyen (same niche sáng tác) nhưng khác engine/backend/domain (aztruyen numeric-id Ao3-style; tacgiaviet slug+chuong riêng, cộng đồng tác giả khác, thể loại hard-sci-fi VN). Bổ sung: kho sáng tác gốc Việt thứ 2 với giao diện đọc riêng."
+  },
+  {
+    "id": "truyenss",
+    "name": "truyenss",
+    "baseUrl": "https://truyenss.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /tien-hiep",
+      "GET /truyen/kiem-lai",
+      "GET /tim-kiem?q=kiem"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (kho truyện dịch full)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Lượt trước 000, lượt này home/genre trả 200. NHƯNG home + genre page chỉ render menu thể loại (không thẻ truyện), detail /truyen/kiem-lai trả body rỗng, không thấy JS bundle/API. Nghi SPA/JS-render hoặc shell rỗng. Chưa lấy được list+detail+content → giữ untested, chờ verify kỹ khi mạng ổn."
+  },
+  {
+    "id": "novel-com-vn",
+    "name": "novel.com.vn",
+    "baseUrl": "https://novel.com.vn",
+    "type": "catalog",
+    "auth": "none",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (sách văn học VN)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Catalog sách/ebook tổng hợp (sách trong nước, giáo khoa, văn học, kinh tế, manga-comic) - KHÔNG phải web novel serialized chapter, không có đọc chương miễn phí. Không phải kho truyện chữ cho app, cửa 1 fail."
+  },
+  {
+    "id": "xtruyen",
+    "name": "XTruyen (xtruyen.vn)",
+    "baseUrl": "https://xtruyen.vn",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "WordPress Madara, trộn truyện chữ convert + sáng tác + LN"
+    },
+    "endpointsTested": [
+      "GET /truyen/?m_orderby=latest",
+      "GET /truyen/<slug>/",
+      "GET /truyen/<slug>/chuong-<n>/"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch + probe host thật",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 300,
+    "inApp": false,
+    "notes": "List + detail + chapter đều SSR 200 (detail 100KB, chapter 151KB, 26 <p>). NHƯNG nội dung chương BỊ OBFUSCATE client-side: script trong trang decode qua custom charmap -> atob -> pako.inflate (window JSON shows baseUrl + 'decompress-script', dùng pako.min.js). Không lấy được plaintext chương server-side -> cửa 5 (JS-challenge/obfuscation), same class as hako. Kho WordPress Madara trộn thể loại; không phải mirror truyenfull/convert rõ ràng nhưng nội dung đọc bị gate. Reject cửa 5, không đếm healthy."
   }
 ]
