@@ -13,10 +13,14 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 8, 10),
+      // Lề phải nhỏ vì TextButton đã có padding trong — chevron rơi đúng mép
+      // nội dung, thẳng hàng với lề 16 của container.
+      padding: const EdgeInsets.fromLTRB(16, 20, 4, 10),
       child: Row(
         children: [
-          Flexible(
+          // Expanded (không phải Flexible + Spacer): hai flex 1 chia đôi khoảng
+          // trống làm "Xem thêm" trôi ra giữa, lệch theo độ dài tiêu đề.
+          Expanded(
             child: Text(
               title,
               maxLines: 1,
@@ -24,10 +28,13 @@ class SectionHeader extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
           ),
-          const Spacer(),
           if (onSeeAll != null)
-            TextButton(onPressed: onSeeAll, child: const Text('Xem thêm')),
-          if (onSeeAll != null) const Icon(Icons.chevron_right_rounded),
+            TextButton.icon(
+              onPressed: onSeeAll,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right_rounded),
+              label: const Text('Xem thêm'),
+            ),
         ],
       ),
     );
