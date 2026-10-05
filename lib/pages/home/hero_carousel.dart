@@ -30,7 +30,9 @@ class _HeroCarouselState extends State<HeroCarousel> {
   /// quay trở lại ở lần vuốt kế tiếp qua onPageChanged.
   bool _paused = false;
 
-  bool _timerReady = false;
+  /// Giá trị reduce-motion lần trước, để chỉ can thiệp timer khi nó thực sự
+  /// đổi — `didChangeDependencies` còn chạy lại vì các inherited widget khác.
+  bool? _reduceMotion;
 
   /// Chỉ tự chuyển khi có trên 1 trang; một bìa thì quay làm gì.
   bool get _canAuto => widget.stories.length > 1;
@@ -62,17 +64,19 @@ class _HeroCarouselState extends State<HeroCarousel> {
   }
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    if (reduce != _reduceMotion) {
+      _reduceMotion = reduce;
+      _restartTimer();
+    }
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_timerReady) {
-      _timerReady = true;
-      _restartTimer();
-    }
+  void didUpdateWidget(HeroCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.stories.length != widget.stories.length) _restartTimer();
   }
 
   @override

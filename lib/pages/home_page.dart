@@ -12,6 +12,7 @@ import '../services/prefs.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/paginated_list_controller.dart';
+import '../widgets/story_list_tile.dart';
 import 'detail_page.dart';
 import 'home/active_filter_chip.dart';
 import 'home/home_feed_view.dart';
@@ -154,7 +155,7 @@ class _HomePageState extends State<HomePage> {
       // nó biết, không thì cuộn xuống là gặp lại đúng danh sách đang hiện.
       _feed.skip(cached.stories);
       // Tải trước bìa hero + dòng đầu từ cache để không chờ mạng ngay frame sau.
-      if (mounted) prefetchCovers(context, cached.stories);
+      _prefetchCovers(cached.stories);
       // Còn rất mới thì khỏi tải lại; hơi cũ (< ttl) thì tải nền, giữ cache hiển thị.
       if (!cached.shouldRefresh) return;
       await _pageCtrl.replaceFirstPage(hasMore: (_) => true);
@@ -173,13 +174,33 @@ class _HomePageState extends State<HomePage> {
   void _onFirstPageReplaced(List<Story> list) {
     if (!mounted) return;
     setState(() => _lastRefreshed = DateTime.now());
-    prefetchCovers(context, list);
+    _prefetchCovers(list);
     _writeFeedCache();
   }
 
   /// Snapshot lượt đầu hiện tại vào cache — mở app lần sau render ngay.
   void _writeFeedCache() {
     FeedCache.instance.write(_cacheKey, _filter, _pageCtrl.items, _categories);
+  }
+
+  /// Nạp sẵn bìa trang chủ đúng biến thể từng surface: hero/grid cần bản to
+  /// (`cover ?? list`), danh sách dọc render `poster.list` cỡ nhỏ — ghép đúng
+  /// cache key thì cuộn tới mới hit, không nháy placeholder.
+  void _prefetchCovers(List<Story> stories, {int count = 10}) {
+    if (!mounted) return;
+    prefetchCovers(context, stories, count: count);
+    final contentWidth = MediaQuery.sizeOf(
+      context,
+    ).width.clamp(0, 1200).toDouble();
+    if (Breakpoints.storyColumns(contentWidth) <= 1) {
+      prefetchCovers(
+        context,
+        stories,
+        count: count,
+        width: StoryListTile.coverWidthLarge.toInt(),
+        urlOf: (s) => s.poster.list,
+      );
+    }
   }
 
   @override
@@ -221,7 +242,7 @@ class _HomePageState extends State<HomePage> {
   void _onPageLoaded(int page, List<Story> list) {
     if (!mounted) return;
     setState(() => _lastRefreshed = DateTime.now());
-    prefetchCovers(context, list, count: 6);
+    _prefetchCovers(list, count: 6);
     if (page == 1) _writeFeedCache();
   }
 

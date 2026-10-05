@@ -33,6 +33,11 @@ class StoryListTile extends StatelessWidget {
   final VoidCallback? onMenu;
   final Widget? trailing;
 
+  /// Có bọc [Hero] cho bìa để chạy animation bìa -> chi tiết hay không.
+  /// Tag hero phải duy nhất trên cùng một route nên chỉ bật ở danh sách đã
+  /// dedup theo (nguồn, id); search/related/đang đọc giữ mặc định tắt.
+  final bool useHero;
+
   /// Ưu tiên hiển thị "ngày đăng" thay vì "ngày ra chương cuối"
   /// (dùng khi đang sắp xếp theo "Mới đăng").
   final bool preferPublished;
@@ -54,6 +59,7 @@ class StoryListTile extends StatelessWidget {
     required this.onTap,
     this.onMenu,
     this.trailing,
+    this.useHero = false,
     this.preferPublished = false,
     this.cover = coverWidth,
     this.padding = const EdgeInsets.all(12),
@@ -63,6 +69,10 @@ class StoryListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Tag hero cần (nguồn, id) để duy nhất; dữ liệu hỏng đừng bọc hero nữa, để
+    // navigation về chi tiết không tìm nhầm/nhận bừa một bìa.
+    final canHero =
+        useHero && story.sourceId.isNotEmpty && story.id.isNotEmpty;
     return GlassCard(
       onTap: onTap,
       onLongPress: onMenu,
@@ -73,18 +83,23 @@ class StoryListTile extends StatelessWidget {
         children: [
           // GlassCard bên ngoài đã có bóng card -> tắt bóng riêng của bìa để
           // mỗi thẻ chỉ vẽ một lớp shadow (đỡ giật khi cuộn danh sách dài).
-          // Hero (bìa -> chi tiết) chỉ bọc ở hướng thẻ ngang này; hero carousel
-          // / lưới / related không bọc, vì tag phải là duy nhất trên cùng một
-          // route — còn danh sách thẻ ngang đã dedup theo (nguồn, id).
-          Hero(
-            tag: 'story-cover-${story.sourceId}-${story.id}',
-            child: StoryCover(
+          if (canHero)
+            Hero(
+              tag: 'story-cover-${story.sourceId}-${story.id}',
+              child: StoryCover(
+                url: story.poster.list,
+                width: cover,
+                height: coverHeight(cover),
+                shadow: false,
+              ),
+            )
+          else
+            StoryCover(
               url: story.poster.list,
               width: cover,
               height: coverHeight(cover),
               shadow: false,
             ),
-          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -190,9 +190,18 @@ class _ReadingPageState extends State<ReadingPage> with RouteAware {
   /// là hiện ngay, không nháy placeholder — đồng bộ với Home/Search.
   void _onPageLoaded(int page, List<Reading> list) {
     if (!mounted) return;
+    final covers = _pageCtrl.items.take(8).map((r) => r.book).toList();
     prefetchCovers(
       context,
-      _pageCtrl.items.take(8).map((r) => r.book).toList(),
+      covers,
+    );
+    // Dòng Đang đọc render poster.list cỡ nhỏ — prefetch thêm biến thể đó, không
+    // chỉ bản to, để cuộn tới không nháy placeholder.
+    prefetchCovers(
+      context,
+      covers,
+      width: ReadingRowMetrics.cover.toInt(),
+      urlOf: (s) => s.poster.list,
     );
     if (page <= 1) _checkNewChapters();
   }

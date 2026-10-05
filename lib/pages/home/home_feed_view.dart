@@ -201,6 +201,7 @@ class HomeFeedView extends StatelessWidget {
           itemBuilder: (context, i) => StoryListTile(
             story: books[i],
             cover: StoryListTile.coverWidthLarge,
+            useHero: true,
             onTap: () => onOpenDetail(books[i]),
           ),
         ),
