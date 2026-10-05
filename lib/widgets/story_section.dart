@@ -24,10 +24,10 @@ class SectionHeader extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
           ),
-          if (onSeeAll != null) const Icon(Icons.chevron_right_rounded),
           const Spacer(),
           if (onSeeAll != null)
             TextButton(onPressed: onSeeAll, child: const Text('Xem thêm')),
+          if (onSeeAll != null) const Icon(Icons.chevron_right_rounded),
         ],
       ),
     );
