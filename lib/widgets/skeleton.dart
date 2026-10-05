@@ -3,6 +3,80 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'story_list_tile.dart';
 
+/// Một khối xương nhấp nháy chung cho cả màn — đóng vai "scope" để các
+/// [SkeletonBox] bên trong đọc chung một [AnimationController] thay vì mỗi box
+/// mở một ticker riêng (đốt CPU khi loading một danh sách dài). Tôn trọng
+/// reduce-motion: tắt hẳn nhấp nháy, giữ khung xương đứng yên.
+class SkeletonPulse extends StatefulWidget {
+  final Widget child;
+  const SkeletonPulse({super.key, required this.child});
+
+  @override
+  State<SkeletonPulse> createState() => _SkeletonPulseState();
+}
+
+class _SkeletonPulseState extends State<SkeletonPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  bool _running = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: AppMotion.pulse,
+      lowerBound: 0.35,
+      upperBound: 0.75,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final skip = MediaQuery.disableAnimationsOf(context);
+    if (!skip && !_running) {
+      _running = true;
+      _ctrl.repeat(reverse: true);
+    } else if (skip && _running) {
+      _running = false;
+      _ctrl.stop();
+      _ctrl.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonPulseScope(
+      animation: _running ? _ctrl : null,
+      child: widget.child,
+    );
+  }
+}
+
+class SkeletonPulseScope extends InheritedWidget {
+  final Animation<double>? animation;
+  const SkeletonPulseScope({
+    super.key,
+    required this.animation,
+    required super.child,
+  });
+
+  static Animation<double>? of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<SkeletonPulseScope>()
+      ?.animation;
+
+  @override
+  bool updateShouldNotify(SkeletonPulseScope oldWidget) =>
+      animation != oldWidget.animation;
+}
+
 /// Bộ khung tải (skeleton/shimmer) thay cho vòng quay đặc cả màn hình lúc lần
 /// đầu chưa có dữ liệu. Vẽ các khối nền phẳng theo tông [AppPalette.cardBg]
 /// (cùng system "Grid"), nhấp nháy nhẹ bằng opacity để gợi "đang tải" mà không
@@ -10,7 +84,7 @@ import 'story_list_tile.dart';
 /// liệu về không bị nhảy layout.
 
 /// Một khối xương: hình chữ nhật bo góc, màu nền card, opacity nhấp nháy.
-class SkeletonBox extends StatefulWidget {
+class SkeletonBox extends StatelessWidget {
   final double width;
   final double height;
   final BorderRadius? borderRadius;
@@ -23,40 +97,18 @@ class SkeletonBox extends StatefulWidget {
   });
 
   @override
-  State<SkeletonBox> createState() => _SkeletonBoxState();
-}
-
-class _SkeletonBoxState extends State<SkeletonBox>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: AppMotion.pulse,
-    lowerBound: 0.35,
-    upperBound: 0.75,
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final base = context.palette.cardBg;
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) => Opacity(opacity: _ctrl.value, child: child),
-      child: Container(
-        width: widget.width,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: base,
-          borderRadius:
-              widget.borderRadius ?? BorderRadius.circular(AppControl.radius),
-        ),
+    final box = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: base,
+        borderRadius: borderRadius ?? BorderRadius.circular(AppControl.radius),
       ),
     );
+    final anim = SkeletonPulseScope.of(context);
+    return anim == null ? box : FadeTransition(opacity: anim, child: box);
   }
 }
 
@@ -196,6 +248,10 @@ class HomeSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return SkeletonPulse(child: _build(context));
+  }
+
+  Widget _build(BuildContext context) {
     if (columns > 1) {
       return GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
@@ -240,56 +296,58 @@ class DetailSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(20),
-      children: const [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CoverSkeleton(width: 130, height: 180),
-            SizedBox(width: 18),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonBox(width: double.infinity, height: 20),
-                  SizedBox(height: 10),
-                  SkeletonBox(width: 150, height: 14),
-                  SizedBox(height: 26),
-                  SkeletonBox(
-                    width: 100,
-                    height: 40,
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                ],
+    return SkeletonPulse(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: const [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CoverSkeleton(width: 130, height: 180),
+              SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: double.infinity, height: 20),
+                    SizedBox(height: 10),
+                    SkeletonBox(width: 150, height: 14),
+                    SizedBox(height: 26),
+                    SkeletonBox(
+                      width: 100,
+                      height: 40,
+                      borderRadius: BorderRadius.all(Radius.circular(8)),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        SizedBox(height: 24),
-        SkeletonBox(width: 110, height: 16),
-        SizedBox(height: 12),
-        SkeletonBox(
-          height: 54,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 14),
-        SkeletonBox(
-          height: 54,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 14),
-        SkeletonBox(
-          height: 54,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 14),
-        SkeletonBox(
-          height: 54,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-      ],
+            ],
+          ),
+          SizedBox(height: 24),
+          SkeletonBox(width: 110, height: 16),
+          SizedBox(height: 12),
+          SkeletonBox(
+            height: 54,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 14),
+          SkeletonBox(
+            height: 54,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 14),
+          SkeletonBox(
+            height: 54,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 14),
+          SkeletonBox(
+            height: 54,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -8,18 +8,20 @@ class SearchSkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-      children: const [
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-        SizedBox(height: 10),
-        StoryListTileSkeleton(),
-      ],
+    return SkeletonPulse(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        children: const [
+          StoryListTileSkeleton(),
+          SizedBox(height: 10),
+          StoryListTileSkeleton(),
+          SizedBox(height: 10),
+          StoryListTileSkeleton(),
+          SizedBox(height: 10),
+          StoryListTileSkeleton(),
+        ],
+      ),
     );
   }
 }

@@ -45,7 +45,14 @@ class HeaderBackground extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              StoryCover(url: story.poster.cover, width: 108, height: 150),
+              Hero(
+                tag: 'story-cover-${story.sourceId}-${story.id}',
+                child: StoryCover(
+                  url: story.poster.cover,
+                  width: 108,
+                  height: 150,
+                ),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

@@ -73,11 +73,17 @@ class StoryListTile extends StatelessWidget {
         children: [
           // GlassCard bên ngoài đã có bóng card -> tắt bóng riêng của bìa để
           // mỗi thẻ chỉ vẽ một lớp shadow (đỡ giật khi cuộn danh sách dài).
-          StoryCover(
-            url: story.poster.list,
-            width: cover,
-            height: coverHeight(cover),
-            shadow: false,
+          // Hero (bìa -> chi tiết) chỉ bọc ở hướng thẻ ngang này; hero carousel
+          // / lưới / related không bọc, vì tag phải là duy nhất trên cùng một
+          // route — còn danh sách thẻ ngang đã dedup theo (nguồn, id).
+          Hero(
+            tag: 'story-cover-${story.sourceId}-${story.id}',
+            child: StoryCover(
+              url: story.poster.list,
+              width: cover,
+              height: coverHeight(cover),
+              shadow: false,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

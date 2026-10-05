@@ -91,18 +91,20 @@ class ReadingSkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-      children: const [
-        _RowSkeleton(),
-        SizedBox(height: ReadingRowMetrics.gap),
-        _RowSkeleton(),
-        SizedBox(height: ReadingRowMetrics.gap),
-        _RowSkeleton(),
-        SizedBox(height: ReadingRowMetrics.gap),
-        _RowSkeleton(),
-      ],
+    return SkeletonPulse(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        children: const [
+          _RowSkeleton(),
+          SizedBox(height: ReadingRowMetrics.gap),
+          _RowSkeleton(),
+          SizedBox(height: ReadingRowMetrics.gap),
+          _RowSkeleton(),
+          SizedBox(height: ReadingRowMetrics.gap),
+          _RowSkeleton(),
+        ],
+      ),
     );
   }
 }

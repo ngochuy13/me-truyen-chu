@@ -50,15 +50,21 @@ void prefetchCovers(
     final url = pick(stories[i]);
     if (url == null || url.isEmpty) continue;
     // resolve() kích hoạt fetch + điền cache của cached_network_image (đúng
-    // cache AppCover dùng). Giữ listener để ImageInfo decode xong nằm lại trong
-    // ImageCache của Flutter — bìa hiện ngay khi cuộn tới. Số prefetch có chặn
-    // (<=10) nên việc giữ listener là phù hợp, không lo rò rỉ.
+    // cache AppCover dùng). Lắng nghe một lần để ImageInfo decode xong nằm lại
+    // trong ImageCache của Flutter — bìa hiện ngay khi cuộn tới. Listener tự
+    // gỡ khi có ảnh hoặc lỗi: prefetch được gọi nhiều lượt (đổi lọc/refresh/
+    // đổi từ khoá) mà không gỡ thì listener/provider tích dần => RAM leo.
     final stream = CachedNetworkImageProvider(
       url,
       maxWidth: decode,
       errorListener: (_) {},
     ).resolve(const ImageConfiguration());
-    stream.addListener(ImageStreamListener((_, _) {}, onError: (_, _) {}));
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (_, _) => stream.removeListener(listener),
+      onError: (_, _) => stream.removeListener(listener),
+    );
+    stream.addListener(listener);
   }
 }
 

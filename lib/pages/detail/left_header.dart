@@ -51,7 +51,14 @@ class LeftHeader extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StoryCover(url: story.poster.cover, width: 130, height: 182),
+              Hero(
+                tag: 'story-cover-${story.sourceId}-${story.id}',
+                child: StoryCover(
+                  url: story.poster.cover,
+                  width: 130,
+                  height: 182,
+                ),
+              ),
               const SizedBox(height: 14),
               Text(
                 story.name,

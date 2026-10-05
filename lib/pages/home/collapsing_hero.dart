@@ -22,15 +22,16 @@ class CollapsingHeroDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
     final progress = (shrinkOffset / height).clamp(0.0, 1.0);
     // Giữ opacity đến 2/3 độ co rồi mới fade nhanh — hero không "chết dần"
     // mà vẫn nguyên hình đến sát cuối, đúng nhịp cuộn.
-    final fade = 1.0 - Curves.easeIn.transform(progress);
+    final fade = reduce ? 1.0 : 1.0 - Curves.easeIn.transform(progress);
     return ClipRect(
       child: Opacity(
         opacity: fade,
         child: Transform.translate(
-          offset: Offset(0, -progress * 24),
+          offset: Offset(0, reduce ? 0 : -progress * 24),
           // OverflowBox giữ con ở chiều cao full khi header co lại: SliverPersistentHeader
           // truyền maxHeight = maxExtent - shrinkOffset, nếu để Column bị bóp theo thì nó
           // overflow (nội dung cố định ~198px). OverflowBox rót constraint cao cố định để con

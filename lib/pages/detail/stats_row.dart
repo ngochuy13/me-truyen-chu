@@ -17,7 +17,7 @@ class StatsRow extends StatelessWidget {
     final scoreKnown = story.reviewScore > 0 || !loading;
     final chaptersKnown = story.chapterCount > 0 || !loading;
     final bookmarksKnown = story.bookmarkCount > 0 || !loading;
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
@@ -55,6 +55,9 @@ class StatsRow extends StatelessWidget {
         ],
       ),
     );
+    // Chỉ bọc pulse khi còn box nào đang chờ dữ liệu — nếu không có skeleton thì
+    // đừng để một ticker lặp vô ích chạy mãi trên trang chi tiết.
+    return loading ? SkeletonPulse(child: row) : row;
   }
 
   Widget _divider(BuildContext context) =>

@@ -8,35 +8,37 @@ class ChapterListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: const [
-        common.SkeletonBox(width: 110, height: 16),
-        SizedBox(height: 14),
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 12),
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 12),
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 12),
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 12),
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-      ],
+    return common.SkeletonPulse(
+      child: Column(
+        children: const [
+          common.SkeletonBox(width: 110, height: 16),
+          SizedBox(height: 14),
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 12),
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 12),
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 12),
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 12),
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -48,19 +50,21 @@ class ReadBarSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: const [
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        SizedBox(height: 8),
-        common.SkeletonBox(
-          height: 46,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-      ],
+    return common.SkeletonPulse(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: const [
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(height: 8),
+          common.SkeletonBox(
+            height: 46,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+        ],
+      ),
     );
   }
 }

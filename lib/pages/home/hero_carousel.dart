@@ -30,17 +30,21 @@ class _HeroCarouselState extends State<HeroCarousel> {
   /// quay trở lại ở lần vuốt kế tiếp qua onPageChanged.
   bool _paused = false;
 
+  bool _timerReady = false;
+
   /// Chỉ tự chuyển khi có trên 1 trang; một bìa thì quay làm gì.
   bool get _canAuto => widget.stories.length > 1;
 
   void _restartTimer() {
     _autoTimer?.cancel();
     if (!_canAuto) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
     _autoTimer = Timer(const Duration(seconds: 5), _autoAdvance);
   }
 
   Future<void> _autoAdvance() async {
     if (!mounted || _paused || !_canAuto) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
     final next = (_controller.page?.round() ?? 0) + 1;
     await _controller.animateToPage(
       next % widget.stories.length,
@@ -60,7 +64,15 @@ class _HeroCarouselState extends State<HeroCarousel> {
   @override
   void initState() {
     super.initState();
-    _restartTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_timerReady) {
+      _timerReady = true;
+      _restartTimer();
+    }
   }
 
   @override
