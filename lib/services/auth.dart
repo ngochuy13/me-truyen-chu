@@ -4,13 +4,19 @@ import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
 import 'metruyen_api.dart';
+import 'credential_vault.dart';
 import 'prefs.dart';
 import 'reading_sync_state.dart';
+import 'saved_login.dart';
 
 /// Quản lý trạng thái đăng nhập và đồng bộ phiên (Firebase idToken) vào
 /// [MeTruyenApi]. Token làm mới được lưu lại tự động qua [MeTruyenApi.onSessionRefreshed].
 class AuthController extends ChangeNotifier {
-  AuthController({required this.api, required this.prefs}) {
+  AuthController({
+    required this.api,
+    required this.prefs,
+    CredentialVault vault = const NoCredentialVault(),
+  }) : _saved = SavedLogin(prefs: prefs, vault: vault) {
     // idToken được làm mới ngầm -> lưu phiên mới để lần sau vẫn đăng nhập được.
     api.onSessionRefreshed = (idToken, refreshToken, uid) {
       prefs.saveSession(
@@ -22,6 +28,7 @@ class AuthController extends ChangeNotifier {
 
   final MeTruyenApi api;
   final Prefs prefs;
+  final SavedLogin _saved;
 
   AppUser? _user;
   bool _busy = false;
@@ -87,7 +94,12 @@ class AuthController extends ChangeNotifier {
   /// lần đổi nguồn). Gọi lại nhiều lần được.
   Future<void> restore() async {
     final s = prefs.session(api.source);
-    if (s == null) return;
+    // Không còn token nhưng còn mật khẩu đã lưu: lần trước phiên chết mà tự
+    // đăng nhập lại chưa được (mất mạng) — thử lại ngay lúc mở app.
+    if (s == null) {
+      await _autoLogin();
+      return;
+    }
     api.restoreSession(
       token: s.token,
       refreshToken: s.refreshToken,
@@ -136,18 +148,30 @@ class AuthController extends ChangeNotifier {
 
   /// Email đã đăng nhập lần gần nhất **của nguồn đang chọn** — biểu mẫu đăng
   /// nhập điền sẵn ô Email từ đây. Rỗng nếu nguồn này chưa từng đăng nhập.
-  String get lastEmail => prefs.loginEmail(api.source) ?? '';
+  String get lastEmail => _saved.email(api.source) ?? '';
+
+  /// Mật khẩu app đang giữ hộ cho nguồn này (chỉ macOS — xem
+  /// [CredentialVault.forPlatform]); `null` ở nơi hệ điều hành tự giữ.
+  Future<String?> savedPassword() => _saved.password(api.source);
 
   /// Đăng nhập bằng email + mật khẩu.
   Future<void> login(String email, String password) {
     final e = email.trim();
-    return _authenticate(() => api.login(e, password), email: e);
+    return _authenticate(
+      () => api.login(e, password),
+      email: e,
+      password: password,
+    );
   }
 
   /// Đăng ký tài khoản mới rồi đăng nhập luôn.
   Future<void> register(String email, String password) {
     final e = email.trim();
-    return _authenticate(() => api.register(e, password), email: e);
+    return _authenticate(
+      () => api.register(e, password),
+      email: e,
+      password: password,
+    );
   }
 
   /// Đăng nhập bằng token lấy sẵn (luồng OAuth Google): nạp token vào client,
@@ -174,7 +198,8 @@ class AuthController extends ChangeNotifier {
 
   Future<void> _authenticate(
     Future<void> Function() action, {
-    String? email,
+    required String email,
+    required String password,
   }) async {
     _setBusy(true);
     try {
@@ -191,7 +216,7 @@ class AuthController extends ChangeNotifier {
           userId: user.id,
         ),
       );
-      if (email != null) await prefs.saveLoginEmail(api.source, email);
+      await _saved.remember(api.source, email: email, password: password);
       notifyListeners();
       unawaited(syncReadings());
     } finally {
@@ -200,6 +225,7 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await _saved.forgetPassword(api.source);
     await _clearSession();
     _expired = false; // tự bấm đăng xuất thì không phải "hết hạn"
     notifyListeners();
@@ -212,8 +238,27 @@ class AuthController extends ChangeNotifier {
   /// [sessionExpired] để màn Tài khoản nói được vì sao, kèm nút đăng nhập lại.
   Future<void> _markExpired() async {
     await _clearSession();
+    if (await _autoLogin()) return;
     _expired = true;
     notifyListeners();
+  }
+
+  /// Đăng nhập lại bằng mật khẩu đã lưu; `true` nếu xong.
+  ///
+  /// Thất bại thì **giữ** mật khẩu: Firebase báo mất mạng và sai mật khẩu
+  /// giống hệt nhau, xoá nhầm lúc rớt mạng là bắt người dùng gõ lại đúng thứ
+  /// tính năng này sinh ra để tránh. Mật khẩu sai thật thì form vẫn điền sẵn,
+  /// người dùng sửa và đăng nhập tay thành công là ghi đè.
+  Future<bool> _autoLogin() async {
+    final creds = await _saved.forAutoLogin(api.source);
+    if (creds == null) return false;
+    try {
+      await login(creds.email, creds.password);
+      return true;
+    } catch (e) {
+      debugPrint('Tự đăng nhập lại thất bại: $e');
+      return false;
+    }
   }
 
   void _resetReadingSync() {

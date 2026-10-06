@@ -38,6 +38,16 @@ class LoginFormState extends State<LoginForm> {
     // giờ và phần lớn nguồn không gia hạn được, nên form này hiện ra rất
     // thường xuyên — bắt gõ lại địa chỉ email mỗi lần là hành người dùng.
     _email.text = widget.auth.lastEmail;
+    _prefillPassword();
+  }
+
+  /// Trên macOS app tự giữ mật khẩu (Flutter không mời Keychain lưu hộ được),
+  /// nên điền sẵn luôn — tới được form nghĩa là tự đăng nhập lại vừa hỏng
+  /// (mất mạng, đổi mật khẩu), bấm "Đăng nhập" là thử lại.
+  Future<void> _prefillPassword() async {
+    final saved = await widget.auth.savedPassword();
+    if (saved == null || !mounted || _password.text.isNotEmpty) return;
+    _password.text = saved;
   }
 
   @override

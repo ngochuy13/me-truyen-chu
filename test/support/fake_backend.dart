@@ -24,6 +24,7 @@ class FakeBackend extends NovelBackend {
     this.onRefresh,
     this.onCategories,
     this.onReadings,
+    this.onLogin,
   });
 
   final Future<AppUser> Function()? onAccount;
@@ -33,6 +34,10 @@ class FakeBackend extends NovelBackend {
   final Future<bool> Function()? onRefresh;
   final Future<List<Category>> Function()? onCategories;
   final Future<List<Reading>> Function(int page)? onReadings;
+
+  /// Đăng nhập email + mật khẩu; chạy xong không ném là coi như máy chủ nhận
+  /// và phát một token giả.
+  final Future<void> Function(String email, String password)? onLogin;
 
   @override
   Future<AppUser> fetchAccount() =>
@@ -89,8 +94,13 @@ class FakeBackend extends NovelBackend {
   Future<ChapterContent> fetchChapterContent(String id) =>
       throw UnimplementedError();
   @override
-  Future<void> login(String email, String password) =>
-      throw UnimplementedError();
+  Future<void> login(String email, String password) async {
+    final handler = onLogin;
+    if (handler == null) throw UnimplementedError();
+    await handler(email, password);
+    authToken = 'tok-$email';
+  }
+
   @override
   Future<void> register(String email, String password) =>
       throw UnimplementedError();

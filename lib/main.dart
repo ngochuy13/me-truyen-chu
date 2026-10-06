@@ -7,6 +7,7 @@ import 'pages/settings_page.dart';
 import 'pages/source_page.dart';
 import 'services/aggregate/source_api_pool.dart';
 import 'services/auth.dart';
+import 'services/credential_vault.dart';
 import 'services/epub/epub_auto_resume.dart';
 import 'services/epub/epub_download_service.dart';
 import 'services/epub/epub_paths.dart';
@@ -93,7 +94,11 @@ class _MeTruyenAppState extends State<MeTruyenApp> with WidgetsBindingObserver {
         source: prefs.source,
         localReadings: prefs.localReadings,
       );
-      _auth = AuthController(api: _api, prefs: prefs);
+      _auth = AuthController(
+        api: _api,
+        prefs: prefs,
+        vault: CredentialVault.forPlatform(),
+      );
       _pool = SourceApiPool(prefs: prefs, primary: _api);
       EpubDownloadService.instance.configure(api: _api, prefs: prefs);
       SyncService.instance.configure(prefs: prefs);
