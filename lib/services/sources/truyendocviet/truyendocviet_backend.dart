@@ -169,7 +169,8 @@ class TruyenDocVietBackend extends NovelBackend with SourceHttp {
       _parse.extractInitialData(html),
       slug: slug,
     );
-    if (json['paragraphs'].isEmpty) {
+    // Chương khoá trả rỗng có chủ đích -> để reader hiện màn hình khoá.
+    if (json['paragraphs'].isEmpty && json['isLocked'] != true) {
       throw const ApiException('Không đọc được nội dung chương.');
     }
     return _map.chapterContent(json, fallbackId: id);

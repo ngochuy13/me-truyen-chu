@@ -91,16 +91,19 @@ class TruyenDocVietParser {
               .cast<String, dynamic>()
         : const <String, dynamic>{};
     final desc = Json.text(ci['Description']);
-    final paragraphs = desc
-        .split('\n')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    // Chương VIP giữa/những chương sau quyền đọc tự do chỉ trả lời mời đăng
-    // nhập -> coi là khoá chứ không phải nội dung thật.
+    // Truyện VIP chỉ mở tự do ~100 chương đầu; từ đó trở đi site trả `IsVip`
+    // kèm lời mời đăng nhập (thực chất phải nạp VIP / mua truyện) -> coi là
+    // khoá và bỏ lời mời đó, để reader hiện màn hình khoá thay vì in nó ra.
     final isLocked =
         Json.flag(ci['IsVip']) ||
         desc.toLowerCase().contains('đăng nhập để đọc');
+    final paragraphs = isLocked
+        ? const <String>[]
+        : desc
+              .split('\n')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
     final chapterId = ci['_id']?.toString() ?? '';
     return {
       'id': chapterId.isEmpty ? '' : '$slug/$chapterId',

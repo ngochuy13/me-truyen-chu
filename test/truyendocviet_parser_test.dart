@@ -211,6 +211,8 @@ void main() {
         fallbackId: 'x',
       );
       expect(cc.isLocked, isTrue);
+      // Lời mời đăng nhập không phải nội dung -> reader hiện màn hình khoá.
+      expect(cc.paragraphs, isEmpty);
     });
   });
 }
