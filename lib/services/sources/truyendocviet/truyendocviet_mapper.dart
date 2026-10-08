@@ -78,12 +78,24 @@ class TruyenDocVietMapper extends SourceMapper {
     );
   }
 
-  /// Nguồn đọc chay, không tài khoản / không đồng bộ -> hai hàm này không có
-  /// đường nào được gọi tới.
+  /// Thành viên từ `TruyenDocVietAccountParser.member`. Site không có ảnh đại
+  /// diện, cấp hay hạng -> chỉ nêu VIP.
   @override
-  AppUser user(JsonMap json) =>
-      throw UnsupportedError('nguồn này không có tài khoản');
+  AppUser user(JsonMap json) {
+    final isVip = Json.flag(json['isVip']);
+    return AppUser(
+      id: Json.text(json['id']),
+      name: Json.text(json['name'], or: 'Thành viên'),
+      email: Json.text(json['email']),
+      avatar: null,
+      level: 0,
+      rank: isVip ? 'VIP' : 'Thành viên',
+      isPremium: isVip,
+    );
+  }
 
+  /// Không đồng bộ tiến độ đọc (`readingSync: false`) -> không có đường nào
+  /// gọi tới.
   @override
   Reading reading(JsonMap json) =>
       throw UnsupportedError('nguồn này không đồng bộ tiến độ đọc');

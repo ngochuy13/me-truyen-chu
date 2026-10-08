@@ -20,11 +20,7 @@ class MirrorSourceBar extends StatelessWidget {
   /// Chọn một bản khác để đọc. Trả về đúng [Story] của nguồn được chọn.
   final ValueChanged<Story> onPick;
 
-  const MirrorSourceBar({
-    super.key,
-    required this.story,
-    required this.onPick,
-  });
+  const MirrorSourceBar({super.key, required this.story, required this.onPick});
 
   @override
   Widget build(BuildContext context) {

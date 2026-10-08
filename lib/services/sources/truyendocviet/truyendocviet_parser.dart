@@ -94,8 +94,10 @@ class TruyenDocVietParser {
     // Truyện VIP chỉ mở tự do ~100 chương đầu; từ đó trở đi site trả `IsVip`
     // kèm lời mời đăng nhập (thực chất phải nạp VIP / mua truyện) -> coi là
     // khoá và bỏ lời mời đó, để reader hiện màn hình khoá thay vì in nó ra.
+    // Tài khoản đã mua truyện / có VIP: chương vẫn mang `IsVip` nhưng kèm
+    // `MemberCanReadFull` -> là nội dung thật, không khoá.
     final isLocked =
-        Json.flag(ci['IsVip']) ||
+        (Json.flag(ci['IsVip']) && !Json.flag(ci['MemberCanReadFull'])) ||
         desc.toLowerCase().contains('đăng nhập để đọc');
     final paragraphs = isLocked
         ? const <String>[]

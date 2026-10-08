@@ -71,8 +71,7 @@ class StoryListTile extends StatelessWidget {
     final theme = Theme.of(context);
     // Tag hero cần (nguồn, id) để duy nhất; dữ liệu hỏng đừng bọc hero nữa, để
     // navigation về chi tiết không tìm nhầm/nhận bừa một bìa.
-    final canHero =
-        useHero && story.sourceId.isNotEmpty && story.id.isNotEmpty;
+    final canHero = useHero && story.sourceId.isNotEmpty && story.id.isNotEmpty;
     return GlassCard(
       onTap: onTap,
       onLongPress: onMenu,

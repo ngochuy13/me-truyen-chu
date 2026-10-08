@@ -14,6 +14,7 @@ import '../../novel_backend.dart';
 import '../../source/novel_source.dart';
 import '../../source/source_capabilities.dart';
 import '../../source/source_http.dart';
+import 'truyendocviet_account_parser.dart';
 import 'truyendocviet_mapper.dart';
 import 'truyendocviet_parser.dart';
 import 'truyendocviet_site.dart';
@@ -30,11 +31,12 @@ const NovelSource kTruyenDocVietSource = NovelSource(
   capabilities: SourceCapabilities(
     // Filter API chỉ nhận newest/topviews/chapters — map latest→newest.
     sorts: [SortOption.latest, SortOption.newest, SortOption.mostRead],
-    register: false,
+    register: false, // đăng ký trên web, ngay trong luồng đăng nhập WebView
     ranking: false, // "Xem nhiều" đã dùng làm kiểu sắp xếp, không có BXH thật
-    readingSync: false, // không có tài khoản -> "Đang đọc" lưu cục bộ
+    readingSync: false, // chưa nối lịch sử đọc của site -> "Đang đọc" cục bộ
   ),
   build: _buildTruyenDocViet,
+  webLogin: kTruyenDocVietWebLogin,
 );
 
 NovelBackend _buildTruyenDocViet() =>
@@ -53,6 +55,8 @@ class TruyenDocVietBackend extends NovelBackend with SourceHttp {
 
   final TruyenDocVietSite _site;
   final TruyenDocVietParser _parse = const TruyenDocVietParser();
+  final TruyenDocVietAccountParser _account =
+      const TruyenDocVietAccountParser();
   final TruyenDocVietMapper _map;
 
   /// Slug sách -> id số (cần cho `/chapters/listByBook`), gom từ SSR để khỏi
@@ -67,8 +71,13 @@ class TruyenDocVietBackend extends NovelBackend with SourceHttp {
   String get logName => 'TruyenDocViet';
 
   /// Site chặn user-agent lạ trên trang chương (403) nên luôn đội UA trình duyệt.
+  ///
+  /// [authToken] ở nguồn này là chuỗi `Cookie` lấy từ WebView đăng nhập. Gửi
+  /// kèm **mọi** request chứ không riêng request `auth`: quyền đọc chương VIP
+  /// (đã mua / có VIP) nằm ở chính trang chương SSR, server đọc từ cookie.
   @override
   Map<String, String> headers({required bool auth, required bool json}) => {
+    'cookie': ?authToken,
     'accept':
         'text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8',
     'user-agent':
@@ -216,26 +225,45 @@ class TruyenDocVietBackend extends NovelBackend with SourceHttp {
 
   // ------------------------------------------------------- Tài khoản / đọc
 
-  static const _kNoAccount = ApiException(
-    'Nguồn này không có tài khoản — đọc trực tiếp thôi.',
+  /// API đăng nhập/đăng ký bắt reCaptcha — chỉ đi được qua WebView
+  /// ([kTruyenDocVietWebLogin]); màn Tài khoản không gọi tới hai hàm này.
+  static const _kWebOnly = ApiException(
+    'Truyện Đọc Việt chỉ cho đăng nhập trên web — bấm "Đăng nhập trên web".',
   );
 
   @override
-  Future<void> login(String email, String password) async => throw _kNoAccount;
+  Future<void> login(String email, String password) async => throw _kWebOnly;
 
   @override
-  Future<void> register(String email, String password) async =>
-      throw _kNoAccount;
+  Future<void> register(String email, String password) async => throw _kWebOnly;
 
+  /// [token] là chuỗi `Cookie` của phiên web. Không có refresh: cookie chết
+  /// thì [fetchAccount] báo 401 và app nhắc đăng nhập lại.
   @override
   void restoreSession({
     required String token,
     required String refreshToken,
     required String userId,
-  }) {}
+  }) {
+    authToken = token.isEmpty ? null : token;
+    this.refreshToken = null;
+    this.userId = userId.isEmpty ? null : userId;
+  }
 
+  /// Trang SSR nào cũng nhúng `CurrentMember` khi cookie còn sống — tải trang
+  /// chủ (nhẹ nhất) để xác nhận phiên và lấy hồ sơ.
   @override
-  Future<AppUser> fetchAccount() async => throw _kNoAccount;
+  Future<AppUser> fetchAccount() async {
+    final html = await get(_site.homePath, const {}) as String;
+    final member = _account.member(_parse.extractInitialData(html));
+    if (Json.text(member['id']).isEmpty) {
+      throw const ApiException(
+        'Chưa đăng nhập Truyện Đọc Việt (hoặc phiên đã hết) — đăng nhập lại.',
+        statusCode: 401,
+      );
+    }
+    return _map.user(member);
+  }
 
   @override
   Future<void> trackReading(

@@ -27,7 +27,11 @@ class SourceExplainer extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline_rounded, size: 18, color: palette.textFaint),
+            Icon(
+              Icons.info_outline_rounded,
+              size: 18,
+              color: palette.textFaint,
+            ),
             const SizedBox(width: AppSpace.normal),
             Expanded(
               child: Text(

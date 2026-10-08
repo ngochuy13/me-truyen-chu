@@ -41,7 +41,6 @@ String stripDiacritics(String input) {
 ///
 /// Nhờ vậy `"Đấu La Đại Lục (Bản Dịch)"` và `"dau-la-dai-luc"` cùng quy về
 /// dạng so được với nhau — khớp không còn phụ thuộc cách mỗi site gõ dấu câu.
-String foldForMatch(String input) => stripDiacritics(input)
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-    .trim();
+String foldForMatch(String input) => stripDiacritics(
+  input,
+).toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();

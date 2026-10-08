@@ -8,6 +8,7 @@ import '../account/login_form.dart';
 import '../account/profile_header.dart';
 import '../account/reading_sync_row.dart';
 import '../account/stat_row.dart';
+import '../account/web_login_form.dart';
 import '../download/sections/section_shared.dart';
 
 /// Khối "Tài khoản" trong tab Cài đặt: đăng nhập, hoặc hồ sơ + nút đăng xuất.
@@ -33,18 +34,34 @@ class AccountSection extends StatelessWidget {
           _Profile(auth: auth)
         else ...[
           if (auth.sessionExpired) const _ExpiredNotice(),
-          LoginForm(
-            // Đổi nguồn là đổi tài khoản: dựng lại biểu mẫu để email điền sẵn
-            // và mật khẩu đang gõ dở không dính sang nguồn mới.
-            key: ValueKey(api.source.id),
-            auth: auth,
-            canRegister: api.can.register,
-            googleAuth: api.source.googleAuth,
-          ),
+          _loginForm(),
         ],
       ],
     ),
   );
+
+  /// Nguồn đăng nhập trên web (API bắt captcha) không có ô email/mật khẩu.
+  ///
+  /// Key theo nguồn: đổi nguồn là đổi tài khoản, dựng lại biểu mẫu để email
+  /// điền sẵn và mật khẩu đang gõ dở không dính sang nguồn mới.
+  Widget _loginForm() {
+    final source = api.source;
+    final webLogin = source.webLogin;
+    if (webLogin != null) {
+      return WebLoginForm(
+        key: ValueKey(source.id),
+        auth: auth,
+        config: webLogin,
+        sourceLabel: source.label,
+      );
+    }
+    return LoginForm(
+      key: ValueKey(source.id),
+      auth: auth,
+      canRegister: api.can.register,
+      googleAuth: source.googleAuth,
+    );
+  }
 }
 
 /// Phiên vừa hết hạn — nói thẳng lý do thay vì để biểu mẫu đăng nhập tự hiện

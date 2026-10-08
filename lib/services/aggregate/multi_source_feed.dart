@@ -78,8 +78,7 @@ class MultiSourceFeed {
   );
 
   /// Đã vét sạch mọi nguồn chưa.
-  bool get exhausted =>
-      _lanes.every((l) => !l.live && l.buffer.isEmpty);
+  bool get exhausted => _lanes.every((l) => !l.live && l.buffer.isEmpty);
 
   /// Bắt đầu lại từ đầu (kéo làm mới / đổi bộ lọc): xoá đệm, quên những truyện
   /// đã phát, và cho các nguồn từng lỗi một cơ hội nữa.
@@ -149,15 +148,17 @@ class MultiSourceFeed {
         if (lane.live && lane.buffer.isEmpty) lane,
     ];
     for (var i = 0; i < hungry.length; i += _kConcurrency) {
-      final wave = hungry.sublist(i, math.min(i + _kConcurrency, hungry.length));
+      final wave = hungry.sublist(
+        i,
+        math.min(i + _kConcurrency, hungry.length),
+      );
       await Future.wait([for (final lane in wave) _fetchLane(lane)]);
       if (_buffered >= batchSize) return; // đủ kín màn, để dành nguồn sau
     }
   }
 
   /// Tổng số truyện đang nằm trong đệm của mọi nguồn.
-  int get _buffered =>
-      _lanes.fold(0, (sum, lane) => sum + lane.buffer.length);
+  int get _buffered => _lanes.fold(0, (sum, lane) => sum + lane.buffer.length);
 
   /// Ghi nhận các truyện đã hiện sẵn trên màn (dựng lại từ cache đĩa) là "đã
   /// phát", để lượt gom kế tiếp không đổ lại đúng những truyện đó.

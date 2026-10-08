@@ -96,9 +96,7 @@ class SourceTile extends StatelessWidget {
                     ? 'Bật lại — lấy truyện từ nguồn này'
                     : 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm',
                 icon: Icon(
-                  hidden
-                      ? Icons.toggle_off_outlined
-                      : Icons.toggle_on_outlined,
+                  hidden ? Icons.toggle_off_outlined : Icons.toggle_on_outlined,
                   size: 22,
                 ),
                 color: palette.textFaint,

@@ -1,3 +1,5 @@
+import '../../source/novel_source.dart';
+
 /// Cấu hình & cách dựng URL của nguồn **Truyện Đọc Việt** (`truyendocviet.shop`).
 ///
 /// Đây là nguồn **hybrid**: phần danh sách / chương / tìm kiếm là JSON API
@@ -40,7 +42,20 @@ class TruyenDocVietSite {
       path.startsWith('http') ? path : '$baseUrl$path';
 }
 
+const String _kBaseUrl = 'https://truyendocviet.shop';
+
 /// `truyendocviet.shop` (Truyện Đọc Việt — sách nói + truyện chữ).
 const TruyenDocVietSite kTruyenDocVietSite = TruyenDocVietSite(
-  baseUrl: 'https://truyendocviet.shop',
+  baseUrl: _kBaseUrl,
+);
+
+/// API đăng nhập bắt reCaptcha -> đăng nhập trên trang web, lấy cookie phiên.
+/// Đăng ký / quên mật khẩu cũng nằm trong luồng đó, rời chúng là xong.
+const WebLoginConfig kTruyenDocVietWebLogin = WebLoginConfig(
+  loginUrl: '$_kBaseUrl/thanh-vien-dang-nhap.html',
+  authPaths: [
+    '/thanh-vien-dang-nhap.html',
+    '/dang-ky-thanh-vien.html',
+    '/quen-mat-khau.html',
+  ],
 );
