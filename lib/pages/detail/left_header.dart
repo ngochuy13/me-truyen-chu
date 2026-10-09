@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../models/story.dart';
 import '../../widgets/app_cover.dart';
 import '../../widgets/story_cover.dart';
+import '../../widgets/vip_badge.dart';
 
 /// Header dọc cho cột trái ở bố cục desktop.
 class LeftHeader extends StatelessWidget {
@@ -79,6 +80,10 @@ class LeftHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white70),
               ),
+              if (story.showVip) ...[
+                const SizedBox(height: 10),
+                const VipBadge(onCover: true),
+              ],
               if (story.statusName.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Container(

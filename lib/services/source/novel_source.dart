@@ -28,11 +28,21 @@ class GoogleAuthConfig {
 class WebLoginConfig {
   final String loginUrl;
 
+  /// Tên cookie phiên thật sự (vd `member_access_token`) — chỉ lấy cookie này
+  /// làm token, không kéo cả jar (`_ga`, `sid`...) vào header `Cookie`.
+  ///
+  /// Rỗng = nguồn không chỉ ra, giữ hành vi cũ: lấy mọi cookie không rỗng tên.
+  final String sessionCookieName;
+
   /// Đường dẫn còn thuộc luồng đăng nhập (đăng nhập, đăng ký, quên mật khẩu).
   /// WebView rời khỏi các trang này là coi như đăng nhập xong.
   final List<String> authPaths;
 
-  const WebLoginConfig({required this.loginUrl, required this.authPaths});
+  const WebLoginConfig({
+    required this.loginUrl,
+    required this.authPaths,
+    this.sessionCookieName = '',
+  });
 
   Uri get loginUri => Uri.parse(loginUrl);
 
@@ -43,7 +53,17 @@ class WebLoginConfig {
     if (uri == null || _bareHost(uri.host) != _bareHost(loginUri.host)) {
       return false;
     }
-    return !authPaths.contains(uri.path);
+    final path = _trimPath(uri.path);
+    return !authPaths.map(_trimPath).contains(path);
+  }
+
+  /// Bỏ dấu `/` cuối để `/dang-nhap.html/` vẫn khớp `/dang-nhap.html`.
+  static String _trimPath(String p) {
+    var s = p;
+    while (s.endsWith('/')) {
+      s = s.substring(0, s.length - 1);
+    }
+    return s;
   }
 
   static String _bareHost(String host) =>

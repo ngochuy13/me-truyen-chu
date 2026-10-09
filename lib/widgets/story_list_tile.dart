@@ -8,6 +8,7 @@ import 'glass_card.dart';
 import 'source_count_badge.dart';
 import 'source_tag.dart';
 import 'story_cover.dart';
+import 'vip_badge.dart';
 
 /// Thẻ hiển thị một truyện trong danh sách.
 ///
@@ -104,14 +105,25 @@ class StoryListTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  story.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        story.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                    if (story.showVip) ...[
+                      const SizedBox(width: 6),
+                      const VipBadge(),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -215,7 +227,17 @@ class StoryPosterCard extends StatelessWidget {
                   bottom: 8,
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: SourceTag(sourceId: story.sourceId, onCover: true),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (story.showVip) ...[
+                          const VipBadge(onCover: true),
+                          const SizedBox(height: 6),
+                        ],
+                        SourceTag(sourceId: story.sourceId, onCover: true),
+                      ],
+                    ),
                   ),
                 ),
               ],

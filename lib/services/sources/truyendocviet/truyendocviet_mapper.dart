@@ -32,6 +32,7 @@ class TruyenDocVietMapper extends SourceMapper {
     chapterCount: Json.integer(json['latest']),
     viewCount: Json.integer(json['views']),
     bookmarkCount: Json.integer(json['follows']),
+    isVip: Json.flag(json['isVip']),
     poster: Poster(url: _abs(json['cover'])),
     genres: (json['genres'] as List?)?.map(Json.text).toList() ?? const [],
   );

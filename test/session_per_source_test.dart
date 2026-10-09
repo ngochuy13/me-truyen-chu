@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:metruyen_moi/services/api_types.dart';
 import 'package:metruyen_moi/services/sources/metruyencv/metruyencv_backend.dart';
 import 'package:metruyen_moi/services/sources/metruyenchu/metruyenchu_backend.dart';
+import 'package:metruyen_moi/services/sources/truyendocviet/truyendocviet_backend.dart';
 import 'package:metruyen_moi/services/prefs.dart';
 
 /// Mỗi nguồn là một tài khoản khác nhau. Trước đây chúng dùng chung một chỗ
@@ -42,4 +43,19 @@ void main() {
   test('chưa đăng nhập -> null', () {
     expect(prefs.session(kMetruyenChuSource), isNull);
   });
+
+  test(
+    'cookie phiên nguồn web login không nằm trong SharedPreferences',
+    () async {
+      await prefs.saveSession(
+        kTruyenDocVietSource,
+        const Session(token: 'cookie', refreshToken: '', userId: 'uid'),
+      );
+      // Token (cookie) đi secure storage, không rơi vào prefs plaintext.
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getString('auth_token_truyendocviet'), isNull);
+      expect(sp.getString('auth_refresh_token_truyendocviet'), '');
+      expect(sp.getString('auth_user_id_truyendocviet'), 'uid');
+    },
+  );
 }

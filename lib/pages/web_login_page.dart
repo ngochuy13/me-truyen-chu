@@ -21,10 +21,19 @@ Future<String?> signInOnWeb(BuildContext context, WebLoginConfig config) {
 }
 
 /// Ghép cookie thành giá trị header `Cookie` (`a=1; b=2`).
-String cookieHeader(Iterable<WebViewCookie> cookies) => cookies
-    .where((c) => c.name.isNotEmpty)
-    .map((c) => '${c.name}=${c.value}')
-    .join('; ');
+///
+/// [sessionCookieName] khác rỗng thì chỉ lấy đúng cookie phiên — tránh kéo cả
+/// cookie phân tích (`_ga`...) rồi lưu ở dạng phiên.
+String cookieHeader(
+  Iterable<WebViewCookie> cookies, {
+  String? sessionCookieName,
+}) {
+  final want = sessionCookieName ?? '';
+  return cookies
+      .where((c) => c.name.isNotEmpty && (want.isEmpty || c.name == want))
+      .map((c) => '${c.name}=${c.value}')
+      .join('; ');
+}
 
 class _WebLoginPage extends StatefulWidget {
   final WebLoginConfig config;
@@ -37,7 +46,7 @@ class _WebLoginPage extends StatefulWidget {
 class _WebLoginPageState extends State<_WebLoginPage> {
   /// Cookie do request đăng nhập đặt có thể tới kho native chậm hơn lúc
   /// trang chuyển hướng một nhịp — thử lại vài lần trước khi kết luận "chưa có".
-  static const _cookieRetries = 3;
+  static const _cookieRetries = 6;
   static const _cookieRetryDelay = Duration(milliseconds: 500);
 
   late final WebViewController _controller;
@@ -59,6 +68,17 @@ class _WebLoginPageState extends State<_WebLoginPage> {
           },
           onPageFinished: (_) {
             if (mounted) setState(() => _loading = false);
+          },
+          // Chặn lệnh điều hướng `javascript:`/`data:` — trang đăng nhập không
+          // cần chạy main-frame qua chúng, mà đó là đường đưa code lạ vào WebView.
+          onNavigationRequest: (nav) {
+            final scheme = Uri.tryParse(nav.url)?.scheme.toLowerCase() ?? '';
+            if (scheme == 'javascript' ||
+                scheme == 'data' ||
+                scheme == 'about') {
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
           },
         ),
       )
@@ -87,7 +107,10 @@ class _WebLoginPageState extends State<_WebLoginPage> {
   Future<String> _readCookieHeader() async {
     for (var i = 0; i < _cookieRetries; i++) {
       final cookies = await _cookies.getCookies(domain: widget.config.loginUri);
-      final header = cookieHeader(cookies);
+      final header = cookieHeader(
+        cookies,
+        sessionCookieName: widget.config.sessionCookieName,
+      );
       if (header.isNotEmpty) return header;
       await Future<void>.delayed(_cookieRetryDelay);
     }

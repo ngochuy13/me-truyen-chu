@@ -148,6 +148,8 @@ class TruyenDocVietParser {
       'latest': Json.integer(b['ChapterCount']),
       'views': Json.integer(b['TotalViews']),
       'follows': Json.integer(b['TotalFollows']),
+      // Cả filter API lẫn `CurrentBook` (SSR) đều mang `IsVip` cấp truyện.
+      'isVip': Json.flag(b['IsVip']),
       'cover': Json.text(b['Thumbnail']),
       'newChapAt': Json.date(b['ModifiedDate']),
       'genres': const <String>[],

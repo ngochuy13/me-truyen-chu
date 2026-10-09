@@ -52,4 +52,54 @@ void main() {
     );
     expect(find.byType(Hero), findsNothing);
   });
+
+  testWidgets('shows VIP badge only for VIP truyendocviet story', (
+    tester,
+  ) async {
+    const vip = Story(
+      id: 'vip',
+      name: 'VIP Story',
+      slug: 'vip',
+      synopsis: '',
+      author: 'A',
+      statusName: 'Đang cập nhật',
+      latestIndex: 1,
+      poster: Poster(url: 'https://example.com/a.jpg'),
+      sourceId: 'truyendocviet',
+      isVip: true,
+    );
+    const notVip = Story(
+      id: 'notvip',
+      name: 'Not VIP',
+      slug: 'notvip',
+      synopsis: '',
+      author: 'A',
+      statusName: 'Đang cập nhật',
+      latestIndex: 1,
+      poster: Poster(url: 'https://example.com/a.jpg'),
+      sourceId: 'truyendocviet',
+      isVip: false,
+    );
+    const otherSource = Story(
+      id: 'other',
+      name: 'Other',
+      slug: 'other',
+      synopsis: '',
+      author: 'A',
+      statusName: 'Đang cập nhật',
+      latestIndex: 1,
+      poster: Poster(url: 'https://example.com/a.jpg'),
+      sourceId: 'metruyenchu',
+      isVip: true,
+    );
+
+    await tester.pumpWidget(_wrap(vip, useHero: false));
+    expect(find.text('VIP'), findsOneWidget);
+
+    await tester.pumpWidget(_wrap(notVip, useHero: false));
+    expect(find.text('VIP'), findsNothing);
+
+    await tester.pumpWidget(_wrap(otherSource, useHero: false));
+    expect(find.text('VIP'), findsNothing);
+  });
 }

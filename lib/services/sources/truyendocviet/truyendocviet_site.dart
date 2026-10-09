@@ -53,6 +53,8 @@ const TruyenDocVietSite kTruyenDocVietSite = TruyenDocVietSite(
 /// Đăng ký / quên mật khẩu cũng nằm trong luồng đó, rời chúng là xong.
 const WebLoginConfig kTruyenDocVietWebLogin = WebLoginConfig(
   loginUrl: '$_kBaseUrl/thanh-vien-dang-nhap.html',
+  // Phiên đăng nhập nằm ở cookie này — không lấy cả jar (xem account parser).
+  sessionCookieName: 'member_access_token',
   authPaths: [
     '/thanh-vien-dang-nhap.html',
     '/dang-ky-thanh-vien.html',

@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
@@ -17,9 +18,16 @@ import 'sync/sync_store.dart';
 
 /// Lưu/đọc tuỳ chọn người dùng (bộ lọc, cỡ chữ, phiên) qua [SharedPreferences].
 class Prefs {
-  Prefs._(this._sp);
+  Prefs._(this._sp, this._secure, this._secureTokens);
 
   final SharedPreferences _sp;
+
+  /// Kho bí mật cho cookie phiên của nguồn đăng nhập trên web — không để
+  /// plaintext trong SharedPreferences (xem [saveSession]).
+  final FlutterSecureStorage _secure;
+
+  /// Bộ nhớ đệm cookie phiên vừa đọc từ [_secure] — giữ [session] đồng bộ.
+  final Map<String, String> _secureTokens;
 
   static const _kStatus = 'filter_status';
   static const _kSex = 'filter_sex';
@@ -47,10 +55,52 @@ class Prefs {
   static const _kLocalReadings = 'local_readings';
   static const _kLegacyReadingsPrefix = 'local_readings_';
 
+  /// Chạy trong `flutter test`: không có Keychain/Keystore thật, mà gọi vào là
+  /// method channel không bao giờ trả -> treo test. Bỏ qua kho bí mật.
+  static bool get _testEnv => Platform.environment['FLUTTER_TEST'] == 'true';
+
+  static Future<String?> _secureRead(
+    FlutterSecureStorage secure,
+    String key,
+  ) async {
+    if (_testEnv) return null;
+    try {
+      return await secure.read(key: key);
+    } catch (e) {
+      debugPrint('Không đọc được cookie phiên: $e');
+      return null;
+    }
+  }
+
+  static Future<bool> _secureRun(
+    FlutterSecureStorage secure,
+    Future<void> Function() op,
+  ) async {
+    if (_testEnv) return false;
+    try {
+      await op();
+      return true;
+    } catch (e) {
+      debugPrint('Không dùng được secure storage: $e');
+      return false;
+    }
+  }
+
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
     await _migrateLocalReadings(sp);
-    return Prefs._(sp);
+    const secure = FlutterSecureStorage(
+      mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+    );
+    final tokens = <String, String>{};
+    // Chỉ nguồn có đăng nhập web mới cần kho bí mật; đọc vào bộ nhớ để
+    // [session] đọc đồng bộ. Lỗi nền tảng (chưa có Keychain/Keystore) thì bỏ.
+    for (final s in SourceRegistry.all) {
+      if (s.webLogin == null) continue;
+      final v = await _secureRead(secure, _secureKey(s));
+      if (v != null && v.isNotEmpty) tokens[s.id] = v;
+    }
+    return Prefs._(sp, secure, tokens);
   }
 
   /// Di chuyển một lần kho "Đang đọc" cũ (tách theo từng nguồn
@@ -397,8 +447,21 @@ class Prefs {
 
   String _key(String base, NovelSource s) => '${base}_${s.id}';
 
+  static String _secureKey(NovelSource s) => 'web_session_${s.id}';
+
+  /// Token phiên của [b]: nguồn đăng nhập web thì lấy kho bí mật, không thì
+  /// lấy SharedPreferences. Vẫn đọc lại prefs làm chỗ dựa cho phiên cũ (bản
+  /// trước khi khoá token nằm secure) — ghi mới thì luôn đi secure.
+  String? _token(NovelSource b) {
+    if (b.webLogin != null) {
+      final secure = _secureTokens[b.id];
+      if (secure != null) return secure;
+    }
+    return _sp.getString(_key(_kToken, b));
+  }
+
   Session? session(NovelSource b) {
-    final token = _sp.getString(_key(_kToken, b));
+    final token = _token(b);
     final refresh = _sp.getString(_key(_kRefreshToken, b));
     final uid = _sp.getString(_key(_kUserId, b));
     if (token == null || refresh == null || uid == null) return null;
@@ -406,12 +469,27 @@ class Prefs {
   }
 
   Future<void> saveSession(NovelSource b, Session s) async {
-    await _sp.setString(_key(_kToken, b), s.token);
     await _sp.setString(_key(_kRefreshToken, b), s.refreshToken);
     await _sp.setString(_key(_kUserId, b), s.userId);
+    if (b.webLogin == null) {
+      await _sp.setString(_key(_kToken, b), s.token);
+      return;
+    }
+    // Cookie phiên là bí mật đăng nhập — đưa sang secure storage. Không lùi
+    // về plaintext khi lỗi: mất phiên chỉ phải đăng nhập lại, hơn lộ cookie.
+    if (await _secureRun(
+      _secure,
+      () => _secure.write(key: _secureKey(b), value: s.token),
+    )) {
+      _secureTokens[b.id] = s.token;
+    }
   }
 
   Future<void> clearSession(NovelSource b) async {
+    if (b.webLogin != null) {
+      _secureTokens.remove(b.id);
+      await _secureRun(_secure, () => _secure.delete(key: _secureKey(b)));
+    }
     await _sp.remove(_key(_kToken, b));
     await _sp.remove(_key(_kRefreshToken, b));
     await _sp.remove(_key(_kUserId, b));

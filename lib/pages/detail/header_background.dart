@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/app_cover.dart';
 import '../../widgets/story_cover.dart';
+import '../../widgets/vip_badge.dart';
 import '../../models/story.dart';
 
 /// Nền header: bìa phóng to + làm mờ + lớp phủ gradient, cùng bìa nhỏ nổi lên.
@@ -89,25 +90,33 @@ class HeaderBackground extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (story.statusName.isNotEmpty) ...[
+                    if (story.showVip || story.statusName.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          story.statusName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (story.showVip) const VipBadge(onCover: true),
+                          if (story.statusName.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                story.statusName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],

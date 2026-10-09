@@ -73,6 +73,38 @@ void main() {
       expect(story.newChapAt, isNotNull);
     });
 
+    test('booksFromResults giữ cờ VIP của truyện', () {
+      final books = parser.booksFromResults([
+        {
+          '_id': '4740',
+          'SeoUrl': 'vip-truyen',
+          'ContentTitle': 'Truyện VIP',
+          'IsVip': true,
+        },
+        {
+          '_id': '4741',
+          'SeoUrl': 'thuong-truyen',
+          'ContentTitle': 'Truyện thường',
+          'IsVip': false,
+        },
+      ]);
+      final stories = books.map(map.story).toList();
+      expect(stories[0].isVip, isTrue);
+      expect(stories[1].isVip, isFalse);
+    });
+
+    test('detailBook giữ cờ VIP từ CurrentBook', () {
+      final initial = {
+        'CurrentBook': {
+          '_id': '4740',
+          'SeoUrl': 'vip-truyen',
+          'ContentTitle': 'Truyện VIP',
+          'IsVip': true,
+        },
+      };
+      expect(map.story(parser.detailBook(initial)).isVip, isTrue);
+    });
+
     test('detailBook lấy thống kê + thể loại từ PageData/Categories', () {
       final initial = {
         'CurrentBook': {

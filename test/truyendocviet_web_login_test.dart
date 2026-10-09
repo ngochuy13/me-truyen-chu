@@ -130,6 +130,19 @@ void main() {
     test('sang host khác (Google, Facebook…) -> chưa xong', () {
       expect(config.isDone('https://accounts.google.com/o/oauth2'), isFalse);
     });
+
+    test('bỏ dấu / cuối và query khi so đường dẫn', () {
+      expect(
+        config.isDone('https://truyendocviet.shop/thanh-vien-dang-nhap.html/'),
+        isFalse,
+      );
+      expect(
+        config.isDone(
+          'https://truyendocviet.shop/thanh-vien-dang-nhap.html?x=1',
+        ),
+        isFalse,
+      );
+    });
   });
 
   test('cookieHeader ghép name=value, bỏ cookie không tên', () {
@@ -139,5 +152,20 @@ void main() {
       WebViewCookie(name: '_ga', value: 'GA1.1', domain: '.truyendocviet.shop'),
     ];
     expect(cookieHeader(cookies), cookie);
+  });
+
+  test('cookieHeader chỉ lấy cookie phiên khi có sessionCookieName', () {
+    const cookies = [
+      WebViewCookie(
+        name: 'member_access_token',
+        value: 'abc',
+        domain: '.truyendocviet.shop',
+      ),
+      WebViewCookie(name: '_ga', value: 'GA1.1', domain: '.truyendocviet.shop'),
+    ];
+    expect(
+      cookieHeader(cookies, sessionCookieName: 'member_access_token'),
+      'member_access_token=abc',
+    );
   });
 }

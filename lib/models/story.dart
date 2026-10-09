@@ -29,6 +29,13 @@ class Story {
   final int bookmarkCount;
   final List<String> genres;
 
+  /// Nguồn truyendocviet đánh dấu truyện VIP — hiện nhãn "VIP" trên thẻ và
+  /// trang chi tiết. Mặc định `false` vì đa số nguồn không có khái niệm này.
+  ///
+  /// Chỉ hiện nhãn khi bản truyện thật sự đến từ nguồn VIP (xem [showVip]),
+  /// không dựng cờ riêng cho từng nguồn ở UI.
+  final bool isVip;
+
   /// Nguồn mà **bản truyện này** đến từ. Rỗng = bản của nguồn đang chọn (đường
   /// một-nguồn cũ: màn hình đã biết nguồn nên không cần ghi lại).
   ///
@@ -64,6 +71,7 @@ class Story {
     this.reviewScore = 0,
     this.bookmarkCount = 0,
     this.genres = const [],
+    this.isVip = false,
     this.sourceId = '',
     this.mirrors = const [],
   });
@@ -105,6 +113,9 @@ class Story {
     reviewScore: reviewScore == 0 ? other.reviewScore : reviewScore,
     bookmarkCount: bookmarkCount == 0 ? other.bookmarkCount : bookmarkCount,
     genres: genres.isEmpty ? other.genres : genres,
+    // VIP quan trọng hơn "trống": một bên đánh dấu VIP thì giữ, đừng để bản
+    // danh sách thiếu dữ liệu làm rơi nhãn khi gộp/chi tiết.
+    isVip: isVip || other.isVip,
     // Nguồn gốc cũng chỉ **vá chỗ trống**, đúng như mọi trường khác.
     //
     // Dữ liệu chi tiết tải từ backend không mang nguồn gốc (mapper không biết
@@ -146,9 +157,13 @@ class Story {
     reviewScore: reviewScore,
     bookmarkCount: bookmarkCount,
     genres: genres,
+    isVip: isVip,
     sourceId: sourceId,
     mirrors: mirrors,
   );
+
+  /// Có nên dán nhãn VIP không — chỉ nguồn truyendocviet đánh dấu loại này.
+  bool get showVip => isVip && sourceId == 'truyendocviet';
 
   // ----- Lưu gọn cho lịch sử đọc local (chỉ giữ trường cần render/mở lại) -----
 
