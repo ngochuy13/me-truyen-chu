@@ -8,15 +8,18 @@ import 'source/novel_source.dart';
 /// Nơi giữ mật khẩu đăng nhập theo từng nguồn, để phiên chết thì app tự đăng
 /// nhập lại thay vì bắt người dùng gõ lại.
 ///
-/// Chỉ bật trên **macOS**: iOS/Android đã có Keychain/Autofill của hệ điều hành
-/// hỏi "lưu mật khẩu?" (xem `TextInput.finishAutofillContext` trong
-/// `LoginForm`). Engine Flutter macOS thì không xử lý lệnh đó và cũng không
-/// hiện gợi ý mật khẩu, nên trên Mac hệ điều hành không bao giờ giữ hộ được.
+/// Chỉ bật trên **desktop**: iOS/Android đã có Keychain/Autofill của hệ điều
+/// hành hỏi "lưu mật khẩu?" (xem `TextInput.finishAutofillContext` trong
+/// `LoginForm`). Engine Flutter desktop thì không xử lý lệnh đó và cũng không
+/// hiện gợi ý mật khẩu, nên trên máy để bàn hệ điều hành không bao giờ giữ hộ
+/// được — thiếu vault ở đây là phiên chết xong không tự đăng nhập lại nổi.
 abstract interface class CredentialVault {
-  /// Bản đúng cho nền tảng đang chạy: macOS dùng Keychain, còn lại thì không
-  /// lưu gì.
+  /// Bản đúng cho nền tảng đang chạy: desktop dùng kho bí mật của hệ điều
+  /// hành, di động thì để hệ điều hành tự lo nên không lưu gì.
   factory CredentialVault.forPlatform() =>
-      !kIsWeb && Platform.isMacOS ? KeychainVault() : const NoCredentialVault();
+      !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)
+      ? KeychainVault()
+      : const NoCredentialVault();
 
   Future<String?> password(NovelSource source);
   Future<void> savePassword(NovelSource source, String password);
@@ -36,7 +39,9 @@ class NoCredentialVault implements CredentialVault {
   Future<void> forget(NovelSource source) async {}
 }
 
-/// Mật khẩu nằm trong Keychain đăng nhập của macOS.
+/// Mật khẩu nằm trong kho bí mật của hệ điều hành: Keychain đăng nhập trên
+/// macOS, Credential Manager trên Windows, libsecret trên Linux. (Tên lớp giữ
+/// nguyên từ hồi chỉ chạy trên Mac.)
 ///
 /// Dùng keychain kiểu cũ (`usesDataProtectionKeychain: false`): bản Mac đang
 /// ký ad-hoc, không có team nên không khai được `keychain-access-groups` mà
