@@ -37,6 +37,10 @@ class DetailView extends StatelessWidget {
   final void Function(String chapterId) onOpenReader;
   final void Function(Chapter chapter) onOpenChapter;
 
+  /// Bấm "Tải chương về" — do [DetailPage] cung cấp (mở sheet chọn số). `null`
+  /// khi truyện chưa có chương nào.
+  final VoidCallback? onDownload;
+
   const DetailView({
     super.key,
     required this.scrollController,
@@ -54,6 +58,7 @@ class DetailView extends StatelessWidget {
     required this.onRetryChapters,
     required this.onOpenReader,
     required this.onOpenChapter,
+    this.onDownload,
   });
 
   @override
@@ -194,7 +199,7 @@ class DetailView extends StatelessWidget {
   Widget _chapterHeader(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 20, 12, 8),
       child: Row(
         children: [
           Text(
@@ -218,6 +223,13 @@ class DetailView extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+            ),
+          const Spacer(),
+          if (onDownload != null)
+            TextButton.icon(
+              onPressed: onDownload,
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Tải chương về'),
             ),
         ],
       ),

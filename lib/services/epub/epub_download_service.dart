@@ -69,12 +69,32 @@ class EpubDownloadService {
   void resume(DownloadedBook book) =>
       _enqueue(EpubJob(book: book.toStory(), sourceId: book.source));
 
-  void _enqueue(EpubJob job) {
-    if (job.book.id.isEmpty) return;
-    if (!_queued.add(job.key)) return; // đã có trong hàng đợi/đang chạy
+  /// Tải thủ công "N chương từ chương đang đọc" — hành động tường minh của
+  /// người dùng, nên **không** kẹt "chờ WiFi": đường tự tải mới chỉ chạy qua
+  /// WiFi (không tốn 4G), còn gang tay bấm tải là người dùng đã biết mình đang
+  /// ở đâu. Trả `false` nếu truyện này đã trong hàng đợi/đang tải (không xếp lại).
+  bool downloadChapters({
+    required String sourceId,
+    required Story book,
+    required int fromIndex,
+    required int count,
+  }) => _enqueue(
+    EpubJob(
+      book: book,
+      sourceId: sourceId,
+      fromIndex: fromIndex,
+      count: count,
+      wifiRequired: false,
+    ),
+  );
+
+  bool _enqueue(EpubJob job) {
+    if (job.book.id.isEmpty) return false;
+    if (!_queued.add(job.key)) return false; // đã có trong hàng đợi/đang chạy
     _queue.add(job);
     _syncPending();
     _process();
+    return true;
   }
 
   /// Facade để tải truyện của một nguồn: dùng chung bản đang chọn nếu trùng,
@@ -149,7 +169,11 @@ class EpubDownloadService {
     final gen = _gen;
     try {
       while (_queue.isNotEmpty && gen == _gen) {
-        if (!_wifi.hasWifi) {
+        // Chỉ đường tự tải ([wifiRequired]) phải chờ WiFi. Lượt tải thủ công
+        // ("Tải N chương") không kẹt — người dùng tường minh yêu cầu, tải qua
+        // mạng di động là chuyện họ đã chấp nhận.
+        final next = _queue.first;
+        if (next.wifiRequired && !_wifi.hasWifi) {
           _emitWaiting(); // giữ nguyên hàng đợi; listener WiFi sẽ gọi lại
           return;
         }
@@ -185,14 +209,16 @@ class EpubDownloadService {
   }
 
   Future<EpubBookResult> _download(EpubJob job, int gen) async {
-    if (!_wifi.hasWifi) return EpubBookResult.pausedNoWifi;
+    if (job.wifiRequired && !_wifi.hasWifi) return EpubBookResult.pausedNoWifi;
     final api = _apiFor(job.sourceId);
     try {
       return await EpubBookDownloader(
         api: api,
         dir: Directory(_prefs!.epubSettings.path),
         isCancelled: () => gen != _gen,
-        hasWifi: () => _wifi.hasWifi,
+        // Lượt tải thủ công không bị dừng vì mất WiFi — để downloader cứ tải
+        // tới khi API thực sự báo lỗi (người dùng sẽ thấy error và "Tải tiếp").
+        hasWifi: () => job.wifiRequired ? _wifi.hasWifi : true,
         onStatus: (s) => status.value = s,
       ).run(job);
     } finally {

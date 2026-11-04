@@ -12,6 +12,7 @@ import '../services/epub/epub_store.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
+import 'download/download_chapter_sheet.dart';
 import 'reader/reader_content_service.dart';
 import 'reader/reader_epub_loader.dart';
 import 'reader/reader_key_handler.dart';
@@ -310,6 +311,45 @@ class _ReaderPageState extends State<ReaderPage> {
     HapticFeedback.lightImpact();
   }
 
+  /// Mở sheet chọn số chương rồi đẩy lượt tải thủ công vào hàng đợi.
+  ///
+  /// Anchor = chương **đang đọc** (chương hiển thị trong pane), nên "Tải 50
+  /// chương" khi đang ở chương 50 sẽ tải 50..99. Phải `_loadNav()` trước để có
+  /// danh sách chương đầy đủ (nguồn có select-list) — không thì chỉ là số chương
+  /// seed ít ỏi, chương mới bị cắt mất.
+  Future<void> _openDownload() async {
+    await _loadNav();
+    if (!mounted) return;
+    final anchor =
+        _content?.index ?? (_navIndex >= 0 ? _nav[_navIndex].number : 1);
+    final lastIndex = _nav.isEmpty
+        ? widget.book.chapterCount
+        : _nav.last.number;
+    final count = await showDownloadChapterSheet(
+      context,
+      anchor: anchor,
+      lastIndex: lastIndex,
+      bookName: widget.book.name,
+    );
+    if (count == null || !mounted) return;
+    final queued = EpubDownloadService.instance.downloadChapters(
+      sourceId: widget.api.source.id,
+      book: widget.book,
+      fromIndex: anchor,
+      count: count,
+    );
+    _snack(
+      queued
+          ? 'Đã cho $count chương (từ chương $anchor) vào hàng đợi tải.'
+          : 'Truyện này đang được tải rồi.',
+    );
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   void _goTo(String? id) {
     if (id == null) return;
     _pageTurnFeedback(); // lật trang có xác nhận vật lý
@@ -387,6 +427,7 @@ class _ReaderPageState extends State<ReaderPage> {
       currentSettings: () => _settings,
       onLiveSettingsChange: _liveSettingsChanged,
       onSettingsCommitted: _settingsCommitted,
+      onDownload: _openDownload,
     );
   }
 }

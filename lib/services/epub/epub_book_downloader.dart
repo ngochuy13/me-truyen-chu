@@ -67,6 +67,15 @@ class EpubBookDownloader {
       onStatus(null);
       return EpubBookResult.done;
     }
+
+    // Lượt tải theo cửa sổ ("N chương từ chương đang đọc") bỏ qua truyện đã đủ
+    // dải: file đã lưu nhưng chương trong dải đều đã tải -> không ghi lại, báo
+    // rảnh để queue đi tiếp.
+    if (job.fromIndex != null &&
+        manifest.pendingWithin(job.fromIndex, job.count).isEmpty) {
+      onStatus(null);
+      return EpubBookResult.done;
+    }
     return _downloadPending(job, file, manifest);
   }
 
@@ -84,7 +93,12 @@ class EpubBookDownloader {
         await EpubChapterFetcher.fetchCover(manifest.coverUrl);
 
     while (!isCancelled()) {
-      final batch = manifest.pending.take(batchSize).toList();
+      // Lượt tải theo cửa sổ lấy đúng dải [from, from+count); đường cũ
+      // (from == null) lấy toàn bộ sổ như trước.
+      final remaining = job.fromIndex == null
+          ? manifest.pending
+          : manifest.pendingWithin(job.fromIndex, job.count);
+      final batch = remaining.take(batchSize).toList();
       if (batch.isEmpty) break;
       _emit(job, EpubPhase.downloading, manifest);
       final wall = await _fetcher.downloadBatch(batch, bodies);
@@ -107,5 +121,14 @@ class EpubBookDownloader {
   }
 
   void _emit(EpubJob job, EpubPhase phase, EpubManifest m, {String? message}) =>
-      onStatus(EpubJobStatus.of(job.book, phase, m: m, message: message));
+      onStatus(
+        EpubJobStatus.of(
+          job.book,
+          phase,
+          m: m,
+          from: job.fromIndex,
+          count: job.count,
+          message: message,
+        ),
+      );
 }

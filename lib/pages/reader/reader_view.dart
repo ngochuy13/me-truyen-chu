@@ -47,6 +47,9 @@ class ReaderView extends StatelessWidget {
   final void Function(String?) onGoTo;
   final VoidCallback onRetry;
 
+  /// Bấm "Tải chương về" — do [_ReaderPageState] cung cấp (mở sheet chọn số).
+  final VoidCallback? onDownload;
+
   const ReaderView({
     super.key,
     required this.book,
@@ -73,6 +76,7 @@ class ReaderView extends StatelessWidget {
     required this.onKey,
     required this.onGoTo,
     required this.onRetry,
+    this.onDownload,
   });
 
   /// Nhãn chương trên thanh tiêu đề: "Chương N · Tên". Nếu tên đã tự mang sẵn
@@ -200,6 +204,12 @@ class ReaderView extends StatelessWidget {
           ],
         ),
         actions: [
+          if (onDownload != null)
+            IconButton(
+              tooltip: 'Tải chương về',
+              onPressed: onDownload,
+              icon: const Icon(Icons.download_outlined),
+            ),
           IconButton(
             tooltip: 'Cài đặt hiển thị',
             onPressed: () => openSettings(context),

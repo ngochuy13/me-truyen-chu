@@ -24,17 +24,25 @@ class EpubJobStatus {
     this.message,
   });
 
-  /// Trạng thái của [book], lấy số chương đã tải/tổng từ sổ [m] nếu có.
+  /// Trạng thái của [book], lấy số chương đã tải/tổng từ sổ [m] nếu có. Khi tải
+  /// theo cửa sổ ([from]/[count] khác null) thì tính đúng trong dải đó — không
+  /// phải toàn bộ sổ.
   factory EpubJobStatus.of(
     Story book,
     EpubPhase phase, {
     EpubManifest? m,
+    int? from,
+    int? count,
     String? message,
   }) => EpubJobStatus(
     bookId: book.id,
     title: book.name,
-    done: m?.doneCount ?? 0,
-    total: m?.totalCount ?? 0,
+    done: m == null
+        ? 0
+        : (from == null ? m.doneCount : m.doneWithin(from, count)),
+    total: m == null
+        ? 0
+        : (from == null ? m.totalCount : m.totalWithin(from, count)),
     phase: phase,
     message: message,
   );
@@ -49,10 +57,25 @@ class EpubPendingJob {
 
 /// Một truyện chờ tải trong hàng đợi, kèm nguồn thuộc về — để tải được bất kể
 /// nguồn nào đang được chọn trên app.
+///
+/// [fromIndex]/[count] giới hạn lượt tải vào một dải chương (vd "50 chương từ
+/// chương đang đọc") — `null` = toàn bộ sổ. [wifiRequired] phân biệt đường tự
+/// tải (chỉ chạy qua WiFi) với lượt tải thủ công của người dùng (không kẹt chờ
+/// WiFi khi đang di động).
 class EpubJob {
   final Story book;
   final String sourceId;
-  const EpubJob({required this.book, required this.sourceId});
+  final int? fromIndex;
+  final int? count;
+  final bool wifiRequired;
+
+  const EpubJob({
+    required this.book,
+    required this.sourceId,
+    this.fromIndex,
+    this.count,
+    this.wifiRequired = true,
+  });
 
   /// Khoá chống trùng trong hàng đợi: cùng id ở hai nguồn là hai truyện khác.
   String get key => '$sourceId:${book.id}';

@@ -4,12 +4,14 @@ import '../models/chapter.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
 import '../services/aggregate/source_api_pool.dart';
+import '../services/epub/epub_download_service.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../widgets/paginated_list_controller.dart';
 import '../widgets/related_stories.dart';
 import 'detail/detail_view.dart';
 import 'detail/mirror_source_bar.dart';
+import 'download/download_chapter_sheet.dart';
 import 'reader_page.dart';
 import 'related_list_page.dart';
 
@@ -240,6 +242,34 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Mở sheet chọn số chương rồi đẩy lượt tải thủ công vào hàng đợi. Anchor ưu
+  /// tiên chương đang đọc dở (nếu có), không thì chương đầu tiên.
+  Future<void> _openDownload() async {
+    if (_chapters.isEmpty) return;
+    final anchor = _progress?.chapterIndex ?? _chapters.first.index;
+    final count = await showDownloadChapterSheet(
+      context,
+      anchor: anchor,
+      lastIndex: _story.chapterCount,
+      bookName: _story.name,
+    );
+    if (count == null || !mounted) return;
+    final sourceId = _story.sourceId.isEmpty
+        ? widget.api.source.id
+        : _story.sourceId;
+    final queued = EpubDownloadService.instance.downloadChapters(
+      sourceId: sourceId,
+      book: _story,
+      fromIndex: anchor,
+      count: count,
+    );
+    _snack(
+      queued
+          ? 'Đã cho $count chương (từ chương $anchor) vào hàng đợi tải.'
+          : 'Truyện này đang được tải rồi.',
+    );
+  }
+
   void _snack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
@@ -271,6 +301,7 @@ class _DetailPageState extends State<DetailPage> {
       onRetryChapters: _loadMoreChapters,
       onOpenReader: _openReader,
       onOpenChapter: _openChapterOrBlock,
+      onDownload: _chapters.isEmpty ? null : _openDownload,
     );
   }
 }

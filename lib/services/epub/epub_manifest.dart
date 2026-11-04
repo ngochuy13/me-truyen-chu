@@ -73,6 +73,28 @@ class EpubManifest {
 
   bool get hasPending => chapters.any((c) => c.pending);
 
+  /// Các chương có index nằm trong cửa sổ `[from, from+count)`. `count == null`
+  /// = tới hết. Dùng cho lượt tải "N chương từ chương đang đọc" — chỉ quan tâm
+  /// một dải, không phải toàn bộ sổ.
+  List<EpubChapterEntry> _inRange(int? from, int? count) {
+    if (from == null) return chapters;
+    final end = count == null ? null : from + count;
+    return chapters
+        .where((c) => c.index >= from && (end == null || c.index < end))
+        .toList();
+  }
+
+  /// Chương còn phải tải (chưa có nội dung & không khoá) **trong cửa sổ**.
+  List<EpubChapterEntry> pendingWithin(int? from, int? count) =>
+      _inRange(from, count).where((c) => c.pending).toList();
+
+  /// Tổng chương **trong cửa sổ** (kể cả đã tải & khoá) — mẫu số của tiến độ.
+  int totalWithin(int? from, int? count) => _inRange(from, count).length;
+
+  /// Chương đã tải **trong cửa sổ** — tử số của tiến độ.
+  int doneWithin(int? from, int? count) =>
+      _inRange(from, count).where((c) => c.downloaded).length;
+
   /// Gộp danh sách chương mới lấy từ API vào sổ: thêm chương chưa có, cập nhật
   /// tên; giữ nguyên cờ đã-tải của chương cũ. Trả về chính nó cho tiện nối chuỗi.
   EpubManifest mergeChapters(List<Chapter> fresh) {
