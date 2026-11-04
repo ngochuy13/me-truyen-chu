@@ -403,11 +403,14 @@ class Prefs {
 
   EpubSettings get epubSettings => EpubSettings(
     enabled: _sp.getBool(_kEpubEnabled) ?? EpubSettings.defaultEnabled,
-    // Chỉ macOS mới cho chọn thư mục tuỳ ý; iOS luôn dùng thư mục sandbox hiện
-    // tại của app (bỏ qua path đã lưu — có thể là path Mac/container cũ đã lệch).
-    path: Platform.isMacOS
-        ? (_sp.getString(_kEpubPath) ?? EpubSettings.defaultPath)
-        : EpubSettings.defaultPath,
+    // Chỉ iOS mới bỏ qua path đã lưu: app sống trong sandbox nên đường dẫn cũ
+    // là của container đã bị hệ điều hành dời chỗ. Mọi nền tảng còn lại đều
+    // cho chọn thư mục tuỳ ý, phải đọc lại lựa chọn của người dùng — trước đây
+    // điều kiện viết là `isMacOS` nên Windows/Linux/Android lưu xong vẫn rơi
+    // về thư mục mặc định ở lần mở app sau.
+    path: Platform.isIOS
+        ? EpubSettings.defaultPath
+        : (_sp.getString(_kEpubPath) ?? EpubSettings.defaultPath),
   );
 
   Future<void> saveEpubSettings(EpubSettings s) async {
