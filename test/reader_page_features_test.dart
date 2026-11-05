@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,7 @@ import 'package:metruyen_moi/pages/reader_page.dart';
 import 'package:metruyen_moi/services/content_filter.dart';
 import 'package:metruyen_moi/services/metruyen_api.dart';
 import 'package:metruyen_moi/services/prefs.dart';
+import 'package:metruyen_moi/theme/app_theme.dart';
 
 import 'support/fake_backend.dart';
 
@@ -42,6 +44,7 @@ class _ChapterBackend extends FakeBackend {
 Future<(Prefs, ScrollController Function())> _open(
   WidgetTester tester, {
   Future<void> Function(Prefs)? before,
+  bool fromDetail = false,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -51,16 +54,22 @@ Future<(Prefs, ScrollController Function())> _open(
   await before?.call(prefs);
   final source = fakeSource(id: 'reader-src', build: _ChapterBackend.new);
   final api = MeTruyenApi(source: source, localReadings: prefs.localReadings);
+  final reader = ReaderPage(
+    api: api,
+    prefs: prefs,
+    chapterId: 'c1',
+    book: fakeStory('Truyện thử', id: 'b1'),
+  );
   await tester.pumpWidget(
     MaterialApp(
-      home: ReaderPage(
-        api: api,
-        prefs: prefs,
-        chapterId: 'c1',
-        book: fakeStory('Truyện thử', id: 'b1'),
-      ),
+      // Theme thật của app — để route dùng đúng bộ transition đang phát hành.
+      theme: AppTheme.light(),
+      home: fromDetail ? _DetailStub(reader: reader) : reader,
     ),
   );
+  if (fromDetail) {
+    await tester.tap(find.text('Đọc'));
+  }
   await _settle(tester);
   // Bộ điều khiển cuộn của cột chữ (không phải PrimaryScrollController).
   ScrollController scroll() =>
@@ -79,10 +88,69 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Thế chỗ trang chi tiết truyện: một nút mở trình đọc bằng MaterialPageRoute
+/// y như `DetailPage` làm.
+class _DetailStub extends StatelessWidget {
+  final Widget reader;
+  const _DetailStub({required this.reader});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Trang chi tiết'),
+          FilledButton(
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => reader)),
+            child: const Text('Đọc'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 double _topBarBottom(WidgetTester tester) =>
     tester.getRect(find.byType(ReaderTopBar)).bottom;
 
 void main() {
+  testWidgets(
+    'iOS: vuốt từ rìa trái qua phải trong trình đọc -> về trang chi tiết',
+    (tester) async {
+      await _open(tester, fromDetail: true);
+      expect(find.byType(ReaderPage), findsOneWidget);
+
+      await tester.dragFrom(const Offset(4, 400), const Offset(320, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReaderPage), findsNothing);
+      expect(find.text('Trang chi tiết'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  test(
+    'chỉ iOS dùng transition Cupertino (có vuốt back); nơi khác giữ Calm',
+    () {
+      final builders = AppTheme.light().pageTransitionsTheme.builders;
+      expect(
+        builders[TargetPlatform.iOS],
+        isA<CupertinoPageTransitionsBuilder>(),
+      );
+      for (final p in [
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
+        expect(builders[p], isA<CalmPageTransitions>(), reason: '$p');
+      }
+    },
+  );
+
   testWidgets('chạm giữa màn: ẩn rồi hiện lại thanh công cụ', (tester) async {
     await _open(tester);
     expect(_topBarBottom(tester), greaterThan(0));

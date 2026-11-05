@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
@@ -7,7 +8,8 @@ export 'tokens.dart';
 /// Transition chuyển trang nhẹ theo triết lý "calm": fade + slide rất nhỏ
 /// (4% chiều rộng, ~220ms, ease-out) thay cho slide cứng mặc định — cảm
 /// giác êm hơn, nhất là detail <-> reader. Gắn qua [ThemeData.pageTransitionsTheme]
-/// nên áp cho mọi `MaterialPageRoute`, không cần sửa từng chỗ push.
+/// nên áp cho mọi `MaterialPageRoute`, không cần sửa từng chỗ push — trừ iOS,
+/// nơi giữ transition Cupertino để còn vuốt rìa trái mà back.
 class CalmPageTransitions extends PageTransitionsBuilder {
   const CalmPageTransitions();
 
@@ -240,11 +242,16 @@ class AppTheme {
       dividerTheme: DividerThemeData(color: p.divider, space: 1, thickness: 1),
       // Chuyển trang calm (fade + slide 4%) cho mọi MaterialPageRoute —
       // một chỗ áp cho cả light/dark, thay vì sửa từng chỗ push.
+      //
+      // Riêng iOS giữ transition gốc của Cupertino: thao tác **vuốt từ rìa
+      // trái để back** nằm ngay trong builder đó (trang đi theo ngón tay).
+      // Thay bằng Calm là mất luôn cử chỉ ấy ở mọi trang. Android không cần —
+      // vuốt rìa ở đó là nút back của hệ thống, pop route sẵn rồi.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: CalmPageTransitions(),
           TargetPlatform.fuchsia: CalmPageTransitions(),
-          TargetPlatform.iOS: CalmPageTransitions(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.linux: CalmPageTransitions(),
           TargetPlatform.macOS: CalmPageTransitions(),
           TargetPlatform.windows: CalmPageTransitions(),
