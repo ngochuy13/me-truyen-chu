@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../models/chapter.dart';
 import '../../theme/reader/reader_theme.dart';
+import 'reader_chapter_row.dart';
+import 'reader_chapter_search.dart';
+import 'reader_chapter_search_field.dart';
 
 /// Danh sách chương ngay trong trình đọc: mở ra là nhảy thẳng tới chương đang
-/// đọc, chạm một chương để chuyển.
+/// đọc, chạm một chương để chuyển; ô tìm lọc theo số hoặc tên chương.
 ///
 /// Nhuộm theo tông nền đang đọc (không theo theme chung của app) để không chói
 /// mắt khi đang đọc nền tối. Trả về id chương được chọn, hoặc `null` nếu đóng.
@@ -48,9 +51,13 @@ class _ReaderChapterListSheet extends StatefulWidget {
 
 class _ReaderChapterListSheetState extends State<_ReaderChapterListSheet> {
   late final ScrollController _scroll;
+  final TextEditingController _search = TextEditingController();
   late final int _currentIndex = widget.nav.indexWhere(
     (c) => c.id == widget.currentId,
   );
+
+  /// Mục lục đang hiện — cả danh sách, hoặc kết quả của ô tìm.
+  late List<ChapterNavItem> _shown = widget.nav;
 
   @override
   void initState() {
@@ -70,8 +77,26 @@ class _ReaderChapterListSheetState extends State<_ReaderChapterListSheet> {
     _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
   }
 
+  void _onQuery(String query) {
+    setState(() => _shown = searchChapters(widget.nav, query));
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    // Xoá trắng ô tìm -> về lại đúng chỗ chương đang đọc.
+    if (query.trim().isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _centerCurrent());
+    }
+  }
+
+  /// Enter: gõ đúng một số chương thì nhảy thẳng; còn lại lấy kết quả đầu.
+  void _onSubmit(String query) {
+    final target =
+        chapterByNumber(widget.nav, query) ??
+        (_shown.isEmpty || query.trim().isEmpty ? null : _shown.first);
+    if (target != null) Navigator.of(context).pop(target.id);
+  }
+
   @override
   void dispose() {
+    _search.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -82,32 +107,53 @@ class _ReaderChapterListSheetState extends State<_ReaderChapterListSheet> {
     final onBg = widget.theme.text;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Header(theme: widget.theme, count: widget.nav.length),
-          Divider(height: 1, color: onBg.withValues(alpha: 0.08)),
-          Flexible(
-            child: Scrollbar(
-              controller: _scroll,
-              child: ListView.builder(
-                controller: _scroll,
-                itemExtent: _kRowExtent,
-                padding: EdgeInsets.only(bottom: media.viewPadding.bottom + 8),
-                itemCount: widget.nav.length,
-                itemBuilder: (context, i) {
-                  final item = widget.nav[i];
-                  return _ChapterRow(
-                    item: item,
-                    theme: widget.theme,
-                    isCurrent: i == _currentIndex,
-                    onTap: () => Navigator.of(context).pop(item.id),
-                  );
-                },
-              ),
+      child: Padding(
+        // Bàn phím bật lên thì đẩy cả sheet lên theo, ô tìm không bị che.
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Header(theme: widget.theme, count: widget.nav.length),
+            ChapterSearchField(
+              controller: _search,
+              theme: widget.theme,
+              onChanged: _onQuery,
+              onSubmitted: _onSubmit,
             ),
-          ),
-        ],
+            Divider(height: 1, color: onBg.withValues(alpha: 0.08)),
+            Flexible(child: _list(media)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _list(MediaQueryData media) {
+    if (_shown.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(
+          'Không thấy chương nào khớp',
+          style: TextStyle(color: widget.theme.text.withValues(alpha: 0.55)),
+        ),
+      );
+    }
+    return Scrollbar(
+      controller: _scroll,
+      child: ListView.builder(
+        controller: _scroll,
+        itemExtent: _kRowExtent,
+        padding: EdgeInsets.only(bottom: media.viewPadding.bottom + 8),
+        itemCount: _shown.length,
+        itemBuilder: (context, i) {
+          final item = _shown[i];
+          return ReaderChapterRow(
+            item: item,
+            theme: widget.theme,
+            isCurrent: item.id == widget.currentId,
+            onTap: () => Navigator.of(context).pop(item.id),
+          );
+        },
       ),
     );
   }
@@ -137,20 +183,30 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Text(
-                'Danh sách chương',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: onBg,
+              // Flexible + ellipsis: cỡ chữ trợ năng lớn không được làm tràn
+              // hàng tiêu đề (nút Đóng luôn giữ chỗ).
+              Flexible(
+                child: Text(
+                  'Danh sách chương',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: onBg,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '$count chương',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: onBg.withValues(alpha: 0.5),
+              Flexible(
+                child: Text(
+                  '$count chương',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: onBg.withValues(alpha: 0.5),
+                  ),
                 ),
               ),
               const Spacer(),
@@ -162,110 +218,6 @@ class _Header extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ChapterRow extends StatelessWidget {
-  final ChapterNavItem item;
-  final ReaderTheme theme;
-  final bool isCurrent;
-  final VoidCallback onTap;
-
-  const _ChapterRow({
-    required this.item,
-    required this.theme,
-    required this.isCurrent,
-    required this.onTap,
-  });
-
-  /// "Chương N" ở trên, tên chương ở dưới. Nếu tên đã tự mang chữ "Chương"
-  /// (vài nguồn nhét sẵn số vào tên) thì dùng luôn tên cho khỏi lặp.
-  Widget _title(Color onBg) {
-    final name = item.name.trim();
-    final nameLeadsWithLabel = name.toLowerCase().startsWith('chương');
-    final primary = name.isNotEmpty && nameLeadsWithLabel
-        ? name
-        : 'Chương ${item.number}';
-    final secondary = name.isEmpty || nameLeadsWithLabel ? null : name;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          primary,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-            color: onBg.withValues(alpha: isCurrent ? 1 : 0.9),
-          ),
-        ),
-        if (secondary != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              secondary,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: onBg.withValues(alpha: isCurrent ? 0.7 : 0.55),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final onBg = theme.text;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        color: isCurrent ? onBg.withValues(alpha: 0.08) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: onBg.withValues(alpha: isCurrent ? 0.16 : 0.06),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '${item.number}',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: onBg.withValues(alpha: isCurrent ? 1 : 0.8),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(child: _title(onBg)),
-            if (isCurrent)
-              Text(
-                'Đang đọc',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: onBg.withValues(alpha: 0.55),
-                ),
-              )
-            else if (item.isLocked)
-              Icon(
-                Icons.lock_outline,
-                size: 18,
-                color: onBg.withValues(alpha: 0.4),
-              ),
-          ],
-        ),
       ),
     );
   }

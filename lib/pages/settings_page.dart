@@ -15,9 +15,10 @@ import 'download/downloaded_library.dart';
 import 'download/offline_reader.dart';
 import 'settings/account_section.dart';
 import 'settings/backup_sync_section.dart';
+import 'settings/reader_section.dart';
 
 /// Tab "Cài đặt" — **một chỗ duy nhất** cho mọi thứ không phải là đọc:
-/// Tài khoản -> Tải xuống -> Sao lưu & đồng bộ -> Dọn dẹp.
+/// Tài khoản -> Trình đọc -> Tải xuống -> Sao lưu & đồng bộ -> Dọn dẹp.
 ///
 /// Trước đây "Tài khoản" là một tab riêng còn sao lưu/đồng bộ nằm trong tab
 /// "Tải xuống" — cái tên chỉ đúng với một nửa nội dung bên trong nó.
@@ -173,6 +174,8 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             AccountSection(auth: widget.auth, api: widget.api),
+            const SizedBox(height: 24),
+            ReaderSection(prefs: widget.prefs),
             const SizedBox(height: 24),
             DownloadSettingsSection(
               settings: _settings,

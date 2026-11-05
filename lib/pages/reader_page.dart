@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -8,16 +9,30 @@ import '../models/chapter.dart';
 import '../models/chapter_content.dart';
 import '../models/story.dart';
 import '../services/epub/epub_download_service.dart';
+import '../services/content_filter.dart';
 import '../services/epub/epub_store.dart';
 import '../services/metruyen_api.dart';
 import '../services/prefs.dart';
 import '../theme/reader/reader_settings.dart';
+import 'content_rules/content_rule_dialog.dart';
+import 'content_rules/content_rules_page.dart';
 import 'download/download_chapter_sheet.dart';
+import 'reader/reader_auto_scroller.dart';
+import 'reader/reader_bookmark_controller.dart';
+import 'reader/reader_bookmarks_sheet.dart';
 import 'reader/reader_content_service.dart';
 import 'reader/reader_epub_loader.dart';
 import 'reader/reader_key_handler.dart';
+import 'reader/reader_paragraph_menu.dart';
+import 'reader/reader_paragraph_tracker.dart';
+import 'reader/reader_screen_guard.dart';
 import 'reader/reader_scroll_keeper.dart';
+import 'reader/reader_scroll_utils.dart';
+import 'reader/reader_text_pane.dart';
 import 'reader/reader_view.dart';
+
+part 'reader/reader_page_actions.dart';
+part 'reader/reader_page_gestures.dart';
 
 /// Trình đọc chương native: tải + giải mã nội dung ngay trong app, cho phép
 /// chỉnh cỡ chữ, chế độ nền và chuyển chương trước/sau.
@@ -54,7 +69,12 @@ class _ReaderPageState extends State<ReaderPage> {
   final ScrollController _scroll = ScrollController();
 
   late String _chapterId = widget.chapterId;
+
+  /// Nội dung chương như nguồn trả về, và bản đã qua bộ lọc chữ rác — giữ bản
+  /// thô để sửa quy tắc lọc là lọc lại ngay, không phải tải lại chương.
+  ChapterContent? _raw;
   ChapterContent? _content;
+  late ContentFilter _filter = widget.prefs.contentRules.filter;
 
   // Seed từ danh sách đã tải sẵn; select-list (nếu có) sẽ thay bằng bản đầy đủ.
   late List<ChapterNavItem> _nav = widget.chapters
@@ -104,14 +124,36 @@ class _ReaderPageState extends State<ReaderPage> {
 
   ReaderTheme get _t => _settings.theme;
 
-  /// Thanh điều hướng dưới (nút Trước/Mục lục/Sau) có hiển thị không — tap
-  /// giữa màn hình để ẩn/hiện, kiểu app đọc truyện phổ biến. AppBar giữ hiển
-  /// thị luôn vì mang % tiến độ + nút cài đặt.
+  /// Thanh trên + dưới có hiển thị không — chạm giữa màn để ẩn/hiện (đọc
+  /// toàn màn hình, ẩn luôn thanh hệ thống trên điện thoại).
   bool _chromeVisible = true;
 
-  /// Loại thiết bị của tap gần nhất (từ onTapDown) — `onTap` không còn chi
-  /// tiết nên giữ tạm để chỉ nhận tap cảm ứng (desktop giữ nguyên giao diện).
-  PointerDeviceKind? _lastTapKind;
+  /// Giữ màn sáng + ẩn thanh hệ thống; trả lại nguyên trạng khi rời trang.
+  final ReaderScreenGuard _screen = ReaderScreenGuard();
+
+  /// Ghi danh các đoạn đang dựng — để biết đoạn nào ở đầu màn (dấu trang).
+  final ReaderParagraphTracker _tracker = ReaderParagraphTracker();
+
+  late final ReaderBookmarkController _bookmarks;
+
+  late final ReaderAutoScroller _auto = ReaderAutoScroller(
+    controller: _scroll,
+    speed: () => _settings.autoScrollSpeed,
+    onReachEnd: () {
+      final next = _nextId;
+      if (next == null) return false;
+      _goTo(next);
+      return true;
+    },
+  );
+
+  /// Dải tai thỏ / status bar lớn nhất từng thấy. Ẩn thanh hệ thống làm
+  /// `viewPadding.top` co lại; bám theo nó thì cả cột chữ giật lên giật xuống
+  /// mỗi lần chạm ẩn/hiện, nên chỉ cho dải này lớn dần.
+  double _statusInset = 0;
+
+  /// Dải trên cùng cột chữ chừa cho thanh tiêu đề nổi.
+  double get _topInset => _statusInset + kToolbarHeight + 8;
 
   int get _navIndex => _nav.indexWhere((c) => c.id == _chapterId);
 
@@ -143,6 +185,16 @@ class _ReaderPageState extends State<ReaderPage> {
       onInactive: _keeper.flush,
       onDetach: _keeper.flush,
     );
+    _bookmarks = ReaderBookmarkController(
+      store: widget.prefs.bookmarks,
+      progress: widget.prefs.progress,
+      source: widget.api.source,
+      bookId: widget.book.id,
+      keeper: _keeper,
+      tracker: _tracker,
+    );
+    _screen.keepAwake(_settings.keepScreenOn);
+    widget.prefs.contentRules.revision.addListener(_onRulesChanged);
     // Hoãn tới sau khung hình đầu: onRead cập nhật ValueNotifier mà tab "Tải
     // xuống" đang lắng nghe; gọi thẳng trong initState (đang lúc build) sẽ gây
     // "setState() called during build" -> vỡ khung hình (màn trắng).
@@ -163,6 +215,9 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   void dispose() {
+    widget.prefs.contentRules.revision.removeListener(_onRulesChanged);
+    _auto.dispose();
+    _screen.dispose();
     _lifecycle.dispose();
     _liveSettings.dispose();
     _keeper.dispose();
@@ -171,27 +226,12 @@ class _ReaderPageState extends State<ReaderPage> {
     super.dispose();
   }
 
-  /// Tap bất kỳ đâu trên màn (cảm ứng) chỉ ẩn/hiện thanh điều hướng dưới — đã
-  /// **bỏ** tap mép trái/phải để lật chương (lỡ đụng 2 lần vào màn là nhảy
-  /// chương khác, dễ ức chế). Chuyển chương chỉ qua mục lục / nav bar / mũi tên.
-  ///
-  /// Chỉ nhận tap **chạm** (pointer đơn, không kéo): bàn phím/mouse không
-  /// có tap nên desktop giữ nguyên giao diện, và chạm nhầm vào chữ khi đang
-  /// cuộn (finger lift sau drag) không kích hoạt nhầm vùng.
-  void _handleTapDown(TapDownDetails details) {
-    _lastTapKind = details.kind;
-  }
+  void _toggleChrome() => _setChrome(!_chromeVisible);
 
-  void _handleTap() {
-    // Chỉ nhận tap bằng **chạm**: bàn phím/mouse không có tap nên desktop giữ
-    // nguyên giao diện. `kind` lấy từ tap-down (onTap không còn chi tiết).
-    if (_lastTapKind != PointerDeviceKind.touch) return;
-    _toggleChrome();
+  void _setChrome(bool visible) {
+    setState(() => _chromeVisible = visible);
+    _screen.immersive(!visible);
   }
-
-  /// Bật/tắt thanh UI dưới (tap cảm ứng ở đâu cũng được). Giữ nguyên trạng thái sau lần tap —
-  /// giống các app đọc truyện phổ biến (Webtoon, Tapas): tap lại để gọi về.
-  void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
 
   /// Xử lý bàn phím trang đọc (mũi tên lật chương / cuộn) — tách logic phím
   /// ra khỏi state để reader_page gọn.
@@ -271,7 +311,7 @@ class _ReaderPageState extends State<ReaderPage> {
     try {
       content = await _contentService.fetch(_chapterId);
       if (!mounted) return;
-      setState(() => _content = content);
+      _show(content);
       // Nhớ chương vừa đọc trong phiên (kể cả bản offline) để bấm "Sau/Trước"
       // lần tới hiện ngay.
       _contentService.cache(_chapterId, content);
@@ -298,10 +338,36 @@ class _ReaderPageState extends State<ReaderPage> {
     // xương, ListView chưa gắn -> ReaderScrollKeeper.restore thấy `_alive==false`
     // và return sớm, không `jumpTo(0)`; ScrollController dùng chung giữ nguyên
     // offset chương cũ -> chương mới mở ra lệch ~100px so với đầu bài.
-    if (content != null && mounted) {
-      // Cố ý không `await`: restore tự chờ một khung hình cho ListView gắn xong.
-      unawaited(_keeper.restore(_chapterId));
+    if (!mounted) return;
+    if (content == null) {
+      // Tự cuộn đang chờ chương này mà nạp hỏng -> tắt hẳn, đừng treo viên
+      // điều khiển "đang chạy" trên một trang báo lỗi.
+      _auto.stop();
+      return;
     }
+    // Cố ý không `await`: restore tự chờ một khung hình cho ListView gắn xong.
+    unawaited(_keeper.restore(_chapterId));
+    _auto.chapterChanged();
+  }
+
+  /// Gắn nội dung chương (đã qua bộ lọc chữ rác) vào trang.
+  void _show(ChapterContent raw) {
+    setState(() {
+      _raw = raw;
+      _content = _filtered(raw);
+      _loading = false;
+      _error = null;
+    });
+  }
+
+  ChapterContent _filtered(ChapterContent raw) =>
+      _filter.isEmpty ? raw : raw.withParagraphs(_filter.apply(raw.paragraphs));
+
+  /// Quy tắc lọc vừa đổi (trang "Lọc nội dung") -> lọc lại chương đang mở.
+  void _onRulesChanged() {
+    _filter = widget.prefs.contentRules.filter;
+    final raw = _raw;
+    if (raw != null && mounted) _show(raw);
   }
 
   /// Rung nhẹ (nơi thiết bị hỗ trợ) khi lật trang — phản hồi vật lý cho thao
@@ -311,45 +377,6 @@ class _ReaderPageState extends State<ReaderPage> {
     HapticFeedback.lightImpact();
   }
 
-  /// Mở sheet chọn số chương rồi đẩy lượt tải thủ công vào hàng đợi.
-  ///
-  /// Anchor = chương **đang đọc** (chương hiển thị trong pane), nên "Tải 50
-  /// chương" khi đang ở chương 50 sẽ tải 50..99. Phải `_loadNav()` trước để có
-  /// danh sách chương đầy đủ (nguồn có select-list) — không thì chỉ là số chương
-  /// seed ít ỏi, chương mới bị cắt mất.
-  Future<void> _openDownload() async {
-    await _loadNav();
-    if (!mounted) return;
-    final anchor =
-        _content?.index ?? (_navIndex >= 0 ? _nav[_navIndex].number : 1);
-    final lastIndex = _nav.isEmpty
-        ? widget.book.chapterCount
-        : _nav.last.number;
-    final count = await showDownloadChapterSheet(
-      context,
-      anchor: anchor,
-      lastIndex: lastIndex,
-      bookName: widget.book.name,
-    );
-    if (count == null || !mounted) return;
-    final queued = EpubDownloadService.instance.downloadChapters(
-      sourceId: widget.api.source.id,
-      book: widget.book,
-      fromIndex: anchor,
-      count: count,
-    );
-    _snack(
-      queued
-          ? 'Đã cho $count chương (từ chương $anchor) vào hàng đợi tải.'
-          : 'Truyện này đang được tải rồi.',
-    );
-  }
-
-  void _snack(String msg) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   void _goTo(String? id) {
     if (id == null) return;
     _pageTurnFeedback(); // lật trang có xác nhận vật lý
@@ -357,21 +384,16 @@ class _ReaderPageState extends State<ReaderPage> {
     // Chương đã có trong bộ nhớ đệm phiên (đọc rồi hoặc prefetch xong) thì hiện
     // ngay, không nháy khung xương: gắn nội dung luôn, rồi restore chỗ đọc sau.
     final cached = _contentService.get(id);
-    setState(() {
-      _chapterId = id;
-      if (cached != null) {
-        _loading = false;
-        _error = null;
-        _content = cached;
-      }
-    });
+    setState(() => _chapterId = id);
     if (cached != null) {
+      _show(cached);
       // Ghi nhận đang đọc để nút "Đang đọc" vẫn đúng khi chuyển nhanh qua các
       // chương đã cache.
       widget.api
           .recordReading(widget.book, id, cached.index)
           .catchError((_) {});
       unawaited(_keeper.restore(id));
+      _auto.chapterChanged();
       // Duy trì mạch prefetch: nhảy tới chương đã cache thì kéo luôn chương kế
       // tiếp (bỏ sót ở nhánh này sẽ làm lật chương toàn khung xương xen kẽ).
       unawaited(_contentService.prefetchNeighbors());
@@ -391,17 +413,34 @@ class _ReaderPageState extends State<ReaderPage> {
   /// lưu một lần + khôi phục vị trí đọc cho bố cục mới. Thiếu bước này thì đổi
   /// cỡ chữ giữa chương nhảy sang paragraph khác (giữ offset pixel cũ trong khi
   /// layout đã đổi).
-  void _settingsCommitted() {
-    setState(() => _settings = _liveSettings.value);
-    widget.prefs.saveReaderSettings(_settings);
-    unawaited(_keeper.restore(_chapterId));
+  void _settingsCommitted() => _commitSettings(_liveSettings.value);
+
+  /// Chốt + lưu settings. [relayout] = bố cục chữ có thể đã đổi -> khôi phục
+  /// chỗ đọc theo bố cục mới; đổi tốc độ tự cuộn thì không (khôi phục giữa lúc
+  /// đang cuộn là giật lùi).
+  ///
+  /// Cố ý **không** `flush` trước: lúc kéo slider chữ đã dàn lại theo cỡ mới mà
+  /// chữ ký bố cục vẫn là bản cũ — ghi lúc đó là ghi offset sai đè chỗ đọc dở.
+  void _commitSettings(ReaderSettings next, {bool relayout = true}) {
+    setState(() => _settings = next);
+    _liveSettings.value = next;
+    _screen.keepAwake(next.keepScreenOn);
+    unawaited(widget.prefs.saveReaderSettings(next));
+    if (relayout) unawaited(_keeper.restore(_chapterId));
   }
 
   @override
   Widget build(BuildContext context) {
     final content = _content;
+    // Chỉ cho lớn dần — xem [_statusInset].
+    _statusInset = math.max(
+      _statusInset,
+      MediaQuery.viewPaddingOf(context).top,
+    );
     // Chỗ đọc dở tính theo pixel nên chỉ đúng với đúng bố cục đang hiển thị.
-    _keeper.useLayout(_settings.layoutSignature(readerTextWidth(context)));
+    _keeper.useLayout(
+      _settings.layoutSignature(readerTextWidth(context, _settings)),
+    );
     return ReaderView(
       book: widget.book,
       theme: _t,
@@ -410,16 +449,14 @@ class _ReaderPageState extends State<ReaderPage> {
       progressRatio: _keeper.ratio,
       liveSettings: _liveSettings,
       scrollController: _scroll,
+      tracker: _tracker,
+      autoScroller: _auto,
       loading: _loading,
       error: _error,
       prevId: _prevId,
       nextId: _nextId,
       keyboardFocus: _keyboardFocus,
-      onTapDown: _handleTapDown,
-      onTap: _handleTap,
-      onKey: _keys.handle,
-      onGoTo: _goTo,
-      onRetry: _load,
+      topInset: _topInset,
       nav: _nav,
       currentChapterId: _chapterId,
       navHasFuture: _navFuture != null,
@@ -427,7 +464,18 @@ class _ReaderPageState extends State<ReaderPage> {
       currentSettings: () => _settings,
       onLiveSettingsChange: _liveSettingsChanged,
       onSettingsCommitted: _settingsCommitted,
-      onDownload: _openDownload,
+      actions: _menuActions,
+      onTapUp: _handleTapUp,
+      onPointerDown: _onPointerDown,
+      onPointerUp: _onPointerUp,
+      onKey: _keys.handle,
+      onGoTo: _goTo,
+      onRetry: _load,
+      onParagraphLongPress: _onParagraphLongPress,
+      onAutoScrollSpeed: (v) => _commitSettings(
+        _settings.copyWith(autoScrollSpeed: v),
+        relayout: false,
+      ),
     );
   }
 }

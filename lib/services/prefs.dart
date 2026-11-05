@@ -9,6 +9,8 @@ import '../models/category.dart';
 import '../models/epub_settings.dart';
 import '../theme/reader/reader_settings.dart';
 import 'api_types.dart';
+import 'bookmarks.dart';
+import 'content_filter.dart';
 import 'json.dart';
 import 'local_readings.dart';
 import 'reading_progress.dart';
@@ -40,6 +42,9 @@ class Prefs {
   static const _kThemeId = 'reader_theme_id';
   static const _kFontId = 'reader_font_id';
   static const _kLegacyThemeIndex = 'reader_theme'; // bản cũ lưu theo chỉ số
+  // Các tuỳ chọn trình đọc đến sau (lề, giãn đoạn, độ sáng, tự cuộn...) gộp
+  // chung một khoá JSON — bốn khoá trên giữ nguyên cho bản app cũ đọc được.
+  static const _kReaderExtra = 'reader_settings_extra';
   static const _kToken = 'auth_token';
   static const _kRefreshToken = 'auth_refresh_token';
   static const _kUserId = 'auth_user_id';
@@ -365,30 +370,49 @@ class Prefs {
 
   // ----- Cỡ chữ / nền / font trình đọc -----
 
-  ReaderSettings get readerSettings => ReaderSettings(
-    fontSize: (_sp.getDouble(_kFontSize) ?? 26).clamp(
-      kReaderFontMin,
-      kReaderFontMax,
-    ),
-    lineHeight: (_sp.getDouble(_kLineHeight) ?? kReaderLineHeightMin).clamp(
-      kReaderLineHeightMin,
-      kReaderLineHeightMax,
-    ),
-    themeId: () {
-      final saved = _sp.getString(_kThemeId);
-      if (saved != null) return saved;
-      // Người dùng mới (không có cả khoá mới lẫn khoá cũ) -> nền sepia.
-      // Người dùng cũ vẫn dùng _legacyThemeId() để không bị đổi nền dưới chân.
-      return _sp.containsKey(_kLegacyThemeIndex) ? _legacyThemeId() : 'sepia';
-    }(),
-    fontId: _sp.getString(_kFontId) ?? kDefaultReaderFont.id,
-  );
+  ReaderSettings get readerSettings {
+    final base = ReaderSettings(
+      fontSize: (_sp.getDouble(_kFontSize) ?? 26).clamp(
+        kReaderFontMin,
+        kReaderFontMax,
+      ),
+      lineHeight: (_sp.getDouble(_kLineHeight) ?? kReaderLineHeightMin).clamp(
+        kReaderLineHeightMin,
+        kReaderLineHeightMax,
+      ),
+      themeId: () {
+        final saved = _sp.getString(_kThemeId);
+        if (saved != null) return saved;
+        // Người dùng mới (không có cả khoá mới lẫn khoá cũ) -> nền sepia.
+        // Người dùng cũ vẫn dùng _legacyThemeId() để không bị đổi nền dưới chân.
+        return _sp.containsKey(_kLegacyThemeIndex) ? _legacyThemeId() : 'sepia';
+      }(),
+      fontId: _sp.getString(_kFontId) ?? kDefaultReaderFont.id,
+    );
+    final extra = _jsonMap(_sp.getString(_kReaderExtra));
+    return extra == null
+        ? base
+        : ReaderSettings.fromJson(extra, fallback: base);
+  }
 
   Future<void> saveReaderSettings(ReaderSettings s) async {
     await _sp.setDouble(_kFontSize, s.fontSize);
     await _sp.setDouble(_kLineHeight, s.lineHeight);
     await _sp.setString(_kThemeId, s.themeId);
     await _sp.setString(_kFontId, s.fontId);
+    await _sp.setString(_kReaderExtra, jsonEncode(s.toJson()));
+  }
+
+  /// Giải một chuỗi JSON object; hỏng hoặc không phải object thì `null` —
+  /// prefs hỏng không được làm sập trình đọc.
+  static Map<String, Object?>? _jsonMap(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final v = jsonDecode(raw);
+      return v is Map ? Map<String, Object?>.from(v) : null;
+    } on FormatException {
+      return null;
+    }
   }
 
   /// Bản cũ lưu nền theo chỉ số của bảng 3 tông (Sáng / Vàng / Tối) — dịch
@@ -434,6 +458,12 @@ class Prefs {
   // ----- Danh sách "Đang đọc" cục bộ (nguồn không đồng bộ máy chủ) -----
 
   late final LocalReadingsStore localReadings = LocalReadingsStore(_sp);
+
+  // ----- Dấu trang & bộ lọc nội dung của trình đọc -----
+
+  late final BookmarkStore bookmarks = BookmarkStore(_sp);
+
+  late final ContentRuleStore contentRules = ContentRuleStore(_sp);
 
   // ----- Đồng bộ nhiều máy -----
   //
@@ -521,12 +551,8 @@ class Prefs {
     final f = filter;
     return {
       'source': source.id,
-      'reader': {
-        'fontSize': r.fontSize,
-        'lineHeight': r.lineHeight,
-        'themeId': r.themeId,
-        'fontId': r.fontId,
-      },
+      'reader': r.toJson(),
+      'contentRules': contentRules.export(),
       'filter': {
         'status': f.status.name,
         'sex': f.sex.name,
@@ -549,22 +575,15 @@ class Prefs {
   Future<void> restoreSettings(Map<String, dynamic> data) async {
     final reader = data['reader'];
     if (reader is Map) {
-      final now = readerSettings;
       await saveReaderSettings(
-        ReaderSettings(
-          fontSize: Json.decimal(
-            reader['fontSize'],
-            or: now.fontSize,
-          ).clamp(kReaderFontMin, kReaderFontMax),
-          lineHeight: Json.decimal(
-            reader['lineHeight'],
-            or: now.lineHeight,
-          ).clamp(kReaderLineHeightMin, kReaderLineHeightMax),
-          themeId: Json.text(reader['themeId'], or: now.themeId),
-          fontId: Json.text(reader['fontId'], or: now.fontId),
+        ReaderSettings.fromJson(
+          Map<String, Object?>.from(reader),
+          fallback: readerSettings,
         ),
       );
     }
+
+    await contentRules.restore(data['contentRules']);
 
     final f = data['filter'];
     if (f is Map) {

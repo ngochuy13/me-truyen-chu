@@ -96,6 +96,20 @@ class ReaderScrollKeeper {
 
   bool get _alive => !_disposed && controller.hasClients;
 
+  /// Chỗ đang đứng ngay lúc này, kèm bố cục hiện tại — để đặt dấu trang.
+  /// `null` khi danh sách chưa gắn hoặc chưa đo xong.
+  ReadingSpot? get currentSpot {
+    if (!_alive) return null;
+    final position = controller.position;
+    if (!position.hasContentDimensions) return null;
+    final max = position.maxScrollExtent;
+    return ReadingSpot(
+      offset: position.pixels,
+      ratio: max <= 0 ? 0 : (position.pixels / max).clamp(0.0, 1.0),
+      layout: _layout,
+    );
+  }
+
   /// Nhảy thẳng tới offset cũ — chính xác ngay cả khi danh sách chưa dựng tới
   /// đó. Nhịp thứ hai chỉ để chỉnh lại nếu chương đã ngắn đi và vị trí cũ bị
   /// kéo về cuối.

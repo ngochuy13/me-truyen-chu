@@ -84,9 +84,63 @@ void main() {
       base.copyWith(fontSize: 20),
       base.copyWith(lineHeight: 1.8),
       base.copyWith(fontId: 'inter'),
+      base.copyWith(paragraphGap: 30),
+      base.copyWith(justify: true),
     ]) {
       expect(changed.layoutSignature(390), isNot(base.layoutSignature(390)));
     }
     expect(base.layoutSignature(820), isNot(base.layoutSignature(390)));
+    expect(
+      base.copyWith(brightness: 0.5, tapToPage: true).layoutSignature(390),
+      base.layoutSignature(390),
+      reason: 'độ sáng / cách lật trang không đổi bố cục chữ',
+    );
+  });
+
+  test('tuỳ chọn mở rộng: lưu rồi đọc lại nguyên vẹn', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await Prefs.load();
+
+    final chosen = prefs.readerSettings.copyWith(
+      horizontalPadding: 30,
+      paragraphGap: 8,
+      justify: true,
+      brightness: 0.6,
+      keepScreenOn: false,
+      tapToPage: true,
+      autoScrollSpeed: 70,
+    );
+    await prefs.saveReaderSettings(chosen);
+
+    expect(prefs.readerSettings, chosen);
+  });
+
+  test('người dùng cũ chưa có khoá mở rộng -> lấy mặc định', () async {
+    SharedPreferences.setMockInitialValues({'reader_font_size': 20.0});
+    final s = (await Prefs.load()).readerSettings;
+
+    expect(s.fontSize, 20);
+    expect(s.horizontalPadding, kReaderPaddingDefault);
+    expect(s.paragraphGap, kReaderParagraphGapDefault);
+    expect(s.brightness, kReaderBrightnessMax);
+    expect(s.keepScreenOn, isTrue);
+    expect(s.tapToPage, isFalse);
+  });
+
+  test('khoá mở rộng hỏng hoặc ngoài khoảng -> kẹp / mặc định', () async {
+    SharedPreferences.setMockInitialValues({
+      'reader_settings_extra':
+          '{"brightness": 0.01, "horizontalPadding": 999, "justify": "x"}',
+    });
+    final s = (await Prefs.load()).readerSettings;
+    expect(s.brightness, kReaderBrightnessMin);
+    expect(s.horizontalPadding, kReaderPaddingMax);
+    expect(s.justify, isFalse);
+
+    SharedPreferences.setMockInitialValues({
+      'reader_settings_extra': '{không phải json',
+      'reader_font_size': 22.0,
+    });
+    expect((await Prefs.load()).readerSettings.fontSize, 22);
   });
 }

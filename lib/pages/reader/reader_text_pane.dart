@@ -4,6 +4,21 @@ import 'package:flutter/material.dart';
 import '../../models/chapter_content.dart';
 import '../../theme/reader/reader_settings.dart';
 import '../../utils/responsive.dart';
+import 'reader_end_cap.dart';
+import 'reader_paragraph_tracker.dart';
+
+/// Bề ngang tối đa của cột chữ. Chữ ký bố cục phải tính theo đây chứ không
+/// phải bề ngang màn hình: cột chữ đã bị chặn ở đây, nên trên desktop kéo cửa
+/// sổ 1400 -> 1000 chữ vẫn ngắt dòng y hệt — ký theo màn hình là vứt oan
+/// offset chính xác rồi tụt về nhắm áng chừng theo tỉ lệ.
+const double readerColumnWidth = 760;
+
+/// Bề ngang thật dành cho chữ (cột chữ trừ lề hai bên).
+double readerTextWidth(BuildContext context, ReaderSettings settings) {
+  final screen = MediaQuery.sizeOf(context).width;
+  final column = screen < readerColumnWidth ? screen : readerColumnWidth;
+  return column - settings.horizontalPadding * 2;
+}
 
 /// Cột chữ của chương đang đọc: thanh cuộn + danh sách paragraph + nút
 /// "Chương sau" ở cuối.
@@ -18,23 +33,30 @@ class ReaderTextPane extends StatelessWidget {
   final ChapterContent content;
   final ValueListenable<ReaderSettings> liveSettings;
   final ScrollController scrollController;
+  final ReaderParagraphTracker tracker;
+
+  /// Chừa chỗ trên/dưới cho thanh công cụ nổi — chữ đầu/cuối chương không bị
+  /// che khi thanh đang hiện.
+  final double topInset;
+  final double bottomInset;
 
   /// Khác `null` khi có chương kế tiếp — hiện nút "Chương sau" ở cuối chương.
   final VoidCallback? onOpenNext;
+
+  /// Nhấn giữ một đoạn văn (chỉ số trong [ChapterContent.paragraphs]).
+  final ValueChanged<int>? onParagraphLongPress;
 
   const ReaderTextPane({
     super.key,
     required this.content,
     required this.liveSettings,
     required this.scrollController,
+    required this.tracker,
+    this.topInset = 12,
+    this.bottomInset = 40,
     this.onOpenNext,
+    this.onParagraphLongPress,
   });
-
-  /// Bề ngang tối đa của cột chữ và padding ngang của nó — phải khớp với
-  /// `_columnWidth`/`_columnPadding` trong `reader_page.dart` (cùng dùng để
-  /// tính chữ ký bố cục chỗ-đọc-dở theo pixel).
-  static const double _columnWidth = 760;
-  static const double _columnPadding = 22;
 
   @override
   Widget build(BuildContext context) {
@@ -46,24 +68,26 @@ class ReaderTextPane extends StatelessWidget {
         // trăm lần dựng lại TextStyle thừa cho từng paragraph).
         final titleStyle = settings.titleStyle;
         final paragraphStyle = settings.paragraphStyle;
+        final align = settings.paragraphAlign;
+        final paragraphs = content.paragraphs;
         return Scrollbar(
           controller: scrollController,
           child: ContentWidth(
-            maxWidth: _columnWidth,
+            maxWidth: readerColumnWidth,
             child: ListView.builder(
               controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(
-                _columnPadding,
-                12,
-                _columnPadding,
-                40,
+              padding: EdgeInsets.fromLTRB(
+                settings.horizontalPadding,
+                topInset,
+                settings.horizontalPadding,
+                bottomInset,
               ),
               // +2 = dòng tiêu đề (i=0) + các đoạn (i=1..N) + cap cuối chương
               // (i=N+1). Nhầm index cap sang N là rơi ra paragraphs[N] (vượt range).
-              itemCount: content.paragraphs.length + 2,
+              itemCount: paragraphs.length + 2,
               itemBuilder: (context, i) {
-                if (i == content.paragraphs.length + 1) {
-                  return _EndCap(
+                if (i == paragraphs.length + 1) {
+                  return ReaderEndCap(
                     onOpenNext: onOpenNext,
                     textColor: settings.theme.text,
                     chapterNumber: content.index,
@@ -80,58 +104,29 @@ class ReaderTextPane extends StatelessWidget {
                     ),
                   );
                 }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
-                  child: Text(content.paragraphs[i - 1], style: paragraphStyle),
+                final index = i - 1;
+                return TrackedParagraph(
+                  tracker: tracker,
+                  index: index,
+                  child: GestureDetector(
+                    onLongPress: onParagraphLongPress == null
+                        ? null
+                        : () => onParagraphLongPress!(index),
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: settings.paragraphGap),
+                      child: Text(
+                        paragraphs[index],
+                        style: paragraphStyle,
+                        textAlign: align,
+                      ),
+                    ),
+                  ),
                 );
               },
             ),
           ),
         );
       },
-    );
-  }
-}
-
-/// "Điểm dừng cuối chương": dòng khép + nút chương sau ngay trong nội dung —
-/// đọc tới đáy là thấy lối ra, khỏi phải với xuống nav bar.
-class _EndCap extends StatelessWidget {
-  final VoidCallback? onOpenNext;
-  final Color textColor;
-  final int chapterNumber;
-
-  const _EndCap({
-    required this.onOpenNext,
-    required this.textColor,
-    required this.chapterNumber,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            onOpenNext == null
-                ? '— Hết truyện —'
-                : '— Hết chương $chapterNumber —',
-            style: TextStyle(
-              fontSize: 14,
-              color: textColor.withValues(alpha: 0.5),
-            ),
-          ),
-        ),
-        if (onOpenNext != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 18, bottom: 28),
-            child: FilledButton.icon(
-              onPressed: onOpenNext,
-              icon: const Icon(Icons.chevron_right),
-              label: const Text('Chương sau'),
-            ),
-          ),
-      ],
     );
   }
 }

@@ -43,6 +43,12 @@ void main() {
     expect(find.text('Giãn dòng'), findsOneWidget);
     expect(find.text('Màu nền'), findsOneWidget);
     expect(find.text('Font chữ'), findsOneWidget);
+    expect(find.text('Khoảng cách đoạn'), findsOneWidget);
+    expect(find.text('Lề hai bên'), findsOneWidget);
+    expect(find.text('Độ sáng'), findsOneWidget);
+    expect(find.text('Căn đều hai bên'), findsOneWidget);
+    expect(find.text('Giữ màn hình sáng'), findsOneWidget);
+    expect(find.text('Chạm mép để lật trang'), findsOneWidget);
     // Mỗi font là một dòng, hiển thị bằng chính font đó.
     for (final font in kReaderFonts) {
       expect(find.text(font.name), findsOneWidget);
@@ -52,6 +58,8 @@ void main() {
   testWidgets('chọn font thì bắn ra font mới', (tester) async {
     await openSheet(tester);
 
+    // Sheet dài hơn màn test -> cuộn tới trước khi chạm.
+    await tester.ensureVisible(find.text('Lora'));
     await tester.tap(find.text('Lora'));
     await tester.pumpAndSettle();
 
@@ -63,6 +71,7 @@ void main() {
     await openSheet(tester);
 
     // Ô màu chỉ có hình, nhận diện qua nhãn trợ năng.
+    await tester.ensureVisible(find.bySemanticsLabel('Tối'));
     await tester.tap(find.bySemanticsLabel('Tối'));
     await tester.pumpAndSettle();
 
@@ -73,10 +82,38 @@ void main() {
   testWidgets('chọn lại đúng thứ đang dùng thì không bắn gì', (tester) async {
     await openSheet(tester);
 
+    await tester.ensureVisible(find.text('Noto Serif'));
     await tester.tap(find.text('Noto Serif'));
     await tester.pumpAndSettle();
 
     expect(changes, isEmpty);
+  });
+
+  testWidgets('bật công tắc căn đều thì bắn ra justify', (tester) async {
+    await openSheet(tester);
+
+    await tester.ensureVisible(find.text('Căn đều hai bên'));
+    await tester.tap(find.text('Căn đều hai bên'));
+    await tester.pumpAndSettle();
+
+    expect(changes.single.justify, isTrue);
+    expect(changes.single.fontId, _initial.fontId);
+  });
+
+  testWidgets('kéo slider rồi chọn nền: không mất cỡ chữ vừa kéo', (
+    tester,
+  ) async {
+    await openSheet(tester);
+
+    await tester.drag(find.byType(Slider).first, const Offset(1000, 0));
+    await tester.pumpAndSettle();
+    final dragged = changes.last.fontSize;
+    await tester.ensureVisible(find.bySemanticsLabel('Tối'));
+    await tester.tap(find.bySemanticsLabel('Tối'));
+    await tester.pumpAndSettle();
+
+    expect(changes.last.themeId, 'dark');
+    expect(changes.last.fontSize, dragged);
   });
 
   testWidgets('kéo thanh cỡ chữ thì bắn ra cỡ mới', (tester) async {

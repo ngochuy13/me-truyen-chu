@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../theme/tokens.dart';
+import 'reader_scroll_utils.dart';
 
 /// Xử lý bàn phím của trình đọc: mũi tên trái/phải lật chương, lên/xuống +
 /// PageUp/PageDown cuộn. Tách khỏi state để logic phím không phình state.
@@ -61,16 +61,9 @@ class ReaderKeyHandler {
   /// bấm tiếp ở đầu/cuối chương là vô hại.
   KeyEventResult _scrollByViewport(double factor) {
     if (!scroll.hasClients) return KeyEventResult.ignored;
-    final pos = scroll.position;
-    final target = (pos.pixels + pos.viewportDimension * factor).clamp(
-      pos.minScrollExtent,
-      pos.maxScrollExtent,
-    );
-    // Đã ở sát biên -> không animate (khỏi nuốt phím một cách vô nghĩa), nhưng
-    // vẫn báo handled để mũi tên không rơi xuống ScrollAction mặc định.
-    if (target != pos.pixels) {
-      pos.animateTo(target, duration: AppMotion.sheet, curve: AppMotion.enter);
-    }
+    // Đã ở sát biên thì không cuộn gì, nhưng vẫn báo handled để mũi tên không
+    // rơi xuống ScrollAction mặc định.
+    animateScrollBy(scroll, scroll.position.viewportDimension * factor);
     return KeyEventResult.handled;
   }
 }

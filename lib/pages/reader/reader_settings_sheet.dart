@@ -2,18 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../theme/reader/reader_settings.dart';
 import 'reader_settings_controls.dart';
+import 'reader_settings_toggles.dart';
+import 'reader_slider.dart';
 
-/// Bảng cài đặt hiển thị của trình đọc: cỡ chữ, giãn dòng, nền và font.
+/// Bảng cài đặt hiển thị của trình đọc: chữ, bố cục, nền, độ sáng, hành vi.
 ///
 /// Kéo slider thì [onChanged] bắn liên tục để thấy ngay kết quả (giá trị sống),
 /// còn [onCommitted] chỉ chạy một lần khi nhả tay — lúc đó reader mới "commit"
 /// thay đổi bố cục (lưu đĩa + khôi phục vị trí đọc), tránh ghi đĩa/relayout nặng
-/// cho từng nấc trượt.
+/// cho từng nấc trượt. Chọn rời rạc (nền, font, công tắc) thì commit luôn.
 Future<void> showReaderSettings(
   BuildContext context, {
   required ReaderSettings settings,
   required ValueChanged<ReaderSettings> onChanged,
   VoidCallback? onCommitted,
+  VoidCallback? onOpenContentRules,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,6 +26,7 @@ Future<void> showReaderSettings(
       settings: settings,
       onChanged: onChanged,
       onCommitted: onCommitted,
+      onOpenContentRules: onOpenContentRules,
     ),
   );
 }
@@ -31,11 +35,13 @@ class _ReaderSettingsSheet extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
   final VoidCallback? onCommitted;
+  final VoidCallback? onOpenContentRules;
 
   const _ReaderSettingsSheet({
     required this.settings,
     required this.onChanged,
     this.onCommitted,
+    this.onOpenContentRules,
   });
 
   @override
@@ -45,23 +51,64 @@ class _ReaderSettingsSheet extends StatefulWidget {
 class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
   late ReaderSettings _settings = widget.settings;
 
+  /// Chọn rời rạc (một lần bấm): áp + commit ngay. Trước đây đổi nền/font chỉ
+  /// được lưu khi tiện tay kéo một slider — chọn xong thoát ra là mất.
   void _apply(ReaderSettings next) {
     if (next == _settings) return;
     widget.onChanged(next);
-    // Theme/font chọn rời rạc (một lần bấm) -> setState sheet là đáng; còn kéo
-    // slider cỡ chữ/giãn dòng thì do _LocalSlider giữ state riêng, nên việc này
-    // CHỈ build lại sheet khi đổi nền/font, không phải mỗi nấc trượt.
     setState(() => _settings = next);
+    _commit();
   }
 
-  /// Giá trị layout cuối cùng mà người dùng nhả tay ở đó — commit một lần.
-  void _applyCommitted() {
-    if (widget.onCommitted != null) widget.onCommitted!();
+  /// Kéo slider: chỉ preview. Không setState sheet — [ReaderSlider] tự giữ
+  /// giá trị đang kéo, nên mỗi nấc chỉ build lại chính nó.
+  void _preview(ReaderSettings next) {
+    _settings = next;
+    widget.onChanged(next);
   }
+
+  void _commit() => widget.onCommitted?.call();
+
+  /// Nhả tay khỏi slider: dựng lại sheet một lần cho mọi control khác thấy giá
+  /// trị mới (chọn nền ngay sau đó không được mang cỡ chữ cũ về), rồi commit.
+  void _sliderEnd() {
+    setState(() {});
+    _commit();
+  }
+
+  Widget _slider({
+    required String label,
+    required double value,
+    required double min,
+    required double max,
+    required double step,
+    required String Function(double) format,
+    required Widget leading,
+    required Widget trailing,
+    required ReaderSettings Function(double) update,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SettingsSectionLabel(label),
+      ReaderSlider(
+        value: value,
+        min: min,
+        max: max,
+        divisions: ((max - min) / step).round(),
+        label: format,
+        leading: leading,
+        trailing: trailing,
+        onChanged: (v) => _preview(update(v)),
+        onChangeEnd: _sliderEnd,
+      ),
+      const SizedBox(height: 14),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final s = _settings;
     return ConstrainedBox(
       // Không cho sheet nuốt gần hết màn hình; dài hơn thì cuộn.
       constraints: BoxConstraints(maxHeight: media.size.height * 0.72),
@@ -72,133 +119,84 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SettingsSectionLabel('Cỡ chữ'),
-            // Sử dụng bản slider tự quản nội bộ: kéo nóc chỉ build lại chính
-            // nó (nhãn số + thumb), không kéo theo cả sheet/palette/font list.
-            _LocalSlider(
-              value: _settings.fontSize,
+            _slider(
+              label: 'Cỡ chữ',
+              value: s.fontSize,
               min: kReaderFontMin,
               max: kReaderFontMax,
-              divisions: (kReaderFontMax - kReaderFontMin).round(),
-              label: (v) => v.round().toString(),
+              step: 1,
+              format: (v) => v.round().toString(),
               leading: const Text('A', style: TextStyle(fontSize: 15)),
               trailing: const Text('A', style: TextStyle(fontSize: 26)),
-              onChanged: (v) =>
-                  widget.onChanged(_settings.copyWith(fontSize: v)),
-              onChangeEnd: _applyCommitted,
+              update: (v) => _settings.copyWith(fontSize: v),
             ),
-            const SizedBox(height: 18),
-            const SettingsSectionLabel('Giãn dòng'),
-            _LocalSlider(
-              value: _settings.lineHeight,
+            _slider(
+              label: 'Giãn dòng',
+              value: s.lineHeight,
               min: kReaderLineHeightMin,
               max: kReaderLineHeightMax,
               // Bước 0.05 cho chỉnh được mượt mà vẫn bám nấc.
-              divisions: ((kReaderLineHeightMax - kReaderLineHeightMin) / 0.05)
-                  .round(),
-              label: (v) => v.toStringAsFixed(2),
+              step: 0.05,
+              format: (v) => v.toStringAsFixed(2),
               leading: const Icon(Icons.density_small_rounded, size: 20),
               trailing: const Icon(Icons.density_medium_rounded, size: 22),
-              onChanged: (v) =>
-                  widget.onChanged(_settings.copyWith(lineHeight: v)),
-              onChangeEnd: _applyCommitted,
+              update: (v) => _settings.copyWith(lineHeight: v),
             ),
-            const SizedBox(height: 18),
+            _slider(
+              label: 'Khoảng cách đoạn',
+              value: s.paragraphGap,
+              min: kReaderParagraphGapMin,
+              max: kReaderParagraphGapMax,
+              step: 2,
+              format: (v) => v.round().toString(),
+              leading: const Icon(Icons.format_line_spacing_rounded, size: 18),
+              trailing: const Icon(Icons.format_line_spacing_rounded, size: 24),
+              update: (v) => _settings.copyWith(paragraphGap: v),
+            ),
+            _slider(
+              label: 'Lề hai bên',
+              value: s.horizontalPadding,
+              min: kReaderPaddingMin,
+              max: kReaderPaddingMax,
+              step: 2,
+              format: (v) => v.round().toString(),
+              leading: const Icon(Icons.format_indent_decrease, size: 20),
+              trailing: const Icon(Icons.format_indent_increase, size: 20),
+              update: (v) => _settings.copyWith(horizontalPadding: v),
+            ),
+            _slider(
+              label: 'Độ sáng',
+              value: s.brightness,
+              min: kReaderBrightnessMin,
+              max: kReaderBrightnessMax,
+              step: 0.05,
+              format: (v) => '${(v * 100).round()}%',
+              leading: const Icon(Icons.brightness_low_rounded, size: 20),
+              trailing: const Icon(Icons.brightness_high_rounded, size: 22),
+              update: (v) => _settings.copyWith(brightness: v),
+            ),
             const SettingsSectionLabel('Màu nền'),
             const SizedBox(height: 12),
             ThemePalette(
-              selectedId: _settings.themeId,
-              onSelected: (id) => _apply(_settings.copyWith(themeId: id)),
+              selectedId: s.themeId,
+              onSelected: (id) => _apply(s.copyWith(themeId: id)),
             ),
             const SizedBox(height: 22),
             const SettingsSectionLabel('Font chữ'),
             const SizedBox(height: 6),
             FontList(
-              selectedId: _settings.fontId,
-              onSelected: (id) => _apply(_settings.copyWith(fontId: id)),
+              selectedId: s.fontId,
+              onSelected: (id) => _apply(s.copyWith(fontId: id)),
+            ),
+            const SizedBox(height: 16),
+            ReaderSettingsToggles(
+              settings: s,
+              onChanged: _apply,
+              onOpenContentRules: widget.onOpenContentRules,
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Slider tự giữ giá trị đang kéo, nên mỗi nấc trượt chỉ rebuild chính nó
-/// thay vì build lại toàn bộ sheet cài đặt (palette + danh sách font).
-///
-/// - [value] là giá trị "cam kết" (đã commit). Khi kéo, state nội bộ lướt theo
-///   tay người dùng, [onChanged] bắn ra ngoài để reader xem trước thật (font
-///   sống); [onChangeEnd] mới chạy khi nhả tay.
-/// - Nếu [value] từ cha đổi khác với state nội bộ (vd khi chọn lại từ nơi khác)
-///   thì state được ghì về giá trị cha qua `didUpdateWidget`.
-class _LocalSlider extends StatefulWidget {
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final String Function(double) label;
-  final Widget leading;
-  final Widget trailing;
-  final ValueChanged<double> onChanged;
-  final VoidCallback onChangeEnd;
-
-  const _LocalSlider({
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.label,
-    required this.leading,
-    required this.trailing,
-    required this.onChanged,
-    required this.onChangeEnd,
-  });
-
-  @override
-  State<_LocalSlider> createState() => _LocalSliderState();
-}
-
-class _LocalSliderState extends State<_LocalSlider> {
-  late double _local = widget.value;
-
-  @override
-  void didUpdateWidget(_LocalSlider old) {
-    super.didUpdateWidget(old);
-    // Không chép mỗi nấc: chỉ ghì về từ cha khi giá trị cam kết đổi khác (không
-    // phải đang kéo). Tránh con tự ghi đè giá trị tay người dùng.
-    if (widget.value != old.value && widget.value != _local) {
-      _local = widget.value;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(width: 34, child: Center(child: widget.leading)),
-        Expanded(
-          // Vẫn bám nấc, nhưng giấu các chấm nấc cho thanh trượt sạch mắt.
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 0),
-            ),
-            child: Slider(
-              value: _local.clamp(widget.min, widget.max),
-              min: widget.min,
-              max: widget.max,
-              divisions: widget.divisions,
-              label: widget.label(_local),
-              onChanged: (v) {
-                setState(() => _local = v); // chỉ build lại slider này
-                widget.onChanged(v);
-              },
-              onChangeEnd: (_) => widget.onChangeEnd(),
-            ),
-          ),
-        ),
-        SizedBox(width: 34, child: Center(child: widget.trailing)),
-      ],
     );
   }
 }

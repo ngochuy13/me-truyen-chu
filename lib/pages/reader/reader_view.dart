@@ -6,16 +6,26 @@ import '../../models/chapter_content.dart';
 import '../../models/story.dart';
 import '../../services/metruyen_api.dart';
 import '../../theme/reader/reader_settings.dart';
-import '../../theme/tokens.dart';
 import '../../widgets/status_views.dart';
+import 'reader_auto_scroll_bar.dart';
+import 'reader_auto_scroller.dart';
 import 'reader_chapter_list_sheet.dart';
+import 'reader_nav_bar.dart';
+import 'reader_overlays.dart';
+import 'reader_paragraph_tracker.dart';
 import 'reader_settings_sheet.dart';
 import 'reader_skeleton.dart';
 import 'reader_text_pane.dart';
+import 'reader_top_bar.dart';
+
+export 'reader_top_bar.dart' show ReaderMenuActions;
 
 /// Toàn bộ phần trình bày của trình đọc + các hành động mở sheet (mục lục,
 /// cài đặt hiển thị) — dữ liệu + callback do [_ReaderPageState] cung cấp, giữ
 /// cho state logic gọn và tách khỏi widget.
+///
+/// Thanh trên/dưới **nổi đè** lên cột chữ (không chiếm chỗ trong bố cục): ẩn
+/// hiện để đọc toàn màn hình mà chữ không xô lệch, chỗ đọc dở không nhảy.
 class ReaderView extends StatelessWidget {
   final Story book;
   final ReaderTheme theme;
@@ -24,11 +34,16 @@ class ReaderView extends StatelessWidget {
   final ValueListenable<double> progressRatio;
   final ValueNotifier<ReaderSettings> liveSettings;
   final ScrollController scrollController;
+  final ReaderParagraphTracker tracker;
+  final ReaderAutoScroller autoScroller;
   final bool loading;
   final String? error;
   final String? prevId;
   final String? nextId;
   final FocusNode keyboardFocus;
+
+  /// Dải trên cùng mà cột chữ chừa cho thanh tiêu đề + tai thỏ.
+  final double topInset;
 
   // Cho hành động "Mục lục".
   final List<ChapterNavItem> nav;
@@ -41,14 +56,17 @@ class ReaderView extends StatelessWidget {
   final void Function(ReaderSettings next) onLiveSettingsChange;
   final VoidCallback onSettingsCommitted;
 
-  final GestureTapDownCallback onTapDown;
-  final GestureTapCallback onTap;
+  final ReaderMenuActions actions;
+  final GestureTapUpCallback onTapUp;
+  final PointerDownEventListener onPointerDown;
+
+  /// Ngón tay nhấc lên **hoặc** cử chỉ bị huỷ — cả hai đều là "thôi giữ".
+  final ValueChanged<PointerEvent> onPointerUp;
   final FocusOnKeyEventCallback onKey;
   final void Function(String?) onGoTo;
   final VoidCallback onRetry;
-
-  /// Bấm "Tải chương về" — do [_ReaderPageState] cung cấp (mở sheet chọn số).
-  final VoidCallback? onDownload;
+  final ValueChanged<int> onParagraphLongPress;
+  final ValueChanged<double> onAutoScrollSpeed;
 
   const ReaderView({
     super.key,
@@ -59,11 +77,14 @@ class ReaderView extends StatelessWidget {
     required this.progressRatio,
     required this.liveSettings,
     required this.scrollController,
+    required this.tracker,
+    required this.autoScroller,
     required this.loading,
     required this.error,
     required this.prevId,
     required this.nextId,
     required this.keyboardFocus,
+    required this.topInset,
     required this.nav,
     required this.currentChapterId,
     required this.navHasFuture,
@@ -71,29 +92,19 @@ class ReaderView extends StatelessWidget {
     required this.currentSettings,
     required this.onLiveSettingsChange,
     required this.onSettingsCommitted,
-    required this.onTapDown,
-    required this.onTap,
+    required this.actions,
+    required this.onTapUp,
+    required this.onPointerDown,
+    required this.onPointerUp,
     required this.onKey,
     required this.onGoTo,
     required this.onRetry,
-    this.onDownload,
+    required this.onParagraphLongPress,
+    required this.onAutoScrollSpeed,
   });
 
-  /// Nhãn chương trên thanh tiêu đề: "Chương N · Tên". Nếu tên đã tự mang sẵn
-  /// chữ "Chương" thì dùng luôn tên cho khỏi lặp; tên rỗng thì chỉ hiện số.
-  String _chapterLabel(ChapterContent c) {
-    final name = c.name.trim();
-    if (name.isEmpty) return 'Chương ${c.index}';
-    if (name.toLowerCase().startsWith('chương')) return name;
-    return 'Chương ${c.index} · $name';
-  }
-
-  Widget _chrome(Widget child) => AnimatedSize(
-    duration: AppMotion.sheet,
-    curve: AppMotion.enter,
-    alignment: Alignment.topCenter,
-    child: chromeVisible ? child : const SizedBox.shrink(),
-  );
+  /// Chừa đáy cho thanh điều hướng (~60px) + thanh tự cuộn.
+  static const double _navBarReserve = 96;
 
   /// Mở mục lục — đợi select-list đang tải (nếu có) để mục lục mở ra là có sẵn
   /// tên chương, không lấy bản chỉ-số rồi mới nháy tên. Nếu chưa có lần tải nào
@@ -127,11 +138,10 @@ class ReaderView extends StatelessWidget {
     if (id != null && id != currentChapterId) onGoTo(id);
   }
 
-  /// Mở sheet cài đặt hiển thị. Kéo slider cỡ chữ/giãn dòng: chỉ cập nhật
-  /// [liveSettings] để pane text relayout theo, KHÔNG setState cả trang mỗi
-  /// nấc — không ghi đĩa mỗi nấc (saveReaderSettings là I/O) để tránh giật khi
-  /// lướt nhanh. Đổi nền/font thì "chrome" (màu scaffold/appbar/nav) cũng phải
-  /// dựng lại — còn riêng cỡ chữ/giãn dòng thì pane text là đủ.
+  /// Mở sheet cài đặt hiển thị. Kéo slider: chỉ cập nhật [liveSettings] để
+  /// pane text (và lớp độ sáng) vẽ theo, KHÔNG setState cả trang mỗi nấc và
+  /// không ghi đĩa mỗi nấc. Đổi nền/font thì "chrome" (màu scaffold/appbar/nav)
+  /// cũng phải dựng lại — còn lại pane text là đủ.
   void openSettings(BuildContext context) {
     showReaderSettings(
       context,
@@ -143,129 +153,111 @@ class ReaderView extends StatelessWidget {
           onLiveSettingsChange(next);
         }
       },
-      // Nhả tay: chốt settings đang preview làm giá trị cam kết, lưu một lần +
-      // khôi phục vị trí đọc cho bố cục mới. Thiếu bước này thì đổi cỡ chữ giữa
-      // chương nhảy sang paragraph khác (giữ offset pixel cũ trong khi layout
-      // đã đổi).
+      // Nhả tay / chọn xong: chốt settings đang preview làm giá trị cam kết,
+      // lưu một lần + khôi phục vị trí đọc cho bố cục mới.
       onCommitted: onSettingsCommitted,
+      onOpenContentRules: () {
+        Navigator.of(context).pop(); // đóng sheet trước khi mở trang lọc
+        actions.openContentRules();
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final onBg = theme.text;
+    final bottomInset =
+        MediaQuery.viewPaddingOf(context).bottom + _navBarReserve;
     return Scaffold(
       backgroundColor: theme.bg,
-      // AppBar giữ hiển thị luôn (mỏng, có % tiến độ). Vùng tap giữa màn chỉ
-      // ẩn/hiện nav bar dưới — không đụng layout [PreferredSizeWidget] của
-      // Scaffold.appBar, an toàn cho cả desktop lẫn mobile.
-      appBar: AppBar(
-        backgroundColor: theme.bg,
-        foregroundColor: onBg,
-        surfaceTintColor: Colors.transparent,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              book.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: onBg),
-            ),
-            if (content != null)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _chapterLabel(content!),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.normal,
-                        color: onBg.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder<double>(
-                    valueListenable: progressRatio,
-                    builder: (context, p, _) => Text(
-                      '${(p * 100).round()}%',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: onBg.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-        actions: [
-          if (onDownload != null)
-            IconButton(
-              tooltip: 'Tải chương về',
-              onPressed: onDownload,
-              icon: const Icon(Icons.download_outlined),
-            ),
-          IconButton(
-            tooltip: 'Cài đặt hiển thị',
-            onPressed: () => openSettings(context),
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
-      // Bọc thân trang bằng Focus để đọc bằng bàn phím: trái/phải lật chương,
-      // lên/xuống cuộn. autofocus để vào trang là bấm được ngay, khỏi click.
-      // Ngoài ra chia vùng chạm trái/giữa/phải cho mobile: lật chương + ẩn UI.
-      body: GestureDetector(
-        onTapDown: onTapDown,
-        onTap: onTap,
+      body: Listener(
+        // Chạm giữ màn hình thì tự cuộn tạm nhường tay người dùng.
+        onPointerDown: onPointerDown,
+        onPointerUp: onPointerUp,
+        onPointerCancel: onPointerUp,
         child: Stack(
           children: [
+            // Bọc thân trang bằng Focus để đọc bằng bàn phím: trái/phải lật
+            // chương, lên/xuống cuộn. autofocus để vào trang là bấm được ngay.
             Positioned.fill(
-              child: Focus(
-                focusNode: keyboardFocus,
-                autofocus: true,
-                onKeyEvent: onKey,
-                child: _buildBody(),
+              child: GestureDetector(
+                onTapUp: onTapUp,
+                child: Focus(
+                  focusNode: keyboardFocus,
+                  autofocus: true,
+                  onKeyEvent: onKey,
+                  child: _buildBody(bottomInset),
+                ),
               ),
             ),
-            // Thanh tiến độ mảnh dưới topbar — trực quan hơn số % cô đơn.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ReaderSlide(
+                visible: chromeVisible,
+                hiddenOffset: const Offset(0, -1),
+                child: ReaderTopBar(
+                  book: book,
+                  theme: theme,
+                  content: content,
+                  progressRatio: progressRatio,
+                  actions: actions,
+                  onOpenSettings: () => openSettings(context),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ReaderAutoScrollBar(
+                    scroller: autoScroller,
+                    theme: theme,
+                    speed: currentSettings().autoScrollSpeed,
+                    onSpeedChanged: onAutoScrollSpeed,
+                  ),
+                  if (content != null)
+                    ReaderSlide(
+                      visible: chromeVisible,
+                      hiddenOffset: const Offset(0, 1),
+                      child: ReaderNavBar(
+                        theme: theme,
+                        onPrev: prevId == null ? null : () => onGoTo(prevId),
+                        onNext: nextId == null ? null : () => onGoTo(nextId),
+                        onOpenChapterList: () => openChapterList(context),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // Thanh tiến độ mảnh ở đáy — vẫn thấy khi đọc toàn màn hình.
             if (content != null)
-              Positioned(top: 0, left: 0, right: 0, child: _progressLine(onBg)),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: ReaderProgressLine(
+                  ratio: progressRatio,
+                  color: theme.text.withValues(alpha: 0.35),
+                ),
+              ),
+            Positioned.fill(child: ReaderDimLayer(settings: liveSettings)),
           ],
         ),
       ),
-      // Nav bar dưới cũng ẩn/hiện theo vùng chạm — đọc liền mạch hơn.
-      bottomNavigationBar: content == null ? null : _chrome(_navBar(context)),
     );
   }
 
-  /// Thanh tiến độ 2px theo vị trí đọc trong chương ([progressRatio] —
-  /// nguồn số % trên thanh tiêu đề, nên không rebuild cả trang).
-  Widget _progressLine(Color onBg) {
-    return ValueListenableBuilder<double>(
-      valueListenable: progressRatio,
-      builder: (context, p, _) => IgnorePointer(
-        child: SizedBox(
-          width: double.infinity,
-          height: 2,
-          child: FractionallySizedBox(
-            widthFactor: p,
-            child: ColoredBox(color: onBg.withValues(alpha: 0.35)),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody() {
+  Widget _buildBody(double bottomInset) {
     if (loading) {
       // Khung xương tông theo nền trình đọc (không theo theme app).
-      return ReaderSkeleton(onBg: theme.text.withValues(alpha: 0.18));
+      return Padding(
+        padding: EdgeInsets.only(top: topInset),
+        child: ReaderSkeleton(onBg: theme.text.withValues(alpha: 0.18)),
+      );
     }
     if (error != null) {
       return ErrorView(message: error!, onRetry: onRetry);
@@ -285,71 +277,11 @@ class ReaderView extends StatelessWidget {
       content: content,
       liveSettings: liveSettings,
       scrollController: scrollController,
+      tracker: tracker,
+      topInset: topInset,
+      bottomInset: bottomInset,
       onOpenNext: nextId == null ? null : () => onGoTo(nextId),
+      onParagraphLongPress: onParagraphLongPress,
     );
   }
-
-  Widget _navBar(BuildContext context) {
-    final prevId = this.prevId;
-    final nextId = this.nextId;
-    return Container(
-      color: theme.bg,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: theme.text),
-                  onPressed: prevId == null ? null : () => onGoTo(prevId),
-                  icon: const Icon(Icons.chevron_left),
-                  label: const Text('Trước'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              // Nút chỉ có icon — cần tooltip để screen reader đọc được tên
-              // (tooltip đồng thời là nhãn semantic của nút).
-              SizedBox(
-                width: 52,
-                height: 44,
-                child: Tooltip(
-                  message: 'Mục lục',
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.text,
-                      padding: EdgeInsets.zero,
-                    ),
-                    onPressed: () => openChapterList(context),
-                    child: const Icon(Icons.format_list_bulleted),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: nextId == null ? null : () => onGoTo(nextId),
-                  icon: const Icon(Icons.chevron_right),
-                  label: const Text('Sau'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bề ngang tối đa của cột chữ và padding ngang của nó. Chữ ký bố cục phải
-/// tính theo đây chứ không phải bề ngang màn hình: cột chữ đã bị chặn ở đây,
-/// nên trên desktop kéo cửa sổ 1400 -> 1000 chữ vẫn ngắt dòng y hệt — ký theo
-/// màn hình là vứt oan offset chính xác rồi tụt về nhắm áng chừng theo tỉ lệ.
-const double readerColumnWidth = 760;
-const double readerColumnPadding = 22;
-
-double readerTextWidth(BuildContext context) {
-  final screen = MediaQuery.sizeOf(context).width;
-  final column = screen < readerColumnWidth ? screen : readerColumnWidth;
-  return column - readerColumnPadding * 2;
 }

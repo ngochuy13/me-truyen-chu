@@ -24,4 +24,16 @@ class ChapterContent {
   });
 
   bool get isEmpty => paragraphs.isEmpty;
+
+  /// Cùng chương, khác nội dung — dùng khi lọc chữ rác khỏi các đoạn văn.
+  ChapterContent withParagraphs(List<String> paragraphs) => ChapterContent(
+    id: id,
+    bookId: bookId,
+    name: name,
+    index: index,
+    paragraphs: paragraphs,
+    isLocked: isLocked,
+    nextId: nextId,
+    prevId: prevId,
+  );
 }
