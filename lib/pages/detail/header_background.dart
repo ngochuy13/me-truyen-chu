@@ -5,12 +5,17 @@ import 'package:flutter/material.dart';
 import '../../widgets/app_cover.dart';
 import '../../widgets/story_cover.dart';
 import '../../widgets/vip_badge.dart';
+import 'header_chip.dart';
 import '../../models/story.dart';
 
 /// Nền header: bìa phóng to + làm mờ + lớp phủ gradient, cùng bìa nhỏ nổi lên.
 class HeaderBackground extends StatelessWidget {
   final Story story;
-  const HeaderBackground({super.key, required this.story});
+
+  /// Tên nguồn của bản đang xem — `null` thì không hiện nhãn nguồn.
+  final String? sourceLabel;
+
+  const HeaderBackground({super.key, required this.story, this.sourceLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +95,9 @@ class HeaderBackground extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (story.showVip || story.statusName.isNotEmpty) ...[
+                    if (story.showVip ||
+                        story.statusName.isNotEmpty ||
+                        sourceLabel != null) ...[
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
@@ -98,23 +105,11 @@ class HeaderBackground extends StatelessWidget {
                         children: [
                           if (story.showVip) const VipBadge(onCover: true),
                           if (story.statusName.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                story.statusName,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            HeaderChip(story.statusName),
+                          if (sourceLabel != null)
+                            HeaderChip(
+                              sourceLabel!,
+                              icon: Icons.public_rounded,
                             ),
                         ],
                       ),

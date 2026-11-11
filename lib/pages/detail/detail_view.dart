@@ -29,8 +29,11 @@ class DetailView extends StatelessWidget {
   final bool hasMoreChapters;
   final List<Widget> relatedSections;
 
-  /// Dải chọn nguồn khi truyện có mặt ở nhiều nguồn — tự ẩn khi chỉ có một.
+  /// Block "Nguồn truyện": nguồn đang xem + cùng truyện ở nguồn khác.
   final Widget sourcePicker;
+
+  /// Tên nguồn của bản đang xem, hiện thành nhãn trên header.
+  final String? sourceLabel;
 
   final VoidCallback onRetryDetail;
   final VoidCallback onRetryChapters;
@@ -54,6 +57,7 @@ class DetailView extends StatelessWidget {
     required this.hasMoreChapters,
     required this.relatedSections,
     required this.sourcePicker,
+    this.sourceLabel,
     required this.onRetryDetail,
     required this.onRetryChapters,
     required this.onOpenReader,
@@ -130,7 +134,9 @@ class DetailView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                RepaintBoundary(child: LeftHeader(story: story)),
+                RepaintBoundary(
+                  child: LeftHeader(story: story, sourceLabel: sourceLabel),
+                ),
                 StatsRow(story: story, loading: loadingDetail),
                 sourcePicker,
                 if (detailError != null)
@@ -191,7 +197,9 @@ class DetailView extends StatelessWidget {
             );
           },
         ),
-        background: RepaintBoundary(child: HeaderBackground(story: story)),
+        background: RepaintBoundary(
+          child: HeaderBackground(story: story, sourceLabel: sourceLabel),
+        ),
       ),
     );
   }

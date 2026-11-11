@@ -6,11 +6,16 @@ import '../../models/story.dart';
 import '../../widgets/app_cover.dart';
 import '../../widgets/story_cover.dart';
 import '../../widgets/vip_badge.dart';
+import 'header_chip.dart';
 
 /// Header dọc cho cột trái ở bố cục desktop.
 class LeftHeader extends StatelessWidget {
   final Story story;
-  const LeftHeader({super.key, required this.story});
+
+  /// Tên nguồn của bản đang xem — `null` thì không hiện nhãn nguồn.
+  final String? sourceLabel;
+
+  const LeftHeader({super.key, required this.story, this.sourceLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -84,25 +89,18 @@ class LeftHeader extends StatelessWidget {
                 const SizedBox(height: 10),
                 const VipBadge(onCover: true),
               ],
-              if (story.statusName.isNotEmpty) ...[
+              if (story.statusName.isNotEmpty || sourceLabel != null) ...[
                 const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    story.statusName,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (story.statusName.isNotEmpty)
+                      HeaderChip(story.statusName),
+                    if (sourceLabel != null)
+                      HeaderChip(sourceLabel!, icon: Icons.public_rounded),
+                  ],
                 ),
               ],
             ],

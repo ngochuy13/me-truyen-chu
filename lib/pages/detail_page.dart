@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/chapter.dart';
 import '../models/reading.dart';
 import '../models/story.dart';
+import '../services/aggregate/cross_source_search.dart';
 import '../services/aggregate/source_api_pool.dart';
 import '../services/epub/epub_download_service.dart';
 import '../services/metruyen_api.dart';
@@ -10,7 +11,8 @@ import '../services/prefs.dart';
 import '../widgets/paginated_list_controller.dart';
 import '../widgets/related_stories.dart';
 import 'detail/detail_view.dart';
-import 'detail/mirror_source_bar.dart';
+import 'detail/other_sources_controller.dart';
+import 'detail/other_sources_section.dart';
 import 'download/download_chapter_sheet.dart';
 import 'reader_page.dart';
 import 'related_list_page.dart';
@@ -53,6 +55,19 @@ class _DetailPageState extends State<DetailPage> {
   bool _hasMoreChapters = true;
   String? _chapterError;
 
+  /// Nguồn của bản đang xem. `sourceId` rỗng = đường một-nguồn cũ -> chính là
+  /// nguồn của facade đang mở trang này.
+  String get _sourceId =>
+      _story.sourceId.isEmpty ? widget.api.source.id : _story.sourceId;
+
+  /// Block "Nguồn truyện": dò cùng truyện này ở các nguồn đang bật khác.
+  late final OtherSourcesController _others = OtherSourcesController(
+    story: widget.story,
+    currentSourceId: _sourceId,
+    search: CrossSourceSearch(pool: widget.pool),
+    sources: widget.prefs.activeSources,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +86,7 @@ class _DetailPageState extends State<DetailPage> {
 
   @override
   void dispose() {
+    _others.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -96,7 +112,11 @@ class _DetailPageState extends State<DetailPage> {
       // biết số liệu có thể đang "cũ" thay vì giả bộ đầy đủ.
       if (mounted) setState(() => _detailError = e.message);
     } finally {
-      if (mounted) setState(() => _loadingDetail = false);
+      if (mounted) {
+        setState(() => _loadingDetail = false);
+        // Dò nguồn khác bằng bản chi tiết (lỗi thì vẫn còn bản tóm tắt).
+        _others.start(_story);
+      }
     }
   }
 
@@ -217,13 +237,13 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   /// Gắn lại danh sách nguồn cho bản [picked]: bản đang xem trở thành một
-  /// mirror, các mirror còn lại giữ nguyên. Không làm thì trang mới mất dải
-  /// chọn nguồn và người dùng kẹt luôn ở nguồn vừa chọn.
+  /// mirror, các bản khác (biết sẵn lẫn vừa dò được) giữ nguyên. Không làm thì
+  /// trang mới phải dò lại từ đầu mới thấy đường quay về nguồn cũ.
   Story _withSiblings(Story picked) => picked.withOrigin(
     picked.sourceId,
     mirrors: [
-      _story.withOrigin(_story.sourceId),
-      for (final m in _story.mirrors)
+      _story.withOrigin(_sourceId),
+      for (final m in _others.options)
         if (m.sourceId != picked.sourceId) m,
     ],
   );
@@ -296,7 +316,12 @@ class _DetailPageState extends State<DetailPage> {
       chapterError: _chapterError,
       hasMoreChapters: _hasMoreChapters,
       relatedSections: _relatedSections(),
-      sourcePicker: MirrorSourceBar(story: _story, onPick: _openMirror),
+      sourcePicker: OtherSourcesSection(
+        controller: _others,
+        currentChapters: chapterTotal(_story),
+        onPick: _openMirror,
+      ),
+      sourceLabel: SourceRegistry.find(_sourceId)?.label,
       onRetryDetail: _loadDetail,
       onRetryChapters: _loadMoreChapters,
       onOpenReader: _openReader,
