@@ -63,7 +63,9 @@ void main() {
 ''';
 
   test('story detail: synopsis lấy từ .content-text, không nuốt HTML', () {
-    final synopsis = map.story(parser.story(detail, fallbackId: '1992')).synopsis;
+    final synopsis = map
+        .story(parser.story(detail, fallbackId: '1992'))
+        .synopsis;
     expect(synopsis, isNot(contains('<')));
     expect(synopsis, isNot(contains('forEach')));
   });

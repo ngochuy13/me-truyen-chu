@@ -21,11 +21,10 @@ void main() {
     expect(merged, hasLength(1));
     expect(merged.single.sourceCount, 3);
     expect(merged.single.sourceId, 'a', reason: 'bản đầu làm đại diện');
-    expect(
-      merged.single.mirrors.map((m) => m.sourceId),
-      ['b', 'c'],
-      reason: 'các bản còn lại thành mirror để trang chi tiết cho chọn nguồn',
-    );
+    expect(merged.single.mirrors.map((m) => m.sourceId), [
+      'b',
+      'c',
+    ], reason: 'các bản còn lại thành mirror để trang chi tiết cho chọn nguồn');
   });
 
   test('khác dấu / khác dấu câu vẫn là một truyện', () {
@@ -45,7 +44,11 @@ void main() {
       from('b', 'Phàm Nhân Tu Tiên', author: 'Đang cập nhật'),
     ]);
 
-    expect(merged, hasLength(1), reason: 'nguồn cào HTML rất hay bỏ trống ô tác giả');
+    expect(
+      merged,
+      hasLength(1),
+      reason: 'nguồn cào HTML rất hay bỏ trống ô tác giả',
+    );
   });
 
   test('cùng tên nhưng tác giả khác hẳn -> hai truyện khác nhau', () {
@@ -141,21 +144,18 @@ void main() {
   test('nguồn ưu tiên đứng làm bản đại diện', () {
     // Nguồn đang đăng nhập phải là nguồn mở ra khi bấm vào thẻ — đó là nguồn
     // duy nhất ghi được tiến độ đọc lên máy chủ.
-    final merged = StoryMerger(preferredSourceId: 'c').take([
-      from('a', 'Đế Bá'),
-      from('b', 'Đế Bá'),
-      from('c', 'Đế Bá'),
-    ]).single;
+    final merged = StoryMerger(
+      preferredSourceId: 'c',
+    ).take([from('a', 'Đế Bá'), from('b', 'Đế Bá'), from('c', 'Đế Bá')]).single;
 
     expect(merged.sourceId, 'c');
     expect(merged.mirrors.map((m) => m.sourceId), ['a', 'b']);
   });
 
   test('nguồn ưu tiên không có trong nhóm -> giữ bản đầu', () {
-    final merged = StoryMerger(preferredSourceId: 'zz').take([
-      from('a', 'Đế Bá'),
-      from('b', 'Đế Bá'),
-    ]).single;
+    final merged = StoryMerger(
+      preferredSourceId: 'zz',
+    ).take([from('a', 'Đế Bá'), from('b', 'Đế Bá')]).single;
 
     expect(merged.sourceId, 'a');
   });

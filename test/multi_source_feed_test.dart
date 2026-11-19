@@ -50,69 +50,83 @@ void main() {
     sortByDate: sortByDate,
     load:
         load ??
-        (api, page) => api.fetchStories(
-          filter: const StoryFilter(),
-          page: page,
-        ),
+        (api, page) =>
+            api.fetchStories(filter: const StoryFilter(), page: page),
   );
 
-  test('trộn xen kẽ vòng tròn, không phải hết nguồn này mới tới nguồn kia', () async {
-    final feed = feedOver([pager('a'), pager('b'), pager('c')]);
+  test(
+    'trộn xen kẽ vòng tròn, không phải hết nguồn này mới tới nguồn kia',
+    () async {
+      final feed = feedOver([pager('a'), pager('b'), pager('c')]);
 
-    final batch = await feed.nextBatch();
+      final batch = await feed.nextBatch();
 
-    expect(
-      batch.map((s) => s.sourceId).take(6),
-      ['a', 'b', 'c', 'a', 'b', 'c'],
-    );
-  });
+      expect(batch.map((s) => s.sourceId).take(6), [
+        'a',
+        'b',
+        'c',
+        'a',
+        'b',
+        'c',
+      ]);
+    },
+  );
 
-  test('một nguồn chết không làm hỏng lượt gom, và được đếm vào scope', () async {
-    final broken = fakeSource(
-      id: 'dead',
-      build: () => FakeBackend(
-        onStories: (_, _) async =>
-            throw const ApiException('Không kết nối được máy chủ.'),
-      ),
-    );
-    final feed = feedOver([pager('a'), broken, pager('b')]);
+  test(
+    'một nguồn chết không làm hỏng lượt gom, và được đếm vào scope',
+    () async {
+      final broken = fakeSource(
+        id: 'dead',
+        build: () => FakeBackend(
+          onStories: (_, _) async =>
+              throw const ApiException('Không kết nối được máy chủ.'),
+        ),
+      );
+      final feed = feedOver([pager('a'), broken, pager('b')]);
 
-    final batch = await feed.nextBatch();
+      final batch = await feed.nextBatch();
 
-    expect(batch, isNotEmpty);
-    expect(batch.every((s) => s.sourceId != 'dead'), isTrue);
-    expect(feed.scope.total, 3);
-    expect(feed.scope.failed, 1);
-    expect(feed.scope.live, 2);
-    expect(feed.scope.degraded, isTrue);
-  });
+      expect(batch, isNotEmpty);
+      expect(batch.every((s) => s.sourceId != 'dead'), isTrue);
+      expect(feed.scope.total, 3);
+      expect(feed.scope.failed, 1);
+      expect(feed.scope.live, 2);
+      expect(feed.scope.degraded, isTrue);
+    },
+  );
 
-  test('loader trả null = nguồn không phục vụ bộ lọc -> bỏ, không tính là lỗi', () async {
-    final feed = feedOver(
-      [pager('a'), pager('b')],
-      load: (api, page) async {
-        if (api.source.id == 'b') return null;
-        return api.fetchStories(filter: const StoryFilter(), page: page);
-      },
-    );
+  test(
+    'loader trả null = nguồn không phục vụ bộ lọc -> bỏ, không tính là lỗi',
+    () async {
+      final feed = feedOver(
+        [pager('a'), pager('b')],
+        load: (api, page) async {
+          if (api.source.id == 'b') return null;
+          return api.fetchStories(filter: const StoryFilter(), page: page);
+        },
+      );
 
-    final batch = await feed.nextBatch();
+      final batch = await feed.nextBatch();
 
-    expect(batch.every((s) => s.sourceId == 'a'), isTrue);
-    expect(feed.scope.failed, 0, reason: 'không hiểu bộ lọc khác với hỏng');
-  });
+      expect(batch.every((s) => s.sourceId == 'a'), isTrue);
+      expect(feed.scope.failed, 0, reason: 'không hiểu bộ lọc khác với hỏng');
+    },
+  );
 
-  test('mỗi nguồn giữ con trỏ trang riêng, cạn đệm mới gọi trang sau', () async {
-    final feed = feedOver([pager('a', pages: 2, perPage: 2)]);
+  test(
+    'mỗi nguồn giữ con trỏ trang riêng, cạn đệm mới gọi trang sau',
+    () async {
+      final feed = feedOver([pager('a', pages: 2, perPage: 2)]);
 
-    final first = await feed.nextBatch();
-    final second = await feed.nextBatch();
+      final first = await feed.nextBatch();
+      final second = await feed.nextBatch();
 
-    expect(first.map((s) => s.name), ['a-p1-0', 'a-p1-1']);
-    expect(second.map((s) => s.name), ['a-p2-0', 'a-p2-1']);
-    expect(await feed.nextBatch(), isEmpty);
-    expect(feed.exhausted, isTrue);
-  });
+      expect(first.map((s) => s.name), ['a-p1-0', 'a-p1-1']);
+      expect(second.map((s) => s.name), ['a-p2-0', 'a-p2-1']);
+      expect(await feed.nextBatch(), isEmpty);
+      expect(feed.exhausted, isTrue);
+    },
+  );
 
   test('reset cho nguồn từng lỗi một cơ hội nữa', () async {
     var attempt = 0;
@@ -184,8 +198,9 @@ void main() {
     NovelSource fixed(String id) => fakeSource(
       id: id,
       build: () => FakeBackend(
-        onStories: (_, page) async =>
-            page > 1 ? const [] : [fakeStory('Tru Tiên'), fakeStory('Thánh Khư')],
+        onStories: (_, page) async => page > 1
+            ? const []
+            : [fakeStory('Tru Tiên'), fakeStory('Thánh Khư')],
       ),
     );
     final feed = feedOver([fixed('a')]);
@@ -239,18 +254,21 @@ void main() {
       ]);
     });
 
-    test('truyện KHÔNG có ngày giữ nguyên chỗ, không bị đẩy xuống đáy', () async {
-      // Nguồn 'b' không trả ngày bao giờ — sắp kiểu "không ngày xuống cuối" là
-      // nó biến mất khỏi trang chủ.
-      final feed = feedOver([
-        dated('a', [('a-cũ', day(1)), ('a-mới', day(9))]),
-        dated('b', [('b-1', null), ('b-2', null)]),
-      ], sortByDate: true);
+    test(
+      'truyện KHÔNG có ngày giữ nguyên chỗ, không bị đẩy xuống đáy',
+      () async {
+        // Nguồn 'b' không trả ngày bao giờ — sắp kiểu "không ngày xuống cuối" là
+        // nó biến mất khỏi trang chủ.
+        final feed = feedOver([
+          dated('a', [('a-cũ', day(1)), ('a-mới', day(9))]),
+          dated('b', [('b-1', null), ('b-2', null)]),
+        ], sortByDate: true);
 
-      final batch = await feed.nextBatch();
+        final batch = await feed.nextBatch();
 
-      expect(batch.map((s) => s.name), ['a-mới', 'b-1', 'a-cũ', 'b-2']);
-    });
+        expect(batch.map((s) => s.name), ['a-mới', 'b-1', 'a-cũ', 'b-2']);
+      },
+    );
 
     test('tắt cờ thì giữ nguyên thứ tự xen kẽ vòng tròn', () async {
       final feed = feedOver([

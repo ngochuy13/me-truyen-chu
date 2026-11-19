@@ -51,19 +51,26 @@ void main() {
       expect(beats, 2);
     });
 
-    test('bấm lại đúng trạng thái đang có thì không bắn tín hiệu thừa', () async {
-      final prefs = await Prefs.load();
-      final victim = SourceRegistry.all.firstWhere(
-        (s) => s.id != prefs.source.id,
-      );
-      await prefs.setSourceHidden(victim.id, true);
-      var beats = 0;
-      prefs.activeSourcesRevision.addListener(() => beats++);
+    test(
+      'bấm lại đúng trạng thái đang có thì không bắn tín hiệu thừa',
+      () async {
+        final prefs = await Prefs.load();
+        final victim = SourceRegistry.all.firstWhere(
+          (s) => s.id != prefs.source.id,
+        );
+        await prefs.setSourceHidden(victim.id, true);
+        var beats = 0;
+        prefs.activeSourcesRevision.addListener(() => beats++);
 
-      await prefs.setSourceHidden(victim.id, true);
+        await prefs.setSourceHidden(victim.id, true);
 
-      expect(beats, 0, reason: 'không có gì đổi -> đừng tải lại cả trang chủ');
-    });
+        expect(
+          beats,
+          0,
+          reason: 'không có gì đổi -> đừng tải lại cả trang chủ',
+        );
+      },
+    );
 
     test('nguồn đang đăng nhập không tắt được -> không tín hiệu', () async {
       final prefs = await Prefs.load();
@@ -132,7 +139,10 @@ void main() {
     });
 
     test('chuẩn hoá để so khớp: bỏ dấu, thường hoá, gom dấu câu', () {
-      expect(foldForMatch('Đấu La Đại Lục (Bản Dịch)'), 'dau la dai luc ban dich');
+      expect(
+        foldForMatch('Đấu La Đại Lục (Bản Dịch)'),
+        'dau la dai luc ban dich',
+      );
       expect(foldForMatch('dau-la-dai-luc'), 'dau la dai luc');
       expect(foldForMatch('  ???  '), '');
     });

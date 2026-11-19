@@ -9,7 +9,10 @@ import 'package:metruyen_moi/services/prefs.dart';
 import 'support/fake_backend.dart';
 
 NovelSource _sourceThatAnswers(Future<AppUser> Function() onAccount) =>
-    fakeSource(id: 'test-src', build: () => FakeBackend(onAccount: onAccount));
+    fakeSource(
+      id: 'test-src',
+      build: () => FakeBackend(onAccount: onAccount),
+    );
 
 const _saved = Session(token: 'tok', refreshToken: 'ref', userId: 'uid');
 const _user = AppUser(

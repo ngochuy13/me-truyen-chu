@@ -59,10 +59,9 @@ void main() {
   test('nguồn gốc + các nguồn trùng sống sót qua cache', () async {
     // Mở lại app mà mất nguồn gốc thì mọi thẻ mở nhầm sang nguồn đang đăng
     // nhập, và huy hiệu "N nguồn" biến mất.
-    final merged = _story('1').withOrigin(
-      'nguon-a',
-      mirrors: [_story('9').withOrigin('nguon-b')],
-    );
+    final merged = _story(
+      '1',
+    ).withOrigin('nguon-a', mirrors: [_story('9').withOrigin('nguon-b')]);
 
     await FeedCache.instance.write('all-2-x', const StoryFilter(), [
       merged,

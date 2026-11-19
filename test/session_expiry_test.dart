@@ -51,10 +51,7 @@ void main() {
       );
 
       expect(s.expiresAt, isNotNull);
-      expect(
-        s.expiresAt!.difference(at).inSeconds.abs(),
-        lessThanOrEqualTo(1),
-      );
+      expect(s.expiresAt!.difference(at).inSeconds.abs(), lessThanOrEqualTo(1));
       expect(s.isExpired, isFalse);
       expect(s.needsRenew, isFalse);
     });
@@ -63,7 +60,11 @@ void main() {
       const s = Session(token: 'opaque-token', refreshToken: '', userId: 'u');
 
       expect(s.expiresAt, isNull);
-      expect(s.isExpired, isFalse, reason: 'không biết thì không được kết luận');
+      expect(
+        s.isExpired,
+        isFalse,
+        reason: 'không biết thì không được kết luận',
+      );
       expect(s.needsRenew, isFalse);
     });
 
@@ -93,64 +94,70 @@ void main() {
       return AuthController(api: api, prefs: prefs);
     }
 
-    test('token sắp chết + nguồn làm mới được -> gia hạn rồi vào bình thường', () async {
-      var refreshed = 0;
-      var accountCalls = 0;
-      final source = fakeSource(
-        id: 'firebase-like',
-        build: () => FakeBackend(
-          onRefresh: () async {
-            refreshed++;
-            return true;
-          },
-          onAccount: () async {
-            accountCalls++;
-            return user;
-          },
-        ),
-      );
-      final auth = await authWith(
-        source,
-        token: jwtExpiringAt(DateTime.now().add(const Duration(minutes: 2))),
-      );
+    test(
+      'token sắp chết + nguồn làm mới được -> gia hạn rồi vào bình thường',
+      () async {
+        var refreshed = 0;
+        var accountCalls = 0;
+        final source = fakeSource(
+          id: 'firebase-like',
+          build: () => FakeBackend(
+            onRefresh: () async {
+              refreshed++;
+              return true;
+            },
+            onAccount: () async {
+              accountCalls++;
+              return user;
+            },
+          ),
+        );
+        final auth = await authWith(
+          source,
+          token: jwtExpiringAt(DateTime.now().add(const Duration(minutes: 2))),
+        );
 
-      await auth.restore();
+        await auth.restore();
 
-      expect(refreshed, 1, reason: 'làm mới trước, không đợi ăn 401');
-      expect(accountCalls, 1);
-      expect(auth.isLoggedIn, isTrue);
-      expect(auth.sessionExpired, isFalse);
-    });
+        expect(refreshed, 1, reason: 'làm mới trước, không đợi ăn 401');
+        expect(accountCalls, 1);
+        expect(auth.isLoggedIn, isTrue);
+        expect(auth.sessionExpired, isFalse);
+      },
+    );
 
-    test('token đã chết + nguồn không gia hạn được -> báo hết hạn, khỏi gọi mạng', () async {
-      var accountCalls = 0;
-      final source = fakeSource(
-        id: 'sanctum-like',
-        build: () => FakeBackend(
-          onAccount: () async {
-            accountCalls++;
-            return user;
-          },
-        ),
-      );
-      final auth = await authWith(
-        source,
-        token: jwtExpiringAt(
-          DateTime.now().subtract(const Duration(minutes: 1)),
-        ),
-      );
+    test(
+      'token đã chết + nguồn không gia hạn được -> báo hết hạn, khỏi gọi mạng',
+      () async {
+        var accountCalls = 0;
+        final source = fakeSource(
+          id: 'sanctum-like',
+          build: () => FakeBackend(
+            onAccount: () async {
+              accountCalls++;
+              return user;
+            },
+          ),
+        );
+        final auth = await authWith(
+          source,
+          token: jwtExpiringAt(
+            DateTime.now().subtract(const Duration(minutes: 1)),
+          ),
+        );
 
-      await auth.restore();
+        await auth.restore();
 
-      expect(
-        accountCalls,
-        0,
-        reason: 'gọi tiếp chỉ tốn một request chắc chắn 401',
-      );
-      expect(auth.isLoggedIn, isFalse);
-      expect(auth.sessionExpired, isTrue, reason: 'phải nói ra lý do');
-      expect(prefs.session(source), isNull);
-    });
+        expect(
+          accountCalls,
+          0,
+          reason: 'gọi tiếp chỉ tốn một request chắc chắn 401',
+        );
+        expect(auth.isLoggedIn, isFalse);
+        expect(auth.sessionExpired, isTrue, reason: 'phải nói ra lý do');
+        expect(prefs.session(source), isNull);
+      },
+    );
 
     test('token đục vẫn đi đường cũ: cứ gọi, để máy chủ phán', () async {
       var accountCalls = 0;
@@ -171,21 +178,24 @@ void main() {
       expect(auth.isLoggedIn, isTrue);
     });
 
-    test('máy chủ từ chối (401) -> đánh dấu hết hạn chứ không xoá câm lặng', () async {
-      final source = fakeSource(
-        id: 'rejects',
-        build: () => FakeBackend(
-          onAccount: () async =>
-              throw const ApiException('Hết hạn.', statusCode: 401),
-        ),
-      );
-      final auth = await authWith(source, token: 'opaque-token');
+    test(
+      'máy chủ từ chối (401) -> đánh dấu hết hạn chứ không xoá câm lặng',
+      () async {
+        final source = fakeSource(
+          id: 'rejects',
+          build: () => FakeBackend(
+            onAccount: () async =>
+                throw const ApiException('Hết hạn.', statusCode: 401),
+          ),
+        );
+        final auth = await authWith(source, token: 'opaque-token');
 
-      await auth.restore();
+        await auth.restore();
 
-      expect(auth.sessionExpired, isTrue);
-      expect(prefs.session(source), isNull);
-    });
+        expect(auth.sessionExpired, isTrue);
+        expect(prefs.session(source), isNull);
+      },
+    );
 
     test('tự bấm đăng xuất thì không phải "hết hạn"', () async {
       final source = fakeSource(

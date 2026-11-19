@@ -20,9 +20,7 @@ void main() {
   Future<void> pumpForm(WidgetTester tester, AuthController auth) =>
       tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: LoginForm(auth: auth, canRegister: true),
-          ),
+          home: Scaffold(body: LoginForm(auth: auth, canRegister: true)),
         ),
       );
 
