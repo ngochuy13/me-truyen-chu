@@ -2,7 +2,7 @@ import '../../json.dart';
 import '../../source/html_text.dart';
 import 'truyentv_site.dart';
 
-/// Cào HTML của **TruyenTV** (`tvtruyen.vip`) ra `JsonMap` để mapper dùng chung
+/// Cào HTML của **TruyenTV** (`tvtruyen1.com`) ra `JsonMap` để mapper dùng chung
 /// một đường với các nguồn khác. Trang render phía server, mọi thứ cần lấy đều
 /// bám mốc ổn định (`id="comic_name"`, `class="info-mobile-card"`,
 /// `id="chapter-content"`) chứ không bám class trình bày.

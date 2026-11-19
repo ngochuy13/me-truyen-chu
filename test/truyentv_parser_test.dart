@@ -17,13 +17,13 @@ void main() {
     </div>
     <div class="detail">
         <div class="name">
-                <a href="https://www.tvtruyen.vip/cong-chua-that-sung-nam-lai-menh.html"
+                <a href="https://www.tvtruyen1.com/cong-chua-that-sung-nam-lai-menh.html"
                     title="CÔNG CHÚA THẤT SỦNG NẮM LẠI MỆNH">CÔNG CHÚA</a>
                 <span class="label-title label-full"></span>
             </div>
             <div class="view-count-inline"><svg></svg> 0 </div>
         <div class="info-latest-chapter">
-            <a href="https://www.tvtruyen.vip/cong-chua-that-sung-nam-lai-menh/chuong-5"
+            <a href="https://www.tvtruyen1.com/cong-chua-that-sung-nam-lai-menh/chuong-5"
                 title="CÔNG CHÚA - Chương 5"><div class="chapter-text">Chương 5</div></a>
         </div>
     </div>
@@ -37,11 +37,11 @@ void main() {
     </div>
     <div class="detail">
         <div class="name">
-            <a href="https://www.tvtruyen.vip/den-sang-nguoi-ben-canh.html"
+            <a href="https://www.tvtruyen1.com/den-sang-nguoi-ben-canh.html"
                 title="Đèn Sáng Người Bên Cạnh">Đèn Sáng Người Bên Cạnh</a>
         </div>
         <div class="info-latest-chapter">
-            <a href="https://www.tvtruyen.vip/den-sang-nguoi-ben-canh/chuong-5"
+            <a href="https://www.tvtruyen1.com/den-sang-nguoi-ben-canh/chuong-5"
                 title="Đèn - Chương 5">Chương 5</a>
         </div>
     </div>
@@ -80,15 +80,15 @@ void main() {
 <h3 class="title" itemprop="name" id="comic_name" data-comic_slug="den-sang-nguoi-ben-canh">Đèn Sáng Người Bên Cạnh</h3>
 <div class="book"><img itemprop="image" src="https://cdn-2.cscldsck.com/comics/thumb/den-sang-nguoi-ben-canh.webp" /></div>
 <div class="genres">
-  <a class="item-value" itemprop="genre" href="https://www.tvtruyen.vip/the-loai/hien-dai.html" title="Hiện đại">Hiện đại</a>
+  <a class="item-value" itemprop="genre" href="https://www.tvtruyen1.com/the-loai/hien-dai.html" title="Hiện đại">Hiện đại</a>
 </div>
 <div class="author">
-  <a class="item-value" itemprop="author" href="https://www.tvtruyen.vip/tac-gia" title=""></a>
+  <a class="item-value" itemprop="author" href="https://www.tvtruyen1.com/tac-gia" title=""></a>
 </div>
 <div><h3>Trạng thái:</h3><span class="text-success item-value">Full</span></div>
 <div><h3>Lượt xem:</h3><span>1.234</span></div>
 <div><h3>Chương mới nhất:</h3>
-  <a href="https://www.tvtruyen.vip/den-sang-nguoi-ben-canh/chuong-5">Chương 5</a>
+  <a href="https://www.tvtruyen1.com/den-sang-nguoi-ben-canh/chuong-5">Chương 5</a>
 </div>
 ''';
 
@@ -118,7 +118,7 @@ void main() {
   });
 
   const chapterPage = '''
-<h2><a class="chapter-title" href="https://www.tvtruyen.vip/den-sang-nguoi-ben-canh/chuong-5"
+<h2><a class="chapter-title" href="https://www.tvtruyen1.com/den-sang-nguoi-ben-canh/chuong-5"
     title="Đèn Sáng Người Bên Cạnh - Chương 5">
     <span class="chapter-text-info"><span>#5. Chương 5</span></a></h2>
 <div id="chapter-content">
@@ -129,8 +129,8 @@ void main() {
 </div>
 <div class="clear"></div>
 <div class="chapter-modal-pagination">
-  <a class="chapter-modal-prev " href="https://www.tvtruyen.vip/den-sang-nguoi-ben-canh/chuong-4">Chương 4</a>
-  <a class="chapter-modal-next disabled" href="https://www.tvtruyen.vip/den-sang-nguoi-ben-canh">Hết chương</a>
+  <a class="chapter-modal-prev " href="https://www.tvtruyen1.com/den-sang-nguoi-ben-canh/chuong-4">Chương 4</a>
+  <a class="chapter-modal-next disabled" href="https://www.tvtruyen1.com/den-sang-nguoi-ben-canh">Hết chương</a>
 </div>
 ''';
 
@@ -154,11 +154,11 @@ void main() {
   });
 
   const menuPage = '''
-<a href="https://www.tvtruyen.vip/the-loai/tat-ca/truyen-moi">Truyện mới</a>
-<a href="https://www.tvtruyen.vip/the-loai/tat-ca.html" title="Tất cả">Tất cả</a>
-<a href="https://www.tvtruyen.vip/the-loai/hien-dai.html" title="Truyện Hiện đại">Hiện đại</a>
-<a href="https://www.tvtruyen.vip/the-loai/ngon-tinh.html" title="Ngôn Tình">Ngôn Tình</a>
-<a href="https://www.tvtruyen.vip/the-loai/hien-dai.html" title="Truyện Hiện đại">Hiện đại (lặp)</a>
+<a href="https://www.tvtruyen1.com/the-loai/tat-ca/truyen-moi">Truyện mới</a>
+<a href="https://www.tvtruyen1.com/the-loai/tat-ca.html" title="Tất cả">Tất cả</a>
+<a href="https://www.tvtruyen1.com/the-loai/hien-dai.html" title="Truyện Hiện đại">Hiện đại</a>
+<a href="https://www.tvtruyen1.com/the-loai/ngon-tinh.html" title="Ngôn Tình">Ngôn Tình</a>
+<a href="https://www.tvtruyen1.com/the-loai/hien-dai.html" title="Truyện Hiện đại">Hiện đại (lặp)</a>
 ''';
 
   test(

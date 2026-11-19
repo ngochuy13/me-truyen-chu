@@ -403,14 +403,14 @@
   {
     "id": "truyentv",
     "name": "truyentv",
-    "baseUrl": "https://tvtruyen.vip",
+    "baseUrl": "https://www.tvtruyen1.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-30",
+    "lastCheckedAt": "2026-11-19",
     "inApp": true,
-    "notes": "HOST ĐỔI: app dùng https://www.tvtruyen.vip (truyentv_site.dart) — giờ redirect 200 → www.tvtruyen.space (~0.8s). Host .vip không ổn định (đã ghi), .space/.live ổn định. Nguồn KHÔNG chết. Đề xuất implement: cập nhật hằng host backend sang www.tvtruyen.space vs www.tvtruyen.live để bỏ chặn. Giữ healthy qua redirect.",
+    "notes": "HOST ĐỔI 2026-11-19: tvtruyen.vip chết (timeout), site công bố domain mới tvtruyen1.com (từng qua tvtruyen.space). App dùng https://www.tvtruyen1.com (truyentv_site.dart); bản không www 301 sang www. Parser khớp link tuyệt đối theo baseUrl nên đổi domain là phải đổi hằng này.",
     "latencyMs": 0
   },
   {

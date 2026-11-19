@@ -18,12 +18,12 @@ import 'truyentv_mapper.dart';
 import 'truyentv_parser.dart';
 import 'truyentv_site.dart';
 
-/// Nguồn `tvtruyen.vip` (TruyenTV — brand truyentv, `truyentv.com` 301 sang
+/// Nguồn `tvtruyen1.com` (TruyenTV — brand truyentv, `truyentv.com` 301 sang
 /// đây). Site render HTML phía server; chỉ riêng `/chapter-list` trả JSON.
 const NovelSource kTruyenTvSource = NovelSource(
   id: 'tvtruyen', // ⚠️ KHÔNG đổi sau khi phát hành
   label: 'TruyenTV',
-  host: 'tvtruyen.vip',
+  host: 'tvtruyen1.com',
   description: 'Truyện chữ tiếng Việt',
   capabilities: SourceCapabilities(
     // Site có hai cổng xếp hàng (mới cập nhật, hot) — không có BXH thật.
@@ -38,7 +38,7 @@ const NovelSource kTruyenTvSource = NovelSource(
 
 NovelBackend _buildTruyenTv() => TruyenTvBackend(site: kTruyenTvSite);
 
-/// Client `tvtruyen.vip`. [unwrap] trả HTML thô, riêng `/chapter-list` là JSON —
+/// Client `tvtruyen1.com`. [unwrap] trả HTML thô, riêng `/chapter-list` là JSON —
 /// bóc bằng [SourceHttp.decodeBody] trước, HTML thì trả nguyên.
 class TruyenTvBackend extends NovelBackend with SourceHttp {
   TruyenTvBackend({required TruyenTvSite site, http.Client? client})

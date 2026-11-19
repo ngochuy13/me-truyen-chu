@@ -1,6 +1,6 @@
 import '../../api_types.dart';
 
-/// Cấu hình & cách dựng URL của nguồn **TruyenTV** (`tvtruyen.vip` — thương hiệu
+/// Cấu hình & cách dựng URL của nguồn **TruyenTV** (`tvtruyen1.com` — thương hiệu
 /// truyentv, `truyentv.com` 301 sang đây). Site render HTML phía server, không
 /// có API đọc — chỉ riêng endpoint `/chapter-list` trả JSON để nhảy chương.
 ///
@@ -30,9 +30,9 @@ class TruyenTvSite {
   String chapterPath(String id) => id;
 }
 
-/// `tvtruyen.vip` (TruyenTV). Site có hai cổng xếp hàng chắc chắn: mới cập nhật
+/// `tvtruyen1.com` (TruyenTV). Site có hai cổng xếp hàng chắc chắn: mới cập nhật
 /// (`truyen-moi`) và hot (`truyen-hot`). Không có trang "mới đăng" riêng.
 const TruyenTvSite kTruyenTvSite = TruyenTvSite(
-  baseUrl: 'https://www.tvtruyen.vip',
+  baseUrl: 'https://www.tvtruyen1.com',
   lists: {SortOption.latest: 'truyen-moi', SortOption.mostRead: 'truyen-hot'},
 );
