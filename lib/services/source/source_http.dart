@@ -7,10 +7,12 @@ import 'package:http/http.dart' as http;
 
 import '../api_types.dart';
 import '../novel_backend.dart';
+import 'hedged_request.dart';
 
 /// Đầu gọi HTTP dùng chung cho mọi nguồn: dựng URL, gắn header, timeout, log,
-/// **tự nhảy sang tên miền dự phòng khi một tên miền chết**, thử lại một lần
-/// khi 401, và quy lỗi mạng về [ApiException] tiếng Việt.
+/// **tự nhảy sang tên miền dự phòng khi một tên miền chết**, GET treo thì bắn
+/// thêm lượt song song ([hedged]), thử lại một lần khi 401, và quy lỗi mạng về
+/// [ApiException] tiếng Việt.
 ///
 /// Nguồn mới chỉ khai [baseUrls] / [logName] / [httpClient], viết [headers] và
 /// [unwrap] cho đúng envelope của mình — không chép lại try/catch/timeout nữa.
@@ -124,9 +126,10 @@ mixin SourceHttp on NovelBackend {
       final uri = _uri(hosts[index], path, query);
       try {
         final h = headers(auth: auth, json: body != null);
+        // GET treo (bị chặn lúc bắt tay TLS) thì bắn thêm lượt — xem [hedged].
         final res =
             await (method == 'GET'
-                    ? httpClient.get(uri, headers: h)
+                    ? hedged(() => httpClient.get(uri, headers: h))
                     : httpClient.post(uri, headers: h, body: json.encode(body)))
                 .timeout(timeout);
         _log(method, uri, status: res.statusCode);
