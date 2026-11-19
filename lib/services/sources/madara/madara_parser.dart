@@ -133,24 +133,42 @@ class MadaraParser {
   /// và runtime chỉ tra id ngược về URL, không đoán lại từ số.
   static final RegExp _chapterPath = RegExp(r'/(chuong-[0-9]+(?:-[^/]+)?)/?$');
 
+  static final RegExp _chapterNumber = RegExp(r'chuong-(\d+)');
+
+  /// Số chương = con số **ngay sau** `chuong-`. Không gom mọi chữ số trong
+  /// slug: `chuong-188-2` (phần 2 của chương 188, gaumeoteam) phải là 188 chứ
+  /// không phải 1882.
+  static int chapterIndex(String path) =>
+      int.tryParse(_chapterNumber.firstMatch(path)?.group(1) ?? '') ?? 0;
+
   /// Danh sách chương từ response AJAX — id `{bookId}/(chuong-N[-slug])`.
+  ///
+  /// AJAX trả mới → cũ; chương tách phần (`188`, `188-2`) trùng số nên giữ thứ
+  /// tự nguồn làm khoá phụ (`List.sort` không ổn định).
   List<JsonMap> chapters(String html, {required String storyId}) {
-    final result = <JsonMap>[];
+    final found = <(int, JsonMap)>[];
     for (final block in _chapterBlock.allMatches(html)) {
       final a = _chapterAnchor.firstMatch(block.group(1)!);
-      final path = a == null
-          ? ''
-          : _chapterPath.firstMatch(a.group(1)!)?.group(1) ?? '';
-      final num = _parseInt(path);
+      if (a == null) continue;
+      final path = _chapterPath.firstMatch(a.group(1)!)?.group(1) ?? '';
+      final num = chapterIndex(path);
       if (num == 0) continue;
-      result.add({
-        'id': '$storyId/$path',
-        'name': _clean(_textOnly(block.group(1)!).split('\n').first),
-        'index': num,
-      });
+      found.add((
+        found.length,
+        {
+          'id': '$storyId/$path',
+          // Chữ trong `<a>` — không lấy dòng đầu của cả khối: có theme xuống
+          // dòng ngay sau `<li>` (tên ra rỗng), khối còn kèm ngày đăng.
+          'name': _clean(a.group(2)!),
+          'index': num,
+        },
+      ));
     }
-    return result
-      ..sort((x, y) => (x['index'] as int).compareTo(y['index'] as int));
+    found.sort((x, y) {
+      final byIndex = (x.$2['index'] as int).compareTo(y.$2['index'] as int);
+      return byIndex != 0 ? byIndex : y.$1.compareTo(x.$1);
+    });
+    return [for (final (_, chapter) in found) chapter];
   }
 
   // ------------------------------------------------- Nội dung chương
@@ -165,9 +183,19 @@ class MadaraParser {
     dotAll: true,
   );
   static final RegExp _paragraph = RegExp(r'<p[^>]*>(.*?)</p>', dotAll: true);
-  static final RegExp _prev = RegExp(r'class="prev_page"?[^>]*href="([^"]+)"');
-  static final RegExp _next = RegExp(r'class="next_page"?[^>]*href="([^"]+)"');
+  static final RegExp _anchorTag = RegExp(r'<a\s[^>]*>');
+  static final RegExp _href = RegExp(r'href="([^"]+)"');
+  static final RegExp _prevClass = RegExp(r'class="[^"]*\bprev_page\b');
+  static final RegExp _nextClass = RegExp(r'class="[^"]*\bnext_page\b');
   static final RegExp _titleTag = RegExp(r'<title>(.*?)</title>', dotAll: true);
+
+  /// `<h1 id="chapter-heading">Tên truyện - Chương N</h1>` (gaumeoteam) — tên
+  /// truyện đứng **trước** nên không cắt theo `<title>` được.
+  static final RegExp _chapterHeading = RegExp(
+    r'<h1[^>]*id="chapter-heading"[^>]*>(.*?)</h1>',
+    dotAll: true,
+  );
+  static final RegExp _fromChuong = RegExp(r'(Chương\s*\d.*)$');
 
   JsonMap chapterContent(String html, {required String storyId}) {
     final box = _contentBox.firstMatch(html);
@@ -184,8 +212,8 @@ class MadaraParser {
       'index': 0,
       'paragraphs': paragraphs,
       'isLocked': false,
-      'prev_id': _navChapter(_prev.firstMatch(html)?.group(1), storyId),
-      'next_id': _navChapter(_next.firstMatch(html)?.group(1), storyId),
+      'prev_id': _navChapter(_navHref(html, _prevClass), storyId),
+      'next_id': _navChapter(_navHref(html, _nextClass), storyId),
     };
   }
 
@@ -209,16 +237,25 @@ class MadaraParser {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
-  static String _textOnly(String raw) =>
-      raw.replaceAll(RegExp(r'<[^>]+>'), ' ');
-
-  static int _parseInt(String s) =>
-      int.tryParse(s.replaceAll(RegExp(r'\D'), '')) ?? 0;
-
   static String _chapterTitle(String html) {
+    final heading = _chapterHeading.firstMatch(html);
+    final fromHeading = heading == null
+        ? null
+        : _fromChuong.firstMatch(_clean(heading.group(1)!))?.group(1);
+    if (fromHeading != null) return fromHeading;
     final m = _titleTag.firstMatch(html);
     if (m == null) return '';
     return _clean(m.group(1)!.split(RegExp(r'\s*[-|]\s*')).first);
+  }
+
+  /// Link điều hướng có class [cls] — `class` và `href` đứng thứ tự nào cũng
+  /// được (gaumeoteam: `<a href=".." class="btn next_page">`).
+  static String? _navHref(String html, RegExp cls) {
+    for (final m in _anchorTag.allMatches(html)) {
+      final tag = m.group(0)!;
+      if (cls.hasMatch(tag)) return _href.firstMatch(tag)?.group(1);
+    }
+    return null;
   }
 
   static String? _navChapter(String? url, String storyId) {

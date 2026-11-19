@@ -148,7 +148,9 @@ class MadaraBackend extends NovelBackend with SourceHttp {
     final chapter = parts.length > 1 ? parts[1] : '';
     if (chapter.isEmpty) throw const ApiException('Sai định dạng id chương.');
     final html = await get('${site.pathOf(slug)}$chapter/', const {}) as String;
-    final json = _parse.chapterContent(html, storyId: slug)..['id'] = id;
+    final json = _parse.chapterContent(html, storyId: slug)
+      ..['id'] = id
+      ..['index'] = MadaraParser.chapterIndex(chapter);
     if (json['paragraphs'].isEmpty) {
       throw const ApiException('Không đọc được nội dung chương.');
     }

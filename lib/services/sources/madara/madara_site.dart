@@ -74,6 +74,18 @@ const MadaraSite kTruyenDichFreeSite = MadaraSite(
   searchNeedsPostType: true,
 );
 
+/// `gaumeoteam.com` — nhóm dịch tiểu thuyết BL Hàn, Madara cùng khuôn với
+/// truyendichfree. Khác chuẩn: tên chương trong AJAX xuống dòng sau `<li>`, link
+/// chương sau là `<a href class="btn next_page">`, có chương tách phần
+/// (`chuong-188-2`) — parser đã chịu cả ba.
+const MadaraSite kGauMeoTeamSite = MadaraSite(
+  baseUrl: 'https://gaumeoteam.com',
+  slugPrefix: 'manga',
+  genreBase: 'manga-genre',
+  authorBase: 'manga-author',
+  searchNeedsPostType: true,
+);
+
 /// `truyenchu.net` — WordPress Madara, prefix `/truyen/`.
 const MadaraSite kTruyenChuNetSite = MadaraSite(
   baseUrl: 'https://truyenchu.net',

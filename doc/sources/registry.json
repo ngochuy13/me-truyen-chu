@@ -662,10 +662,10 @@
     "status": "healthy",
     "mirrorOf": null,
     "foundVia": "LNReader-plugins (plugins/vietnamese/truyendich.ts)",
-    "lastCheckedAt": "2026-09-11",
+    "lastCheckedAt": "2026-11-19",
     "latencyMs": 0,
     "inApp": true,
-    "notes": "Kho KHÁC loại: trang truyện dịch/truyện dịch AI độc lập (không convert tự động từ truyenfull-family). Home + '/danh-sach/truyen-moi' trả danh sách truyện thật, detail '/doc-truyen/<slug>' có chapter list '/doc-truyen/<slug>/chuong-N'. Chương 1 của 'Chưởng Môn Tiên Lộ' ~16.5K chars prose thật. Search '/tim-kiem?q=tien' trả kết quả. Không login. Khác kho (dịch AI) so với 36 nguồn convert hiện có."
+    "notes": "Kho KHÁC loại: trang truyện dịch/truyện dịch AI độc lập (không convert tự động từ truyenfull-family). Home + '/danh-sach/truyen-moi' trả danh sách truyện thật, detail '/doc-truyen/<slug>' có chapter list '/doc-truyen/<slug>/chuong-N'. Chương 1 của 'Chưởng Môn Tiên Lộ' ~16.5K chars prose thật. Search '/tim-kiem?q=tien' trả kết quả. Không login. Khác kho (dịch AI) so với 36 nguồn convert hiện có. | 2026-11-19: SNI-blocked intermittently on dev network — 3/6 request timeout lúc connect, 3 request còn lại trả lời ngay (/api/explore 200 0.22s, /api/novels/<slug> 404 JSON đúng). Vẫn healthy."
   },
   {
     "id": "tacgiaviet",
@@ -771,5 +771,582 @@
     "latencyMs": 300,
     "inApp": false,
     "notes": "List + detail + chapter đều SSR 200 (detail 100KB, chapter 151KB, 26 <p>). NHƯNG nội dung chương BỊ OBFUSCATE client-side: script trong trang decode qua custom charmap -> atob -> pako.inflate (window JSON shows baseUrl + 'decompress-script', dùng pako.min.js). Không lấy được plaintext chương server-side -> cửa 5 (JS-challenge/obfuscation), same class as hako. Kho WordPress Madara trộn thể loại; không phải mirror truyenfull/convert rõ ràng nhưng nội dung đọc bị gate. Reject cửa 5, không đếm healthy."
+  },
+  {
+    "id": "gaumeoteam",
+    "name": "Gấu Mèo Team",
+    "baseUrl": "https://gaumeoteam.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Tiểu thuyết BL/đam mỹ Hàn dịch bởi nhóm"
+    },
+    "endpointsTested": [
+      "GET / (trang chủ = mới cập nhật, card truyện + 2 chương mới nhất)",
+      "GET /?s=swan&post_type=wp-manga",
+      "GET /manga/black-swan-novel/",
+      "GET /manga/black-swan-novel/chuong-267/"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (BaoBao666888/gaumeoteam)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 300,
+    "inApp": true,
+    "notes": "ENGINE: WordPress Madara (generator \"Powered by Madara\", wp-manga) — prefix /manga/, thể loại /manga-genre/, tác giả /manga-author/, search cần &post_type=wp-manga: Y HỆT cấu hình kTruyenDichFreeSite trong lib/services/sources/madara/madara_site.dart → implement = khai 1 MadaraSite + 1 NovelSource, rẻ nhất. Nhóm dịch tự host tiểu thuyết BL/đam mỹ Hàn (Black Swan, Deflower Me If You Can, Hoán Đổi...), kho KHÁC hẳn convert truyenfull. Chương 267 (chương mới nhất trên home) ~13.4K ký tự prose SSR trong .reading-content, không khoá/không xu. Nội dung nhiều cảnh 18+ (BL) — cân nhắc gắn cờ người lớn khi implement. Mirror check: nhóm dịch độc quyền bản dịch, slug kiểu \"<ten>-novel\" không trùng nguồn nào đang có → không mirror. SNI: 5/5 request đều OK. Chưa kiểm ajax/chapters (POST) — parser Madara sẵn có đã lo. | IMPLEMENTED 2026-11-19: id app \"gaumeoteam\", MadaraSite kGauMeoTeamSite (lib/services/sources/gaumeoteam/). Sửa parser Madara chung: tên chương lấy trong <a> (theme xuống dòng sau <li>), số chương = số ngay sau chuong- (chuong-188-2 → 188), nav prev/next không phụ thuộc thứ tự href/class, tên chương từ h1#chapter-heading. categoryFilter=false vì menu thể loại trộn trạng thái + lặp."
+  },
+  {
+    "id": "navyteams",
+    "name": "Navy Team",
+    "baseUrl": "https://navyteams.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Đam mỹ/boylove dịch (Hàn), có cả truyện tranh"
+    },
+    "endpointsTested": [
+      "GET /danh-sach-truyen/tieu-thuyet",
+      "GET /truyen/bite-back",
+      "GET /truyen/bite-back/chuong-2"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (BaoBao666888/navyteamn-novel)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 460,
+    "inApp": false,
+    "notes": "ENGINE: custom (không WordPress; có csrf-token, kiểu Laravel/Blade), KHÔNG khớp parser nào trong repo → viết parser mới (cỡ M). Nhóm dịch đam mỹ/boylove tự host; site lẫn truyện tranh + tiểu thuyết, lọc bằng /danh-sach-truyen/tieu-thuyet (SSR ~30 truyện/trang). Detail có mục lục SSR đầy đủ (/truyen/<slug>/chuong-N, 80+ link), chương 2 ~10.2K ký tự prose SSR trong <p>, không khoá. Thể loại /the-loai/<slug> rất chi tiết (công/thụ tags). Quirk: trang có link quảng cáo cờ bạc + script ads dùng atob (không phải mã hoá nội dung); Cloudflare nhưng không challenge. Chưa thử tìm kiếm. Mirror: kho dịch riêng của nhóm → không mirror."
+  },
+  {
+    "id": "zuminovel",
+    "name": "Zumi Novel",
+    "baseUrl": "https://zuminovel.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "LN/web novel dịch Hàn-Nhật-Trung, nhiều dịch giả đăng"
+    },
+    "endpointsTested": [
+      "GET / (SSR ~45 truyện: /novel/<slug>)",
+      "GET /novel/ho-so-di-vat-seoul",
+      "GET /novel/ho-so-di-vat-seoul/read/full/chuong-2-vien-nghien-cuu-seoul-69f64c239326acd004626ef1"
+    ],
+    "legalNote": "chưa đọc ToS (site có trang Điều khoản & Hoàn tiền) — lượt sau kiểm",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (kychitoge/vbook-ext zuminovel)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 300,
+    "inApp": false,
+    "notes": "ENGINE: Next.js App Router (RSC flight data). Trang chi tiết nhúng JSON đầy đủ trong payload RSC: novel (chapterCount 534, status, views, hasVIP) + mảng chapters {id(24 hex Mongo), title, slug, order, volume, isVIP, price, wordCount} → parse 1 request ra cả mục lục. URL chương = /novel/<slug>/read/<volume>/<chapterSlug>-<id>; chương 2 ~10.8K ký tự prose SSR. 535/535 chương isVIP:false, price 0 ở truyện thử. Nền tảng đăng truyện dịch (light novel/web novel Hàn-Nhật-Trung, tag \"AI Dịch\", \"Truyện Hàn\"): kho khác loại với convert. /novels?sort=newest render client-side (không có link trong HTML) → khi implement cần dò API JSON hoặc dùng trang chủ làm list. Không khớp parser có sẵn → cỡ M. Có trang \"Điều khoản & Hoàn tiền\" (có gói trả phí cho truyện VIP) — chưa đọc lượt này."
+  },
+  {
+    "id": "truyendichai-top",
+    "name": "TruyenDichAI (.top)",
+    "baseUrl": "https://truyendichai.top",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Truyện Trung dịch AI (tiên hiệp, huyền huyễn, đô thị, mạt thế)"
+    },
+    "endpointsTested": [
+      "GET /truyen-moi",
+      "GET /kiem-dao-chi-chu",
+      "GET /kiem-dao-chi-chu/0/chuong-1"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (kychitoge/vbook-ext kychi-truyendichaitop)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 1050,
+    "inApp": false,
+    "notes": "ENGINE: custom SSR (không Next.js, không WordPress), có endpoint api/chapters/ trong trang chi tiết. URL: chi tiết /<slug>, chương /<slug>/<chapterId>/chuong-<n> (Kiếm Đạo Chi Chủ tới chương 4696). Chương 1 ~10.2K ký tự prose SSR, không khoá. Truyện Trung dịch AI. ⚠️ TRÙNG THƯƠNG HIỆU \"TruyenDichAI\" với nguồn in-app truyendich-space (truyendich.space) NHƯNG mirror check cho thấy KHÁC KHO: (1) stack khác (truyendich.space = Next.js + FastAPI /api/..., .top = SSR thường, URL scheme khác); (2) 26 slug trên home .top không trùng slug nào trong 24 truyện mới cập nhật của truyendich.space (/api/explore?sort=updated); (3) /api/novels/kiem-dao-chi-chu trên truyendich.space trả 404 \"Novel not found\" dù .top có 4696 chương. Kết luận không mirror; vẫn ghi nghi vấn cùng chủ (footer .top có link đối tác kyhuyen.com, tinhlinh.com, truyenc.com, novelarchivex.com — 3 host sau chưa dò, coi chừng cùng mạng lưới). Chương đầu chậm (9.9s) → app nên timeout ≥25s. Parser mới cỡ M."
+  },
+  {
+    "id": "khotruyenchu",
+    "name": "Tàng Kinh Các (khotruyenchu)",
+    "baseUrl": "https://khotruyenchu.fun",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Truyện Trung (Qidian) dịch bởi nhóm"
+    },
+    "endpointsTested": [
+      "GET / (khotruyenchu.space 301 → khotruyenchu.fun)",
+      "GET /truyen/cao-vo-ki-nguyen/",
+      "GET /chuong-1-ly-nguyen/"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (dat-bi/ext-vbook khotruyenchu)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 1600,
+    "inApp": true,
+    "notes": "ENGINE: WordPress 7.1.5 theme Blocksy (KHÔNG phải Madara/truyenfull) — truyện là taxonomy /truyen/<slug>/ (archive liệt kê chương, ~50 link/trang), mỗi chương là 1 post gốc /chuong-<n>-<slug>/. Parser mới nhưng đơn giản (WP chuẩn, có thể thử /wp-json/wp/v2/ khi implement) → cỡ S–M. Nhóm dịch truyện Qidian (bảng \"Top xếp hạng Qidian\", \"Độc giả yêu cầu dịch\") — bản DỊCH, khác convert. Chương 1 Cao Võ Kỉ Nguyên ~29.7K ký tự prose SSR, không khoá. Quirk: chèn watermark \"Web copy vui lòng để lại nguồn khotruyenchu.fun\" xen ký tự vô hình giữa đoạn → parser phải lọc dòng watermark. Host thật là khotruyenchu.fun (domain .space trong plugin vbook chỉ redirect). atob trong trang là script giao diện, nội dung không mã hoá. | IMPLEMENTED 2026-11-19: id app \"khotruyenchu\" (lib/services/sources/khotruyenchu/). Dùng REST API WP: bo_truyen (truyện, có count) + posts?bo_truyen=<id> (chương, 100/trang, date asc) + posts?slug= (nội dung, KHÔNG có watermark — watermark chỉ chèn ở HTML). Bìa/tác giả/thể loại cào HTML. Số chương = vị trí theo ngày đăng vì tiêu đề có chỗ gõ nhầm (Cao Võ Kỉ Nguyên: chương thứ 80 tên \"Chương 29\", lệch 50 ở 5 chỗ). ~14/69 truyện không có bìa ở danh sách (chỉ lấy được bìa các bộ xuất hiện trên trang chủ; chi tiết vẫn có bìa)."
+  },
+  {
+    "id": "mintteanovel",
+    "name": "Minttea Novel",
+    "baseUrl": "https://mintteanovel.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "BL/Omegaverse dịch"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /truyen/acid/",
+      "GET /truyen/acid/chuong-138/",
+      "GET /truyen/dirty-harleking/chuong-1/",
+      "GET /truyen/seoul-sanctuary/chuong-162/"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (BaoBao666888/mintteanovel)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 260,
+    "inApp": false,
+    "notes": "Cửa 5: 3/3 chương thử (kể cả chương 1) trả khung \"Chương đã bị khóa — Vui lòng đăng nhập để xem chương này\" trong #chapter-content. WP theme riêng (UIkit, mo-khoa, bang-xep-hang-suc-manh). Kho BL dịch đáng giá nhưng cần login."
+  },
+  {
+    "id": "blbattu",
+    "name": "Boylove Bất Tử (blbattu.com)",
+    "baseUrl": "https://blbattu.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (BaoBao666888/blbattu)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 230,
+    "inApp": false,
+    "notes": "Cùng theme WP với mintteanovel (mo-khoa, lich-dang-tuan, bang-xep-hang-suc-manh) → nhiều khả năng chương khoá login như mint; chưa probe chương (hết budget). Khác site với boylovebattu.com dù trùng tên nhóm."
+  },
+  {
+    "id": "boylovebattu",
+    "name": "Boylove Bất Hủ (boylovebattu.com)",
+    "baseUrl": "https://boylovebattu.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /truyen/emotion-jakpil/",
+      "GET /truyen/emotion-jakpil/chuong-06/"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (BaoBao666888/boylovebattu)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 700,
+    "inApp": false,
+    "notes": "Sai repo: Madara nhưng chương là ẢNH (.chapter-images, wp-content/uploads/WP-manga/data/...webp) = truyện tranh BL, không phải truyện chữ (plugin vbook ghi type novel là sai). Gợi ý chuyển cho me-truyen-tranh (Madara, prefix /truyen/)."
+  },
+  {
+    "id": "tytnovel",
+    "name": "TYT Novel",
+    "baseUrl": "https://tytnovel.info",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (BaoBao666888/tyt)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 210,
+    "inApp": false,
+    "notes": "Cửa 5: Cloudflare \"Just a moment...\" (403) ngay trang chủ."
+  },
+  {
+    "id": "webtruyendich",
+    "name": "Web Truyện Dịch",
+    "baseUrl": "https://webtruyendich.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /feed/latest-chapters.xml",
+      "GET /truyen/<slug>",
+      "GET /truyen/<slug>/fanqie/chuong-2013-..."
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (kychitoge/vbook-ext kychi-webtruyendich)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 380,
+    "inApp": false,
+    "notes": "Cửa 5: home, detail, RSS 200 nhưng trang CHƯƠNG trả Cloudflare \"Just a moment...\" 403 → không lấy được nội dung. Đáng tiếc vì có RSS latest-chapters/latest-novels (dịch AI từ Fanqie). Lượt sau có thể thử lại 1 lần xem challenge có tắt."
+  },
+  {
+    "id": "kyhuyen",
+    "name": "Kỳ Huyễn",
+    "baseUrl": "https://kyhuyen.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /truyen/dich-hoang-ha-quy-quan-06379623333353931",
+      "GET /truyen/dich-hoang-ha-quy-quan/chuong-2/63796231303039353630"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (kychitoge/vbook-ext kychi_kyhuyen)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 1300,
+    "inApp": false,
+    "notes": "Cửa 1+2: \"công cụ đọc truyện\" proxy kho Tàng Thư Viện — chương trả \"Tàng Thư Viện đã đóng cửa, chương này chưa được tải về.\" → không có nội dung, là bản sao kho khác."
+  },
+  {
+    "id": "tangthuvien",
+    "name": "Tàng Thư Viện",
+    "baseUrl": "https://tangthuvien.net",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (Darkrai9x/tangthuvien)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 19800,
+    "inApp": false,
+    "notes": "Cloudflare 522 (origin timeout) ~20s; kyhuyen.com xác nhận \"Tàng Thư Viện đã đóng cửa\". Coi như đóng cửa; không phải lỗi mạng dev."
+  },
+  {
+    "id": "quykhu",
+    "name": "Quy Khư (truyện Voz)",
+    "baseUrl": "https://quykhu.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /terms-of-service",
+      "GET /phap-y-voz",
+      "GET /phap-y-voz/chap-12.html"
+    ],
+    "legalNote": "ToS: nội dung thuộc tác giả/người đăng; không có điều khoản cấm crawl rõ ràng, nhưng có honeypot chống bot",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (kychitoge/vbook-ext kychi_quykhu)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 440,
+    "inApp": false,
+    "notes": "Cửa 5: kho sáng tác Voz (khác loại, đáng giá) nhưng chương 11+ đòi login (\"Bạn đã đọc 10 chương miễn phí. Đăng nhập để đọc tiếp\"), nội dung nạp qua loader XOR phía client (window.__xorLoa...), và trang có link bẫy bot /_qk-trap/catalog-sync — đừng bao giờ gọi link đó. ToS chỉ nói bản quyền thuộc tác giả, không cấm crawl rõ."
+  },
+  {
+    "id": "akaytruyen",
+    "name": "AkayTruyen",
+    "baseUrl": "https://akaytruyen.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /chua-te-chi-lo/chuong-135-pha-chi-ton"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (dat-bi/ext-vbook akaytruyen)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 300,
+    "inApp": false,
+    "notes": "Cửa 5: chương mới nhất (từ home) trả \"Truy cập bị hạn chế — Chương này dành cho tài khoản VIP trở lên\" (VIP 30 ngày 50.000đ). Chương cũ có thể miễn phí nhưng chưa thử (hết budget)."
+  },
+  {
+    "id": "isach",
+    "name": "iSach",
+    "baseUrl": "https://isach.info",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Văn học kinh điển, kiếm hiệp cổ điển, truyện ngắn"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /story.php?list=story&category=kiem_hiep"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (Darkrai9x/isach)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 260,
+    "inApp": false,
+    "notes": "Thư viện văn học/kinh điển (Kim Dung, Cổ Long, Nguyễn Nhật Ánh...) — kho rất khác loại. Trang chủ 200 nhưng trang danh sách thể loại trả khung không có link truyện (danh sách có thể nạp bằng JS/cookie). Chưa tới được chi tiết/chương → untested, đáng thử lại."
+  },
+  {
+    "id": "chivi",
+    "name": "Chivi",
+    "baseUrl": "https://chivi.app",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET / (000 ×2)"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (Darkrai9x/chivi)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Timeout 2/2 lúc connect (6s) — trùng kiểu chặn SNI chập chờn trên mạng dev; chưa kết luận, retry lượt sau 3–5 lần."
+  },
+  {
+    "id": "gacsach",
+    "name": "Gác Sách",
+    "baseUrl": "https://gacsach.org",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET / (000 ×2)"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (Darkrai9x/gacsach)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Timeout 2/2 lúc connect (6s) — nghi chặn SNI chập chờn trên mạng dev; chưa kết luận, retry lượt sau."
+  },
+  {
+    "id": "luvevaland",
+    "name": "Luvevaland",
+    "baseUrl": "https://luvevalandn2.co",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET / (403, 616B)"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (Darkrai9x/lustaveland)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 420,
+    "inApp": false,
+    "notes": "403 trang rất ngắn với curl thô → có thể bot-block/geo; chưa kết luận. Host trong plugin đổi số liên tục (n2) → domain hay nhảy."
+  },
+  {
+    "id": "vivutruyen",
+    "name": "Vivu Truyện",
+    "baseUrl": "https://vivutruyen.net",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (kychitoge/vbook-ext kychi_vivutruyen)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 270,
+    "inApp": false,
+    "notes": "WordPress, home 200 nhưng chỉ có menu thể loại (/dam-my, /boylove...), không card truyện SSR — chưa probe trang thể loại/chương."
+  },
+  {
+    "id": "nuhiep",
+    "name": "Nữ Hiệp",
+    "baseUrl": "https://nuhiep.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET / (404 kiểu Google)"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "vBook extensions trên GitHub (Darkrai9x/vbook-extensions, BaoBao666888/ext-vbook-w, dat-bi/ext-vbook, kychitoge/vbook-ext) — lấy host từ plugin.json (Darkrai9x/nuhiep)",
+    "lastCheckedAt": "2026-11-19",
+    "latencyMs": 340,
+    "inApp": false,
+    "notes": "Trang chủ 404 \"Error 404 (Not Found)!!1\" (trang lỗi Google Sites/Cloud) → site không còn."
+  },
+  {
+    "id": "truyenhoan",
+    "name": "Truyện Hoàn",
+    "baseUrl": "https://truyenhoan.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET / (probe 2026-09-10)"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "có sẵn trong code",
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 0,
+    "inApp": true,
+    "notes": "Thêm khi đối chiếu code ↔ registry 2026-11-19: kTruyenHoanSource (lib/services/sources/truyenfull/truyenfull_backend.dart, host truyenhoan.com) có trong SourceRegistry.all nhưng thiếu trong registry. Trạng thái lấy từ health-check 2026-09-10 (200); lượt này không probe lại. Họ truyenfull (TruyenFullSite)."
+  },
+  {
+    "id": "truyenfullwin",
+    "name": "Truyện Full Win",
+    "baseUrl": "https://truyenfull.win",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET / (probe 2026-09-10)"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "có sẵn trong code",
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 0,
+    "inApp": true,
+    "notes": "Thêm khi đối chiếu code ↔ registry 2026-11-19: kTruyenFullWinSource (host truyenfull.win) có trong SourceRegistry.all nhưng thiếu trong registry. Trạng thái lấy từ health-check 2026-09-10 (200); lượt này không probe lại. Họ truyenfull — tính chung kho với truyenfull khi đếm sàn."
   }
 ]

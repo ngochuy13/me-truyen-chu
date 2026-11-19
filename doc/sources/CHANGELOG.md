@@ -187,3 +187,41 @@ Lượt này là **me-truyen-chu** (discover cũ nhất?). Tiếp tục hướng
 ### Hướng lượt sau
 - me-truyen-chu catalog gần như đóng: các host reachable mới đều hoặc mirror truyenfull/convert, hoặc WordPress Madara **obfuscate nội dung chương** client-side (xtruyen, hako — cùng pattern charmap+atob+pako). Muốn ra nguồn thật cần reader giải obfuscation.
 - **Ưu tiên hành động implement** (không phải discover): đổi host truyentv sang `.space`/`.live` — nguồn healthy nhưng đi qua host `.vip` flaky; nếu có reader giải Hako/xtruyen thì mở được 2 kho khan hiếm (LN dịch + sáng tác).
+
+## 2026-11-19 17:40 — discover · hướng: vBook extensions trên GitHub (lấy host từ plugin.json) → nhóm dịch BL/đam mỹ tự host, nền tảng LN dịch, dịch AI/dịch Qidian
+MODE=discover, TARGET=5. Hướng MỚI so với các lượt trước (LNReader-plugins, WebSearch sáng tác/LN, Madara tự host): quét plugin.json của các repo vBook `Darkrai9x/vbook-extensions`, `BaoBao666888/ext-vbook-w` (plugin.zip), `dat-bi/ext-vbook`, `kychitoge/vbook-ext`, `Moleys/vbook-ext`, `ustaezav/vbook-ext` → ~40 host truyện chữ VN, loại host đã có trong code/registry, probe ~20. Ngân sách: 58 request tới site nguồn, ≤6/host.
+
+**Mạng dev:** ISP chặn SNI chập chờn (TCP nối được, handshake treo). truyendich.space (in-app) dính 3/6 timeout rồi trả lời bình thường; chivi.app, gacsach.org 2/2 timeout → để `untested`, KHÔNG đánh chết.
+
+### ĐẠT (5 healthy, khác kho)
+- **gaumeoteam** (gaumeoteam.com) — **Madara** prefix `/manga/` y hệt `kTruyenDichFreeSite` → chỉ cần khai 1 `MadaraSite`. Nhóm dịch tiểu thuyết BL Hàn; chương mới nhất 13.4K ký tự, không khoá. Nội dung 18+.
+- **navyteams** (navyteams.com) — engine riêng (kiểu Laravel). Nhóm dịch đam mỹ/boylove; list `/danh-sach-truyen/tieu-thuyet`, mục lục SSR, chương 10.2K ký tự.
+- **zuminovel** (zuminovel.com) — Next.js RSC; trang chi tiết nhúng JSON cả mục lục (534 chương, isVIP false). Nền tảng LN/web novel dịch Hàn-Nhật-Trung. `/novels` render client → cần dò API khi implement.
+- **truyendichai-top** (truyendichai.top) — engine riêng SSR, dịch AI truyện Trung. Trùng thương hiệu "TruyenDichAI" với in-app `truyendich-space` nhưng mirror check cho thấy **khác kho** (stack khác, 0/26 slug trùng, `/api/novels/kiem-dao-chi-chu` 404 trên .space). Chương đầu chậm 9.9s.
+- **khotruyenchu** (khotruyenchu.space → 301 → **khotruyenchu.fun**) — WordPress Blocksy (không Madara). Nhóm dịch truyện Qidian; chương 29.7K ký tự; có dòng watermark cần lọc.
+
+### TRƯỢT / CHƯA KẾT LUẬN
+- `mintteanovel` — rejected: 3/3 chương "Chương đã bị khóa, vui lòng đăng nhập" (cửa 5).
+- `boylovebattu` — rejected: Madara nhưng chương là ẢNH (truyện tranh BL) → gợi ý cho me-truyen-tranh.
+- `tytnovel` — rejected: Cloudflare "Just a moment…".
+- `webtruyendich` — rejected: home/detail/RSS 200, trang chương Cloudflare challenge 403.
+- `kyhuyen` — rejected: proxy Tàng Thư Viện, chương "TTV đã đóng cửa, chưa được tải về".
+- `tangthuvien` — rejected: CF 522, site đã đóng (kyhuyen xác nhận).
+- `quykhu` — rejected: truyện Voz (khác loại) nhưng chương 11+ đòi login, loader XOR, có link bẫy bot `/_qk-trap/...`.
+- `akaytruyen` — rejected: chương mới VIP trả phí (50.000đ/30 ngày); chương cũ chưa thử.
+- `nuhiep` — rejected: 404.
+- `isach` (list thể loại không có link truyện SSR), `chivi`, `gacsach` (timeout, nghi SNI), `luvevaland` (403 ngắn), `vivutruyen` (home không có card truyện), `blbattu` (cùng theme khoá-login với mint) — `untested`.
+
+### Kiểm kê code ↔ registry
+- `SourceRegistry.all` có 40 nguồn; registry trước chỉ có 38 `inApp:true` → thêm `truyenhoan` (truyenhoan.com) và `truyenfullwin` (truyenfull.win), cả hai thuộc họ truyenfull, lấy trạng thái từ lần kiểm 09-10 (không probe lại).
+- Health-check lượt này: chỉ có truyendich-space (đi kèm mirror check) — healthy, ghi chú chặn SNI.
+
+### Hướng lượt sau
+- Đối tác chéo link từ footer truyendichai.top: `tinhlinh.com`, `novelarchivex.com`, `truyenc.com` — dò nhưng coi chừng cùng mạng lưới/mirror.
+- Phần còn lại của danh sách vBook chưa probe: blhvip.vn, koanchay.net, sstruyen.vn, vtruyen.com, wetruyen.com, medoctruyenchu.net, truyenhdc.com, truyennet.org, truyenazz.vn, truyenhay.com, thichdoctruyen.xyz, doctruyen14.biz, ntruyen.xyz, nhatruyen.site, truyenchuth.com, truyendich.vn, trumtruyen.live, tiemtruyenchu.cloud, truyenmo.one, tienvuc.blog, lacatruyen.live (plugin có read_limits/crypto → có thể khoá), truyennung.net.
+- Retry chivi.app / gacsach.org 3–5 lần; thử chương cũ của akaytruyen; thử danh sách isach bằng `/story.php?list=story&author=...`.
+
+## 2026-11-19 18:30 — implement
+- **gaumeoteam** → inApp (`kGauMeoTeamSource`, Madara). Kéo theo sửa `MadaraParser` dùng chung: tên chương AJAX lấy trong `<a>`, số chương lấy số ngay sau `chuong-` (trước đây `chuong-188-2` → 1882), link prev/next chịu `href` đứng trước `class`, tên chương ưu tiên `h1#chapter-heading`. Test cũ của truyendichfree/truyenchu.net/truyenngontinhhay/truyenhaynhat vẫn xanh.
+- **khotruyenchu** → inApp (`kKhoTruyenChuSource`). REST API WordPress cho truyện/chương/nội dung (né watermark), HTML cho bìa/tác giả. Số chương theo vị trí đăng vì tiêu đề gõ nhầm số.
+- **SourceHttp**: GET treo (ISP chặn SNI) thì bắn thêm lượt ở 3s/6s (`hedged_request.dart`). truyendich-space lọt 4/4; truyendocviet.shop bị chặn quá nặng (0–2/10) — không cứu được trong app.
