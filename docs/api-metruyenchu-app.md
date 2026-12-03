@@ -292,7 +292,7 @@ final plain = encrypter.decrypt(
 
 ## Khác
 
-- Firebase Android API key trong APK: `***REMOVED_API_KEY***`
+- Firebase Android API key trong APK: `<FIREBASE_API_KEY>`
   (key loại này public theo thiết kế, không phải secret).
 - SDK bên thứ 3: Firebase (Auth/Analytics/Messaging/RemoteConfig), RevenueCat
   (gói VIP), AppLovin MAX + AdMob (quảng cáo), OneSignal (push), flutter_tts (đọc
